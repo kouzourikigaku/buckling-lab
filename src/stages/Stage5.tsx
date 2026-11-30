@@ -196,7 +196,7 @@ const SIDE: Record<number, React.ReactNode> = {
 };
 
 const CARD = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
-const BOX = 'pointer-events-none absolute left-2 top-16 flex w-[44%] max-w-[290px] flex-col gap-1.5 sm:left-4';
+const BOX = 'pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[44%] max-w-[290px] flex-col gap-1.5 sm:left-4';
 /** σel の式(b は紫、k は赤で強調できる) */
 const EL = (b = 'b', k = 'k') => String.raw`\sigma_{el}=\dfrac{${k}\,\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{${b}}\right)^2`;
 

@@ -96,3 +96,9 @@ input[type='range']::-moz-range-thumb {
 [data-next][data-done='1'] {
   animation: next-ready 1.6s ease-in-out infinite;
 }
+
+/* 日本語の見出し・説明文は文節で折り返す */
+.jp {
+  word-break: auto-phrase;
+  text-wrap: balance;
+}

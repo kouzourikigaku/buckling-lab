@@ -13,21 +13,7 @@ export function ViewControls() {
   const [open, setOpen] = useState(false);
   const btn = 'flex h-9 w-9 items-center justify-center rounded-lg border border-studio-600 bg-studio-950/90 text-base font-bold text-ink active:bg-studio-800';
   return (
-    <div className="absolute right-2 top-2 z-10 flex flex-col items-end gap-1.5">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="w-14 rounded-lg border border-studio-600 bg-studio-950/90 py-1 text-xs font-bold text-comp"
-      >
-        {open ? '閉じる' : '視点'}
-      </button>
-      <button
-        onClick={resetView}
-        title="既定の視点に戻す(移動・拡大縮小・回転)"
-        className="w-14 rounded-lg border border-studio-600 bg-studio-950/90 py-1 text-xs font-bold text-ink-dim"
-      >
-        初期値
-      </button>
+    <div className="absolute bottom-10 right-2 z-10 flex flex-col items-end gap-1.5 opacity-75 transition-opacity hover:opacity-100 focus-within:opacity-100">
       {open && (
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-studio-600 bg-studio-900/90 p-1.5 shadow">
           <button className={btn} onClick={() => zoomView(1 / 1.15)} aria-label="寄る">＋</button>
@@ -41,6 +27,22 @@ export function ViewControls() {
           <span />
         </div>
       )}
+      <div className="flex gap-1.5">
+        <button
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="w-12 rounded-lg border border-studio-600 bg-studio-950/80 py-0.5 text-xs font-bold text-comp"
+        >
+          {open ? '閉じる' : '視点'}
+        </button>
+        <button
+          onClick={resetView}
+          title="既定の視点に戻す(移動・拡大縮小・回転)"
+          className="w-12 rounded-lg border border-studio-600 bg-studio-950/80 py-0.5 text-xs font-bold text-ink-dim"
+        >
+          初期値
+        </button>
+      </div>
     </div>
   );
 }
@@ -81,6 +83,13 @@ export type Clip = { p: number; done: boolean; loop: boolean } | null;
  */
 export function updateClip(root: Element | null, clip: Clip) {
   if (!root) return;
+  // 上に重ねた見出しの高さを、カードの置き場所(--hdr)に知らせる
+  const hd = root.querySelector<HTMLElement>('[data-hdr]');
+  const vb = hd?.closest<HTMLElement>('[data-vbox]');
+  if (hd && vb) {
+    const v = `${hd.offsetHeight + 4}px`;
+    if (vb.style.getPropertyValue('--hdr') !== v) vb.style.setProperty('--hdr', v);
+  }
   const track = root.querySelector<HTMLElement>('[data-clip-track]');
   const bar = root.querySelector<HTMLElement>('[data-clip-bar]');
   const label = root.querySelector<HTMLElement>('[data-clip-label]');
@@ -192,7 +201,7 @@ export function SceneDots(props: { total: number; scene: number; onScene: (n: nu
 }
 
 /**
- * 映像の上端の、場面の動きの進み具合のバー(映像の枠の中に置く)。
+ * 映像の下端の、場面の動きの進み具合のバー(動画プレーヤーと同じ位置。映像の枠の中に置く)。
  * 丸いつまみを押す = 一時停止と再生の切り替え。つまみをドラッグ = 再生位置を移して、離した所で一時停止。
  * バーのほかの所を押す = そこへ飛ぶ(再生・停止はそのまま)。
  */
@@ -207,7 +216,7 @@ export function ClipBar() {
       data-clip-track
       role="slider"
       aria-label="この場面の再生位置(つまみを押すと一時停止・再生)"
-      className="absolute inset-x-0 top-0 z-[5] h-7 cursor-pointer touch-none transition-opacity"
+      className="absolute inset-x-0 bottom-0 z-[7] h-9 cursor-pointer touch-none transition-opacity"
       style={{ opacity: 0, pointerEvents: 'none' }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -234,12 +243,12 @@ export function ClipBar() {
       }}
       onPointerCancel={() => (g.current = null)}
     >
-      <div className="absolute inset-x-0 top-0 h-1.5 bg-studio-700/60">
+      <div className="absolute inset-x-0 bottom-[11px] h-[7px] bg-studio-700/70">
         <div data-clip-bar className="h-full bg-comp" style={{ width: '0%' }} />
       </div>
       <div
         data-clip-knob
-        className="pointer-events-none absolute top-[4px] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-comp bg-white text-[9px] font-bold leading-none text-comp shadow"
+        className="pointer-events-none absolute bottom-[14.5px] flex h-7 w-7 translate-y-1/2 -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-comp bg-white text-[10px] font-bold leading-none text-comp shadow"
         style={{ left: '0%' }}
       />
     </div>
@@ -259,6 +268,36 @@ export function ClipLabel({ onReplay }: { onReplay?: () => void }) {
       className="pointer-events-auto shrink-0 rounded-full border border-studio-600 bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-normal text-ink-dim data-[done=1]:border-green-600 data-[done=1]:text-green-700"
       style={{ visibility: 'hidden' }}
     />
+  );
+}
+
+/**
+ * 映像の上端の見出しの箱: 「04 / 10 — 場面名」と再生の札 → 見出し → 説明文(時間で変わる。capRef)。
+ * 映像に重ねるカードはこの下(--hdr)から置き、3D の絵はこの高さの分だけ下へずらす(kit.ts の HeaderFit)。
+ */
+export function VideoHeader(props: { scene: number; total: number; kicker: string; head: string; capRef: RefObject<HTMLParagraphElement | null>; onReplay: () => void }) {
+  const { scene, total } = props;
+  return (
+    <div
+      key={scene}
+      data-hdr
+      className="telop pointer-events-none absolute inset-x-0 top-0 z-[6] bg-gradient-to-b from-studio-950 via-studio-950/90 to-transparent px-3 pb-2 pt-3 sm:px-5 sm:pb-3 sm:pt-4"
+      aria-live="polite"
+    >
+      <p className="flex items-center justify-between gap-2 text-[12px] font-bold tracking-[0.2em] text-comp sm:text-sm">
+        <span className="min-w-0 truncate">
+          {String(scene + 1).padStart(2, '0')}
+          <span className="opacity-60"> / {String(total).padStart(2, '0')}</span> — {props.kicker}
+        </span>
+        <ClipLabel onReplay={props.onReplay} />
+      </p>
+      <p className="jp mt-0.5 border-l-4 border-comp pl-2.5 text-[19px] font-bold leading-snug sm:text-[28px]">{props.head}</p>
+      <p
+        ref={props.capRef}
+        className="jp mt-1 min-h-[2.75em] text-[15px] font-bold leading-snug text-ink transition-opacity duration-300 sm:min-h-[1.4em] sm:text-xl"
+        style={{ opacity: 0 }}
+      />
+    </div>
   );
 }
 
@@ -359,32 +398,13 @@ export function StoryShell(props: {
   return (
     <div className="mt-1 pb-20 lg:pb-0" data-shell>
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3">
-        <div className="relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950">
-          <canvas ref={props.canvasRef} className="block h-[44dvh] min-h-[300px] w-full lg:h-[72dvh]" />
+        <div data-vbox className="relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950">
+          <canvas ref={props.canvasRef} className="block h-[48dvh] min-h-[320px] w-full lg:h-[72dvh]" />
           <ClipBar />
+          {/* 上: 場面の番号と題、その下に説明文。カードはこの下(--hdr)から置く */}
+          <VideoHeader scene={scene} total={total} kicker={text.kicker} head={text.head} capRef={props.capRef} onReplay={replay} />
           <ViewControls />
-          <p
-            ref={props.capRef}
-            className="pointer-events-none absolute inset-x-14 top-3 text-center text-base font-bold leading-snug text-ink drop-shadow-[0_2px_4px_rgba(255,255,255,0.95)] transition-opacity duration-300 sm:top-5 sm:text-2xl"
-            style={{ opacity: 0 }}
-          />
           {props.overlay}
-          <div
-            key={scene}
-            className="telop pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-studio-950 via-studio-950/85 to-transparent px-3 pb-2.5 pt-10 sm:px-5 sm:pb-4"
-            aria-live="polite"
-          >
-            <p className="flex items-center justify-between gap-2 text-[11px] font-bold tracking-[0.25em] text-comp sm:text-xs">
-              <span className="min-w-0 truncate">
-                {String(scene + 1).padStart(2, '0')}
-                <span className="opacity-60"> / {String(total).padStart(2, '0')}</span> — {text.kicker}
-              </span>
-              <ClipLabel onReplay={replay} />
-            </p>
-            <p className="mt-0.5 border-l-4 border-comp pl-2.5 text-[19px] font-bold leading-snug drop-shadow-[0_2px_4px_rgba(255,255,255,0.95)] sm:text-3xl">
-              {text.head}
-            </p>
-          </div>
         </div>
 
         {/* PC では映像と同じ高さの欄にし、進行のボタンをその下端に固定する(中身が長ければ欄の中で送る) */}

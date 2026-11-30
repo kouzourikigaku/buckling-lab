@@ -91,6 +91,25 @@ export function drawTube(m: THREE.Mesh, frac: number) {
  * 各ステージの 3D の土台。場面(番号)ごとの時計、カメラの寄せ、横になぞる回り込み、
  * 画面に重ねる説明文(caption)を持つ。継承して tick() で中身を動かす。
  */
+/**
+ * 映像の上に重ねた見出しの箱(data-hdr)の高さの分だけ、絵を下へずらして少し小さくする。
+ * スマホ(縦長)は下の帯(視点のボタン・進みのバー)の分も空ける。apply の戻り値 = 構図の縦を広げる倍率。
+ */
+export class HeaderFit {
+  private hdr = 0;
+  apply(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera, w: number, h: number, dt: number) {
+    const el = canvas.parentElement?.querySelector<HTMLElement>('[data-hdr]');
+    const hdr = el ? el.offsetHeight : 0;
+    this.hdr += (hdr - this.hdr) * (this.hdr === 0 ? 1 : 1 - Math.exp(-dt * 4));
+    const free = Math.max(0, this.hdr - 36);
+    const bot = w / Math.max(1, h) < 1.2 ? 56 : 0;
+    const shift = (free - bot) * 0.5;
+    if (Math.abs(shift) > 0.5 && h) camera.setViewOffset(w, h, 0, -shift, w, h);
+    else camera.clearViewOffset();
+    return h ? 1 + (0.6 * (free + bot)) / h : 1;
+  }
+}
+
 export abstract class ShowBase {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -105,6 +124,7 @@ export abstract class ShowBase {
   private durSet = false;
   time = 0;
   protected aspect = 1;
+  private hfit = new HeaderFit();
   private w = 0;
   private h = 0;
   private tgt = { cx: 0, cy: 1.5, hw: 3, hh: 3, az: 10, el: 8 };
@@ -225,8 +245,10 @@ export abstract class ShowBase {
     c.az += (t.az + this.rot.az - c.az) * kAz;
     // 見る人の調整(平行移動・引き)を上乗せ
     const vw = applyView(c, c.az, smoothView(this.view, this.first ? 1e3 : dt));
+    // 上に重ねた見出しの分だけ、絵を下へずらして少し小さくする
+    const fit = this.hfit.apply(this.canvas, this.camera, this.w, this.h, dt);
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const dist = Math.max(vw.hh / tan, vw.hw / (tan * this.aspect));
+    const dist = Math.max((vw.hh * fit) / tan, vw.hw / (tan * this.aspect));
     const az = THREE.MathUtils.degToRad(c.az + Math.sin(this.time * 0.25) * 1.5);
     const el = THREE.MathUtils.degToRad(c.el);
     this.camera.position.set(vw.tx + dist * Math.sin(az) * Math.cos(el), vw.ty + dist * Math.sin(el), vw.tz + dist * Math.cos(az) * Math.cos(el));

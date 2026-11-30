@@ -4,7 +4,7 @@ import type { ColumnPath, ColumnView } from '../physics/column.ts';
 import { ExplainScene } from './explain.ts';
 import type { ExplainMode } from './explain.ts';
 import { BG, addStudioEnvironment, makeGlowMaterial, makeRenderer, writeStressColor } from './common.ts';
-import { arrow, label, placeArrow } from './kit.ts';
+import { HeaderFit, arrow, label, placeArrow } from './kit.ts';
 import { VIEW, applyView, bindCamera, smoothView } from './view.ts';
 
 /** たわみを絵の上で何倍に見せるか */
@@ -458,6 +458,7 @@ export class Stage3D {
   private shake = 0;
   private wasCollapsed = [false, false];
   private aspect = 1;
+  private hfit = new HeaderFit();
   private explain: ExplainScene;
   private explainMode: ExplainMode | null = null;
   /** 説明用の場面の、いまの段階の文 */
@@ -573,6 +574,10 @@ export class Stage3D {
     this.resize();
     if (this.explainMode) {
       this.explain.update(this.explainMode, paused ? 0 : dt, this.aspect);
+      // 見出しの分だけ下へずらし、その分だけ少し小さく映す
+      const cam = this.explain.camera;
+      cam.zoom = 1 / this.hfit.apply(this.canvas, cam, this.w, this.h, dt);
+      cam.updateProjectionMatrix();
       this.caption = this.explain.caption;
       this.renderer.render(this.explain.scene, this.explain.camera);
       return;
@@ -606,8 +611,9 @@ export class Stage3D {
     c.hh += (tgt.hh - c.hh) * k;
     // 見る人の調整(平行移動・引き)を上乗せ
     const vw = applyView(c, c.az, smoothView(this.view, dt));
+    const fit = this.hfit.apply(this.canvas, this.camera, this.w, this.h, dt);
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const dist = Math.max(vw.hh / tan, vw.hw / (tan * this.aspect));
+    const dist = Math.max((vw.hh * fit) / tan, vw.hw / (tan * this.aspect));
     const az = THREE.MathUtils.degToRad(c.az + Math.sin(time * 0.25) * 2.5);
     const el = THREE.MathUtils.degToRad(c.el);
     this.shake *= Math.exp(-dt * 5);
