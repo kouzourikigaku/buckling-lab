@@ -278,7 +278,9 @@ class BoxCol {
       g.rotation.y = (i * Math.PI) / 2;
       // 隣の壁と角で重なるよう、厚み分だけ幅を広げる
       const geo = new THREE.BoxGeometry(b + this.T, a, this.T, 32, 64, 1);
-      const face = new THREE.MeshStandardMaterial({ color: '#8a98ae', metalness: 0.35, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
+      // 表と裏は応力の色(頂点の色)、縁の面は厚みが見える濃い色
+      const face = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       const edge = new THREE.MeshStandardMaterial({ color: '#2b3a55', metalness: 0.2, roughness: 0.6 });
       const mesh = new THREE.Mesh(geo, [edge, edge, edge, edge, face, face]);
       mesh.position.set(0, a / 2, b / 2);
@@ -299,18 +301,28 @@ class BoxCol {
     this.group.add(bot, this.top, this.arrow);
   }
 
-  update(A: number, m: number, load: number) {
+  private tmp = new Float32Array(3);
+
+  /** stressAt: 板の幅方向の応力 σ/σy(u = 0・1 が箱の角)。4枚とも同じ */
+  update(A: number, m: number, load: number, stressAt: (u: number) => number) {
     const { a, b } = this;
     this.walls.forEach((w, i) => {
       const p = w.mesh.geometry.attributes.position as THREE.BufferAttribute;
+      const col = w.mesh.geometry.attributes.color as THREE.BufferAttribute;
+      const ca = col.array as Float32Array;
       const sgn = i % 2 ? -1 : 1;
       const T = this.T;
       for (let k = 0; k < p.count; k++) {
         const u = Math.max(0, Math.min(1, w.base[k * 3] / b + 0.5));
         const v = w.base[k * 3 + 1] / a + 0.5;
         p.setZ(k, w.base[k * 3 + 2] + sgn * A * Math.sin(m * Math.PI * v) * Math.sin(Math.PI * u));
+        writeStressColor(this.tmp, 0, Math.max(-1, Math.min(1, stressAt(u))), 1, STEEL);
+        ca[k * 3] = this.tmp[0];
+        ca[k * 3 + 1] = this.tmp[1];
+        ca[k * 3 + 2] = this.tmp[2];
       }
       p.needsUpdate = true;
+      col.needsUpdate = true;
       w.mesh.geometry.computeVertexNormals();
       w.grid.update((u, v) => sgn * A * Math.sin(m * Math.PI * v) * Math.sin(Math.PI * u) + T / 2 + 0.004);
       w.gridB.update((u, v) => sgn * A * Math.sin(m * Math.PI * v) * Math.sin(Math.PI * u) - T / 2 - 0.004);
@@ -340,6 +352,16 @@ const BAR0 = 2.0;
 const BARH = 0.9;
 const EDGE_EL = 1 / (1.6 * 1.6);
 const SHAPE = 1 - 2 / Math.PI;
+/**
+ * 板の幅方向の応力 σ/σy(u = 0〜1、圧縮を正)。avg = 平均の応力、el = 波打つ応力 σel/σy。
+ * σel までは一様。それを超えた分は、波打った中央が受けにくく、支えられた縁(u = 0・1)が受ける(分布の形は模式図)。
+ */
+export function plateStressAt(avg: number, el = Infinity) {
+  const over = Math.max(0, avg - el);
+  return (u: number) => (over <= 0 ? avg : el + (over * (1 - Math.sin(Math.PI * u))) / SHAPE);
+}
+/** 縁が σy に届くときの平均の応力 σ/σy */
+export const plateUlt = (el: number) => el + (1 - el) * SHAPE;
 /** 並べる板の厚み(絵): 本当の t/b(両縁支持・σy = 355 で b/t = BT1 × R)を、どの板も同じ 3 倍に誇張する。厚みの比は正しい */
 const thick = (R: number) => Math.max(0.012, (3 * PB) / (BT1 * R));
 
@@ -668,11 +690,11 @@ export class Stage5Show extends ShowBase {
     const t = this.cyc(24, c);
     const fade = 1 - ramp(t, 23, 24);
     const el = EDGE_EL;
-    const ult = el + (1 - el) * SHAPE;
+    const ult = plateUlt(el);
     // 平均応力 σ/σy
     const avg = (t < 7 ? el * ramp(t, 1, 6.5) : el + (ult - el) * ramp(t, 7, 14)) * fade;
     const over = Math.max(0, avg - el);
-    const sAt = (u: number) => (avg <= el ? avg : el + (over * (1 - Math.sin(Math.PI * u))) / SHAPE);
+    const sAt = plateStressAt(avg, el);
     this.setBars(sAt);
     const A = 0.16 * Math.min(1, over / Math.max(0.01, ult - el)) + (avg >= el * 0.999 ? 0.04 : 0);
     this.one.update({ A: A * fade, load: avg / ult, stressAt: sAt, railGlow: 1, tags: false });
@@ -710,19 +732,30 @@ export class Stage5Show extends ShowBase {
     const c = this.clock;
     const k6 = 1 - Math.exp(-dt * 6);
     if (s === 0) {
-      // 現象(28 秒): 箱形の柱の板が波打つ(0〜12 秒)→ 壁を1枚取り出して押す → 突然波打つ = σel(12〜28 秒)
-      const T = this.cyc(28, c);
-      if (T < 12) {
+      // 現象(30 秒): 箱形の柱の板が波打ち、角から降伏する(0〜14 秒)→ 壁を1枚取り出して押す → 突然波打つ = σel(14〜30 秒)
+      const T = this.cyc(30, c);
+      if (T < 14) {
         this.show(this.gBox);
         const t = T;
-        const p = ramp(t, 1, 6);
+        // 平均の応力 σ/σy: σel(= 0.5σy)まで一様に上げる → 波打つ → 増えた分は角が受け、角が σy に届く
+        const el = 0.5;
+        const avg = el * ramp(t, 1, 5) + (plateUlt(el) - el) * ramp(t, 7, 10.5);
         const A = 0.2 * ramp(t, 5, 6.5);
-        this.box.update(A, 3, p);
-        this.caption = t < 1 ? '薄い板でできた、箱形の柱を押す' : t < 5 ? '柱はまっすぐ立っている…' : t < 10 ? '柱はまっすぐなのに、板が波打った = 局部座屈' : 'この壁を1枚取り出して、押してみる';
+        this.box.update(A, 3, avg / el, plateStressAt(avg, el));
+        this.caption =
+          t < 1
+            ? '薄い板でできた、箱形の柱を押す'
+            : t < 5
+              ? '柱はまっすぐ。どの板も一様に押し縮められる(青 = 圧縮)'
+              : t < 7
+                ? '柱はまっすぐなのに、板が波打った = 局部座屈'
+                : t < 12
+                  ? '増えた力は波打たない角が受け、角から降伏(赤)'
+                  : 'この壁を1枚取り出して、押してみる';
         this.look(0, 1.75, 2.6, 3.0, 32, 14);
       } else {
         this.show(this.gOne);
-        const t = T - 12;
+        const t = T - 14;
         const p = Math.min(1, ramp(t, 2, 9)) * (1 - ramp(t, 14.5, 16));
         const A = 0.2 * (ramp(t, 8.9, 9.6) - ramp(t, 14.5, 16));
         this.one.update({ A, load: p, level: 0.5 * p, pattern: A > 0.02 ? 0.4 : 0, edge: 0.6, railGlow: ramp(t, 0.5, 2), tags: true });

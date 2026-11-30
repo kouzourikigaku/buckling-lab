@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { plateState, plateStrength, plateTheory, plateWinter, sigmaEl } from '../physics/plate.ts';
 import { BT1, SIGMA_Y, Stage5Show, labR } from '../three/stage5.ts';
 import type { Lab5 } from '../three/stage5.ts';
-import { Card, LabSlider, Steps, StoryShell, useShow } from '../ui/Story.tsx';
+import { Card, LabSlider, Steps, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 
@@ -417,6 +417,7 @@ export default function Stage5() {
       side={
         <>
           {SIDE[scene]}
+          {scene === 0 && <StressLegend tens={false} note="押すだけなので引張は出ない。波打った後は、増えた力を角(板の縁)が受ける(分布は模式図)。" />}
           {((scene >= 5 && scene <= 9) || scene >= 12) && (
             <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
               <Chip color="#e11d48" text="降伏の天井 1.0" />

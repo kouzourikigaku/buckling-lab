@@ -519,3 +519,26 @@ export function Steps(props: { title: string; steps: ([string, string] | [string
     </div>
   );
 }
+
+/** 柱・板の色の凡例(応力の色: 圧縮 = 青、引張 = オレンジ、降伏 = 赤)。tens = false で引張を出さない */
+export function StressLegend({ tens = true, note }: { tens?: boolean; note?: string }) {
+  const chip = (color: string, id: string, extra: string) => (
+    <span className="flex items-center gap-1.5">
+      <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+      <span>
+        <Term id={id} />
+        {extra}
+      </span>
+    </span>
+  );
+  return (
+    <div className="rounded-xl border border-studio-700 px-3 py-2 text-xs">
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        {chip('#1d4ed8', 'comp', '(濃いほど強い)')}
+        {tens && chip('#ea580c', 'tens', '')}
+        {chip('#e11d48', 'yield', '')}
+      </p>
+      {note && <p className="mt-1 text-ink-dim">{note}</p>}
+    </div>
+  );
+}

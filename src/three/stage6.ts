@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { dohshiOld } from '../physics/curves.ts';
 import { alpha, loadFactor2 } from '../physics/beamcolumn.ts';
 import { plateStrength } from '../physics/plate.ts';
-import { SurfGrid } from './stage5.ts';
+import { SurfGrid, plateStressAt } from './stage5.ts';
+import { writeStressColor } from './common.ts';
 import { ShowBase, aimArrow, arrow, label, line, placeArrow, ramp, setLine, tube, axisGuide } from './kit.ts';
 
+const STEEL = new THREE.Color('#9aa7ba');
 const DARK = () => new THREE.MeshStandardMaterial({ color: '#6f7d94', metalness: 0.45, roughness: 0.5 });
 
 function tag(text: string, color: string, size = 0.7, wide = 1) {
@@ -24,6 +26,12 @@ interface BoxState {
   /** panel: 板の幅に波を2つ。plate: 1つ */
   mode: 'panel' | 'plate';
   load: number;
+  /**
+   * 応力の色(σ/σy、圧縮を正)。省くと鋼の地色。
+   * avg = 軸力による平均の圧縮。el = 板が波打つ応力(超えた分は角が受ける)。
+   * bx・bz = 曲げによる、柱の中ほどの断面の端の応力。正なら +x・+z の側が伸びる(曲がりの外側)
+   */
+  sig?: { avg: number; el?: number; bx?: number; bz?: number };
 }
 
 /** 4枚の板でできた長方形の箱形の柱。x の向きが狭い(弱軸)、z の向きが広い(強軸) */
@@ -32,9 +40,11 @@ class Box6 {
   private walls: { mesh: THREE.Mesh; base: Float32Array; grid: SurfGrid; cos: number; sin: number; sgn: number; w: number; off: number }[] = [];
   private top: THREE.Mesh;
   private arrow: THREE.Group;
+  private tmp = new Float32Array(3);
 
-  constructor(private a: number, wx: number, wz: number) {
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#9aa7ba', metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  constructor(private a: number, private wx: number, private wz: number) {
+    // 壁の色は頂点ごとの応力の色(押す前は鋼の地色)
+    const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     for (let i = 0; i < 4; i++) {
       const g = new THREE.Group();
       const th = (i * Math.PI) / 2;
@@ -43,6 +53,7 @@ class Box6 {
       const w = i % 2 ? wz : wx;
       const off = i % 2 ? wx / 2 : wz / 2;
       const geo = new THREE.PlaneGeometry(w, a, 32, 96);
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
       const mesh = new THREE.Mesh(geo, wallMat);
       mesh.position.set(0, a / 2, off);
       mesh.frustumCulled = false;
@@ -68,6 +79,8 @@ class Box6 {
     const sx = (o.Dx * Math.PI) / a;
     const sz = (Dz * Math.PI) / a;
     const shorten = (Math.PI * Math.PI * (o.Dx * o.Dx + Dz * Dz)) / (4 * a);
+    const sg = o.sig;
+    const across = sg ? plateStressAt(sg.avg, sg.el) : null;
     for (const w of this.walls) {
       // 板の中の点(面内 x、面外 z)を、柱ごとのずれ(x・z の2方向)+板の波で動かす
       const wave = (u: number, v: number) => w.sgn * o.Al * Math.sin(o.m * Math.PI * v) * Math.sin(n * Math.PI * u);
@@ -83,12 +96,29 @@ class Box6 {
         return -(X0 * sx + Z0 * sz) * Math.cos(Math.PI * v) - shorten * v;
       };
       const p = w.mesh.geometry.attributes.position as THREE.BufferAttribute;
+      const ca = (w.mesh.geometry.attributes.color as THREE.BufferAttribute).array as Float32Array;
       for (let k = 0; k < p.count; k++) {
         const u = w.base[k * 3] / w.w + 0.5;
         const v = w.base[k * 3 + 1] / a + 0.5;
         p.setXYZ(k, w.base[k * 3] + dx(u, v), w.base[k * 3 + 1] + dy(u, v), dz(u, v));
+        if (sg && across) {
+          // 断面の中での位置(柱の軸から、x・z の向きにどれだけ離れているか。端で ±1)
+          const xl = (u - 0.5) * w.w;
+          const xn = (xl * w.cos + w.off * w.sin) / (this.wx / 2);
+          const zn = (-xl * w.sin + w.off * w.cos) / (this.wz / 2);
+          const sv = across(u) - ((sg.bx ?? 0) * xn + (sg.bz ?? 0) * zn) * Math.sin(Math.PI * v);
+          writeStressColor(this.tmp, 0, Math.max(-1, Math.min(1, sv)), 1, STEEL);
+          ca[k * 3] = this.tmp[0];
+          ca[k * 3 + 1] = this.tmp[1];
+          ca[k * 3 + 2] = this.tmp[2];
+        } else {
+          ca[k * 3] = STEEL.r;
+          ca[k * 3 + 1] = STEEL.g;
+          ca[k * 3 + 2] = STEEL.b;
+        }
       }
       p.needsUpdate = true;
+      (w.mesh.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
       w.mesh.geometry.computeVertexNormals();
       w.grid.update(dz, dx, dy);
     }
@@ -110,6 +140,9 @@ function curvePts(f: (l: number) => number) {
   }
   return pts;
 }
+
+/** 曲げの色: 絵の上の曲がり 1 あたりの、断面の端の応力 σ/σy(曲がりは誇張しているので、色に合わせた換算) */
+const KB = 0.95;
 
 /** 局部座屈を考慮しない強さ(全体座屈だけ)と、考慮した強さ(掛け算)。旧道示の考え方 */
 export const strengthG = (lam: number) => dohshiOld(lam);
@@ -402,24 +435,36 @@ export class Stage6Show extends ShowBase {
       this.look(0, 2.3, 2.6, 3.4, 28 + Math.sin(c * 0.3) * 10, 12);
     } else if (s === 1) {
       this.show(this.gOne);
-      const t = this.cyc(14, c);
-      const p = ramp(t, 1, 5) * (1 - ramp(t, 13, 14));
-      const D = 0.95 * ramp(t, 4.6, 6) * (1 - ramp(t, 13, 14));
-      this.box.update({ ...still, Dx: D, load: p });
-      this.caption = t < 4.6 ? '柱を上から押していく(軸力だけ)' : t < 9.5 ? '全体座屈: 柱が、柱ごと弓なりに曲がる(断面の狭い向きへ)' : '断面の形は変わらない。決め手は、柱の細長さ';
+      const t = this.cyc(19, c);
+      const fade = 1 - ramp(t, 18, 19);
+      const p = ramp(t, 1, 4.6) * fade;
+      const D = 0.95 * ramp(t, 4.6, 6) * fade;
+      // 細長い柱: 降伏の 35% で座屈。曲がると、内側は圧縮が増えて降伏、外側は引張に(曲げの応力は曲がりに比例)
+      this.box.update({ ...still, Dx: D, load: p, sig: { avg: 0.35 * p, bx: KB * D } });
+      this.caption =
+        t < 4.6
+          ? '柱を上から押していく(軸力だけ)。断面のどこも同じだけ縮む(青 = 圧縮)'
+          : t < 9
+            ? '全体座屈: 柱が、柱ごと弓なりに曲がる(断面の狭い向きへ)'
+            : t < 14
+              ? '曲がりの内側は圧縮が増えて降伏(赤)、外側は引張(オレンジ)'
+              : '断面の形は変わらない。決め手は、柱の細長さ';
       this.look(0.4, 2.3, 2.9, 3.4, 20, 8);
     } else if (s === 2) {
       this.show(this.gOne);
       const t = this.cyc(16, c);
-      const p = ramp(t, 1, 5) * (1 - ramp(t, 15, 16));
-      const A = 0.15 * ramp(t, 4.6, 6) * (1 - ramp(t, 15, 16));
-      this.box.update({ ...still, Al: A, load: p });
+      const fade = 1 - ramp(t, 15, 16);
+      const A = 0.15 * ramp(t, 4.6, 6) * fade;
+      // 平均の応力: σel(降伏の 40%)まで一様 → 波打った後に増えた分は角が受ける
+      const el = 0.4;
+      const avg = (el * ramp(t, 1, 4.6) + 0.17 * ramp(t, 6.5, 10.5)) * fade;
+      this.box.update({ ...still, Al: A, load: avg / 0.55, sig: { avg, el } });
       this.caption =
         t < 4.6
           ? '同じように押しても、板が薄いと…'
           : t < 10.5
             ? '局部座屈: 柱はまっすぐのまま、板だけが波打つ'
-            : '角は動かない。その間の板が波打つ。決め手は R(映像5)';
+            : '角は動かない。力は角に集まる(濃い青)。決め手は R(映像5)';
       this.look(0, 2.3, 2.4, 3.2, 34, 12);
     } else if (s === 4) {
       this.show(this.gPair);
@@ -429,8 +474,9 @@ export class Stage6Show extends ShowBase {
       const Al = 0.075 * ramp(p, 0.3, 0.37) * fade;
       const DgThin = 0.9 * ramp(p, 0.52, 0.6) * fade;
       const DgThick = 0.9 * ramp(p, 0.93, 1.0) * fade;
-      this.thick.update({ Dx: DgThick, Al: 0, m: 4, mode: 'plate', load: Math.min(p, 1) });
-      this.thin.update({ Dx: DgThin, Al, m: 4, mode: 'plate', load: Math.min(p, 0.6) });
+      // 押す応力は p = 1 で降伏の 80%。右の柱は p = 0.3 で波打つ(σel = 降伏の 24%)
+      this.thick.update({ Dx: DgThick, Al: 0, m: 4, mode: 'plate', load: Math.min(p, 1), sig: { avg: 0.8 * Math.min(p, 1), bx: KB * DgThick } });
+      this.thin.update({ Dx: DgThin, Al, m: 4, mode: 'plate', load: Math.min(p, 0.6), sig: { avg: 0.8 * Math.min(p, 0.6), el: 0.24, bx: KB * DgThin } });
       this.caption =
         t < 2.5
           ? '外形も長さも同じ2本。違うのは、板の厚みだけ'
@@ -439,7 +485,7 @@ export class Stage6Show extends ShowBase {
             : p < 0.52
               ? '右の柱: 先に板が波打った(局部座屈)'
               : p < 0.93
-                ? '波打った板は働きが落ちる。柱の踏ん張りも落ち、柱ごと座屈した'
+                ? '波打った板は働きが落ちる。柱ごと座屈し、曲がりの内側が降伏(赤)'
                 : '左の柱は、もっと大きな力まで耐えた。右は、局部座屈と全体座屈の連成';
       this.look(0.4, 2.2, 4.0, 3.5, 22, 9);
     } else if (s === 5 || s === 6) {
@@ -489,7 +535,14 @@ export class Stage6Show extends ShowBase {
       const thin = Math.max(0, Math.min(1, (R - 0.7) / 0.7));
       const Al = 0.08 * thin * ramp(p, 0.35, 0.5) * (1 - ramp(t12, 11, 12));
       const Dx = s === 5 ? 0.85 * ramp(p, 0.85, 1) * (1 - ramp(t12, 11, 12)) : 0;
-      this.box.update({ Dx, Al: s === 5 ? Al : 0, m: 8, mode: 'panel', load: s === 5 ? p * (1 - 0.6 * thin) : 0.45 });
+      if (s === 5) {
+        // 押す応力は降伏の 75% × 押す力。薄い板は p = 0.35 で波打つ
+        const load = p * (1 - 0.6 * thin);
+        this.box.update({ Dx, Al, m: 8, mode: 'panel', load, sig: { avg: 0.75 * load, el: thin > 0 ? 0.75 * 0.35 * (1 - 0.6 * thin) : undefined, bx: KB * Dx } });
+      } else {
+        // 発生する応力 σc(降伏の 20%)。一様な圧縮
+        this.box.update({ Dx: 0, Al: 0, m: 8, mode: 'panel', load: 0.45, sig: { avg: EX.n } });
+      }
     } else {
       // 軸力と2方向の曲げを同時に受ける柱。左に柱、右に3軸のグラフ
       this.gOne.position.set(-2.7, 0.55, 0.2);
@@ -564,7 +617,8 @@ export class Stage6Show extends ShowBase {
       const kz = az > 0.05 ? 1 / az : 20;
       const Dx = Math.min(0.9, 1.6 * mz * kz);
       const Dz = -Math.min(0.9, 1.2 * my * ky);
-      this.box.update({ Dx, Dz, Al: 0, m: 8, mode: 'panel', load: n * 2.5 });
+      // 色: 軸力の圧縮 + 2方向の曲げ(曲げの応力 ≒ 使用割合 × 増幅。曲がりの外側が引張)
+      this.box.update({ Dx, Dz, Al: 0, m: 8, mode: 'panel', load: n * 2.5, sig: { avg: n, bx: mz * kz, bz: -my * ky } });
       this.sideArrows(mz > 0.005 ? 0.3 + 2.4 * mz : 0, my > 0.005 ? 0.3 + 2.4 * my : 0, Dx, Dz);
       // 点(使用割合: 軸力 n/pu、曲げは α で割る前の値)
       const ptPos = P3(my, n / pu, mz);

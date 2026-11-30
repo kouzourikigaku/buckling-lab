@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { loadFactor2, terms2 } from '../physics/beamcolumn.ts';
 import { EX, EXB, Stage6Show, exbValues, strengthGL } from '../three/stage6.ts';
-import { Card, DeriveLink, Steps, StoryShell, openFormulas, useShow } from '../ui/Story.tsx';
+import { Card, DeriveLink, Steps, StoryShell, StressLegend, openFormulas, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 import { Term } from '../ui/glossary.tsx';
@@ -22,7 +22,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '② 全体座屈',
     head: '全体座屈。柱が、柱ごと曲がる',
-    body: '柱全体が弓なりに曲がる座屈です。決め手は細長比パラメータ λ。λ から低減率を選び、全体座屈応力 σcg = σy × 低減率 を出します(映像2〜4)。',
+    body: '柱全体が弓なりに曲がる座屈です。曲がると内側は圧縮が増え、外側は伸びて引張になります。決め手は細長比パラメータ λ。λ から低減率を選び、全体座屈応力 σcg = σy × 低減率 を出します(映像2〜4)。',
   },
   {
     kicker: '① 局部座屈',
@@ -92,9 +92,10 @@ export default function Stage6() {
       canvasRef={canvasRef}
       capRef={capRef}
       labLabel="計算へ ▶"
-      hint="柱の絵は、しくみを示す模式図です(曲がりと波は見やすく誇張)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
+      hint="柱の絵は、しくみを示す模式図です(曲がりと波は見やすく誇張。色は応力の向きと大きさの目安)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
         scene >= 6 ? (
+          <>
           <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
             <p className="text-xs font-bold text-ink-dim">
               <Term id="beamcol">複合座屈</Term>の<Term id="check">照査</Term>式(軸力 + 強軸・弱軸の2方向の曲げ)
@@ -147,9 +148,12 @@ export default function Stage6() {
               </span>
             </p>
           </div>
+          {scene <= 8 && <StressLegend note="柱の色 = 軸力の圧縮 + 2方向の曲げ。曲がりの外側の角ほど圧縮が減り、引張になる。" />}
+          </>
         ) : (
           <>
           {SIDE6[scene]}
+          {scene >= 1 && <StressLegend tens={scene !== 2 && scene !== 5} note={scene === 2 ? '波打った板の中央は力を受けにくく、力は角に集まる。' : scene === 3 ? '右の柱は、角に集まった力に曲げが加わり、内側の角から降伏する。' : undefined} />}
           <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
             <p className="text-xs font-bold text-ink-dim">軸力だけを受ける柱の座屈(押すと説明)</p>
             <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
@@ -191,7 +195,7 @@ export default function Stage6() {
           </div>
         </Card>
       }
-      note="柱の絵は模式図で、曲がりや波の形・大きさは計算結果ではありません。式は「式と Q&A」のページと同じです(道路橋示方書・平成24年版までの流儀。局部座屈 R ≦ 0.7 で 1.0、それより大きいと 0.5/R²。全体座屈は λ の区分式。複合座屈は使用割合の和で、α = 1 − σc/(0.8σe))。柱は長方形の箱形で、断面の広い向きへの曲げを強軸まわり、狭い向きへの曲げを弱軸まわりとしています。3軸のグラフの使用割合は α で割る前の値で、面の形は例の柱(強軸 λ = 0.7、弱軸 λ = 1.3、板は厚い)の値です。「複合座屈」という言葉は、文献によっては、複数の座屈が影響し合うこと(局部座屈と全体座屈の連成など)を指して使われることもあります。"
+      note="柱の絵は模式図で、曲がりや波の形・大きさ、柱の色(応力)は計算結果ではありません。色は、軸力による圧縮・曲げによる圧縮と引張・波打った後に角へ寄る力を、向きと大小が分かるように描いた目安です。式は「式と Q&A」のページと同じです(道路橋示方書・平成24年版までの流儀。局部座屈 R ≦ 0.7 で 1.0、それより大きいと 0.5/R²。全体座屈は λ の区分式。複合座屈は使用割合の和で、α = 1 − σc/(0.8σe))。柱は長方形の箱形で、断面の広い向きへの曲げを強軸まわり、狭い向きへの曲げを弱軸まわりとしています。3軸のグラフの使用割合は α で割る前の値で、面の形は例の柱(強軸 λ = 0.7、弱軸 λ = 1.3、板は厚い)の値です。「複合座屈」という言葉は、文献によっては、複数の座屈が影響し合うこと(局部座屈と全体座屈の連成など)を指して使われることもあります。"
     />
   );
 }
