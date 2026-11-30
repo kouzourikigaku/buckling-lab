@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { loadFactor2, terms2 } from '../physics/beamcolumn.ts';
-import { EX, EXB, Stage6Show, exbValues, strengthGL } from '../three/stage6.ts';
+import { EXB, Stage6Show, exbValues } from '../three/stage6.ts';
 import { Card, DeriveLink, Steps, StoryShell, StressLegend, openFormulas, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 import { Term } from '../ui/glossary.tsx';
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-const exStr = strengthGL(EX.lam, EX.R);
 const exb = exbValues();
 const exTerms = terms2(EXB.n, EXB.my, EXB.mz, exb.pu, exb.pey, exb.pez);
 const exU = exTerms[0] + exTerms[1] + exTerms[2];
@@ -40,11 +38,6 @@ const SCENES: SceneText[] = [
     body: '設計では、この影響を掛け算で見込みます。σcg に、局部座屈で使える割合 σcl/σy を掛けたものが、全体座屈の許容値 σcz。連成を直接計算した値ではなく、設計上の低減の考え方です。',
   },
   {
-    kicker: '軸力だけの安全率',
-    head: '安全率 = 許容値 ÷ 発生応力',
-    body: `発生する応力 σc が、許容値より小さいことを確かめます。その余裕が安全率で、1.0 以上なら OK。この例では σcz が降伏の ${pct(exStr)}、σc が ${pct(EX.n)} なので、安全率は ${(exStr / EX.n).toFixed(1)}。`,
-  },
-  {
     kicker: '③ 複合座屈',
     head: '曲げは2方向。軸力・強軸・弱軸で余力を分け合う',
     body: '実際の柱は、横からの力で曲げられもします。向きは2つ。断面の広い向きの「強軸」と、狭い向きの「弱軸」です。軸力・強軸の曲げ・弱軸の曲げが、それぞれ許容値の何割を使うか(使用割合)を足し、合計 1 以下なら OK。三角の面の内側が、耐えられる範囲です。',
@@ -57,7 +50,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '③ 複合座屈',
     head: '使用割合の合計 U と、安全率 1/U',
-    body: 'ここまでを1行にしたのが下の照査式です。合計 U が 1 以下なら OK、安全率は 1/U。黒い点がいまの柱で、紫の面までの余裕の目安が 1/U です(α が軸力で変わるので、面までの倍率とは少し違います)。α が 0 以下になると、この式は使えません。',
+    body: 'ここまでを1行にしたのが下の照査式です。合計 U が 1 以下なら OK。安全率 1/U は「あと何倍の力まで耐えられるか」の目安で、黒い点(いまの柱)から紫の面までの余裕にあたります(α が軸力で変わるので、面までの倍率とは少し違います)。α が 0 以下になると、この式は使えません。',
   },
   {
     kicker: '計算へ',
@@ -70,8 +63,10 @@ const SIDE6: Record<number, React.ReactNode> = {
   1: <Steps title="② 全体座屈" steps={[['全体座屈応力', String.raw`\sigma_{cg}=\sigma_y\times\text{低減率}(\lambda)`, 'ds-c5']]} />,
   2: <Steps title="① 局部座屈" steps={[['許容値', String.raw`\sigma_{cl}=\sigma_y\times\text{低減率}(R)`, 'ds-p3']]} />,
   4: <Steps title="② の許容値" steps={[['掛け算', String.raw`\sigma_{cz}=\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}`, 'ds-g1']]} />,
-  5: <Steps title="軸力だけの照査" steps={[['安全率', String.raw`\dfrac{\sigma_{cz}}{\sigma_c}\ \ge\ 1.0`, 'ov-global']]} />,
 };
+
+/** 画面の場面の番号 → 3D の場面の番号 */
+const MAP3D = [0, 1, 2, 4, 5, 7, 8, 9, 10];
 
 export default function Stage6() {
   const [scene, setScene] = useState(0);
@@ -79,8 +74,8 @@ export default function Stage6() {
   const go = (n: number) => {
     const next = Math.max(0, Math.min(SCENES.length - 1, n));
     setScene(next);
-    // 3D の場面3(補剛板の全体座屈)は使わないので、3 以降は1つ先の番号を渡す
-    show.current?.setScene(next >= 3 ? next + 1 : next);
+    // 3D の場面3(補剛板の全体座屈)と場面6(軸力だけの安全率)は使わないので、番号を読み替える
+    show.current?.setScene(MAP3D[next]);
   };
 
   return (
@@ -94,7 +89,7 @@ export default function Stage6() {
       labLabel="計算へ ▶"
       hint="柱の絵は、しくみを示す模式図です(曲がりと波は見やすく誇張。色は応力の向きと大きさの目安)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
-        scene >= 6 ? (
+        scene >= 5 ? (
           <>
           <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
             <p className="text-xs font-bold text-ink-dim">
@@ -119,7 +114,7 @@ export default function Stage6() {
                 <Tex>{'\\sigma_{ey}'}</Tex>、<Tex>{'\\sigma_{ez}'}</Tex> … 強軸・弱軸まわりの<Term id="pe">オイラー座屈応力</Term>。<Term id="safety">安全率</Term> = <Tex>{'1/U'}</Tex>
               </li>
             </ul>
-            {scene >= 8 && (
+            {scene >= 7 && (
               <div className="mt-2 border-t border-studio-700 pt-2 text-xs">
                 <p className="font-bold">例の柱の使用割合(黒い点)</p>
                 <div className="mt-1 flex h-4 w-full overflow-hidden rounded bg-studio-800">
@@ -148,12 +143,12 @@ export default function Stage6() {
               </span>
             </p>
           </div>
-          {scene <= 8 && <StressLegend note="柱の色 = 軸力の圧縮 + 2方向の曲げ。曲がりの外側の角ほど圧縮が減り、引張になる。" />}
+          {scene <= 7 && <StressLegend note="柱の色 = 軸力の圧縮 + 2方向の曲げ。曲がりの外側の角ほど圧縮が減り、引張になる。" />}
           </>
         ) : (
           <>
           {SIDE6[scene]}
-          {scene >= 1 && <StressLegend tens={scene !== 2 && scene !== 5} note={scene === 2 ? '波打った板の中央は力を受けにくく、力は角に集まる。' : scene === 3 ? '右の柱は、角に集まった力に曲げが加わり、内側の角から降伏する。' : undefined} />}
+          {scene >= 1 && <StressLegend tens={scene !== 2} note={scene === 2 ? '波打った板の中央は力を受けにくく、力は角に集まる。' : scene === 3 ? '右の柱は、角に集まった力に曲げが加わり、内側の角から降伏する。' : undefined} />}
           <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
             <p className="text-xs font-bold text-ink-dim">軸力だけを受ける柱の座屈(押すと説明)</p>
             <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">

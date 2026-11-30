@@ -28,6 +28,9 @@ const REP = 4;
 /** 1回の載荷の長さ(秒)と、最初の載荷の始まり */
 const RUN = 3.2;
 const RUN0 = 1.5;
+/** 帯の場面で代表の柱を置く所(柱の足もと)と大きさの倍率 */
+const RIG_AT = new THREE.Vector3(4.85, Y(0) - 0.05, ZG + 0.45);
+const RIG_SC = 2.0;
 /** 最大の力を超えて押す分(viewAtLoad の崩壊の進み 0〜1 にあたる 0.08)と、柱ごとの崩れ方の大きさ(短い柱は曲がりを控えめに) */
 const COLLAPSE = 0.08;
 const collapseK = (j: number) => (j <= 1 ? 0.25 : j <= 3 ? 0.5 : 0.7);
@@ -79,6 +82,10 @@ export class Stage4Show extends ShowBase {
   private bandTag: THREE.Sprite;
   private bandK = 0;
   private repTag: THREE.Sprite;
+  /** 代表の柱の部品の組(帯の場面でグラフの横へ動かして大きくする)と、その台、動きの進み 0〜1 */
+  private rig = new THREE.Group();
+  private plinth: THREE.Mesh;
+  private rigK = 0;
   private drops: THREE.Line[] = [];
   private popI = new Array(N).fill(0);
   private popR = new Array(N).fill(0);
@@ -112,18 +119,26 @@ export class Stage4Show extends ShowBase {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.12, 1.0), dark);
     slab.position.set(0, -0.06, ZC);
     this.scene.add(slab);
+    // 代表の柱は、帯の場面でグラフの横へ動かして大きく映すので、その部品を1つの組にまとめる
+    this.scene.add(this.rig);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.8), dark);
+    plinth.position.set(X(LAMS[REP]), -0.06, ZC);
+    plinth.visible = false;
+    this.rig.add(plinth);
+    this.plinth = plinth;
+    const home = (i: number) => (i === REP ? this.rig : this.scene);
     for (let i = 0; i < N; i++) {
       const c = new HColumn();
       c.build(this.ideal[i], HGT(LAMS[i]), S4_FAT);
       c.group.position.set(X(LAMS[i]), 0, ZC);
-      this.scene.add(c.group);
+      home(i).add(c.group);
       this.cols.push(c);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.4), dark);
-      this.scene.add(cap);
+      home(i).add(cap);
       this.caps.push(cap);
       const a = arrow('#1f2a44');
       a.scale.set(1.3, 1, 1.3);
-      this.scene.add(a);
+      home(i).add(a);
       this.arrows.push(a);
       this.key.push('');
     }
@@ -228,9 +243,9 @@ export class Stage4Show extends ShowBase {
       this.scene.add(this.bandTag);
     }
     this.repTag = label('代表の柱 λ̄ = 1.0', '#6d28d9', 1.8);
-    this.repTag.scale.multiplyScalar(0.6);
+    this.repTag.scale.multiplyScalar(0.75 / RIG_SC);
     this.repTag.visible = false;
-    this.scene.add(this.repTag);
+    this.rig.add(this.repTag);
     // λ̄ = 1 の目印
     this.mark1 = new THREE.Group();
     const m = line('#1f2a44', true);
@@ -254,7 +269,7 @@ export class Stage4Show extends ShowBase {
       r.scale.set(1.1, 1, 1.1);
       const o = arrow('#ea580c');
       const b = arrow('#0284c7');
-      this.scene.add(r, o, b);
+      (i === REP ? this.rig : this.scene).add(r, o, b);
       this.reacts.push(r);
       this.outs.push(o);
       this.backs.push(b);
@@ -304,6 +319,8 @@ export class Stage4Show extends ShowBase {
     // 全体(柱の列+グラフ)と、グラフだけ。上は説明文、下はテロップの分をあける
     const WHOLE: [number, number, number, number, number, number] = [0.05, 3.2, 4.3, 5.2, 8, 6];
     const GRAPH: [number, number, number, number, number, number] = [0.05, Y(0.5), 4.2, 2.9, 5, 3];
+    // グラフと、その右へ動かした代表の柱
+    const SIDE: [number, number, number, number, number, number] = [0.95, Y(0.64), 5.0, 2.6, 6, 4];
 
     if (s === 0) {
       this.once(8);
@@ -426,7 +443,7 @@ export class Stage4Show extends ShowBase {
               const tAll = RUN0 + VARIANTS.length * RUN;
               cloud = ramp(c, tAll, tAll + 1.5);
               this.bandK = ramp(c, tAll + 0.5, tAll + 2.5);
-              if (c < tAll) this.look(...WHOLE);
+              this.look(...SIDE);
               const [rs, rn] = VARIANTS[Math.max(0, Math.min(VARIANTS.length - 1, k))];
               this.caption =
                 c < RUN0
@@ -511,8 +528,20 @@ export class Stage4Show extends ShowBase {
     (this.band.material as THREE.MeshBasicMaterial).opacity = 0.35 * this.bandK;
     this.band.visible = this.bandK > 0.01;
     this.bandTag.visible = this.bandK > 0.5 && s === 6;
+    // 代表の柱をグラフの右へ(帯の場面だけ)。台の位置 L0 → B、大きさ 1 → RIG_SC
+    this.rigK += ((s === 6 ? 1 : 0) - this.rigK) * (1 - Math.exp(-dt * 3));
+    if (this.rigK < 0.002) this.rigK = 0;
+    {
+      const k = this.rigK;
+      const sc = 1 + (RIG_SC - 1) * k;
+      const L0 = new THREE.Vector3(X(LAMS[REP]), 0, ZC);
+      const W = L0.clone().lerp(RIG_AT, k);
+      this.rig.scale.setScalar(sc);
+      this.rig.position.copy(W.sub(L0.multiplyScalar(sc)));
+      this.plinth.visible = k > 0.05;
+    }
     this.repTag.visible = s === 6 && repIdx >= 0 && this.bandK < 0.5;
-    this.repTag.position.set(X(LAMS[REP]), this.cols[REP].topY + 0.85, ZC + 0.2);
+    this.repTag.position.set(X(LAMS[REP]) - 0.62, this.cols[REP].topY * 0.62, ZC + 0.3);
     // 線
     drawTube(this.cEuler, fe);
     drawTube(this.cYield, fy);

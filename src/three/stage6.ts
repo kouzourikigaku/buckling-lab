@@ -147,8 +147,6 @@ const KB = 0.95;
 /** 局部座屈を考慮しない強さ(全体座屈だけ)と、考慮した強さ(掛け算)。旧道示の考え方 */
 export const strengthG = (lam: number) => dohshiOld(lam);
 export const strengthGL = (lam: number, R: number) => dohshiOld(lam) * plateStrength(R);
-/** 場面で使う例 */
-export const EX = { lam: 0.8, R: 1.0, n: 0.2, m: 0.3 };
 /**
  * 軸力と2方向の曲げの場面の例。lamY・lamZ = 強軸・弱軸まわりの細長比パラメータ(弱軸の方が細長い)。
  * n = σc/σy、my = σbcy/σbgy、mz = σbcz/σb0(α で割る前の曲げの使用割合)
@@ -182,9 +180,6 @@ export class Stage6Show extends ShowBase {
   private cG: THREE.Mesh;
   private cGL: THREE.Mesh | null = null;
   private lastR = -1;
-  private probe: THREE.Mesh[] = [];
-  private loadLine: THREE.Line;
-  private loadTag: THREE.Sprite;
   private g3 = new THREE.Group();
   private surf: THREE.Mesh;
   private surfMat: THREE.MeshStandardMaterial;
@@ -252,14 +247,6 @@ export class Stage6Show extends ShowBase {
     );
     this.cG = tube(curvePts(strengthG), 0.036, '#0284c7');
     this.gGraph.add(this.cG);
-    for (const c of ['#0284c7', '#6d28d9']) {
-      const d = dotMesh(c);
-      this.gGraph.add(d);
-      this.probe.push(d);
-    }
-    this.loadLine = line('#ea580c');
-    this.loadTag = tag('発生応力', '#ea580c', 0.7);
-    this.gGraph.add(this.loadLine, this.loadTag);
 
     // 3軸のグラフ
     const ax3 = (to: THREE.Vector3, text: string, tagAt: THREE.Vector3, wide = 2) => {
@@ -419,8 +406,6 @@ export class Stage6Show extends ShowBase {
     this.gOne.scale.setScalar(1);
     this.gOne.rotation.y = 0;
     this.sideArrows(0, 0, 0, 0);
-    this.loadLine.visible = false;
-    this.loadTag.visible = false;
     const still: BoxState = { Dx: 0, Al: 0, m: 4, mode: 'plate', load: 0 };
     if (s === 0) {
       this.show(this.gOne);
@@ -488,7 +473,7 @@ export class Stage6Show extends ShowBase {
                 ? '波打った板は働きが落ちる。柱ごと座屈し、曲がりの内側が降伏(赤)'
                 : '左の柱は、もっと大きな力まで耐えた。右は、局部座屈と全体座屈の連成';
       this.look(0.4, 2.2, 4.0, 3.5, 22, 9);
-    } else if (s === 5 || s === 6) {
+    } else if (s === 5) {
       // 柱の絵を左に小さく置き、右に λ のグラフ
       this.gOne.position.set(-2.3, 0.75, 0);
       this.gOne.scale.setScalar(0.62);
@@ -496,7 +481,7 @@ export class Stage6Show extends ShowBase {
       const t12 = c % 12;
       this.show(this.gOne, 'lam');
       let R: number;
-      if (s === 5) {
+      {
         const t = Math.min(this.once(28, c), 40);
         R = t < 12 ? 0.6 : t < 22 ? 0.6 + 0.4 * ramp(t, 12, 14) : 1.0 + 0.4 * ramp(t, 22, 24);
         this.caption =
@@ -507,42 +492,15 @@ export class Stage6Show extends ShowBase {
               : t < 22
                 ? '板が薄い(R = 1.0)と × 0.5。線が丸ごと下がる'
                 : 'もっと薄い(R = 1.4)と × 0.26。これが σcz';
-        for (const d of this.probe) d.visible = false;
-      } else {
-        // 軸力だけの照査と安全率: 例の柱(λ̄ = 0.8、R = 1.0)
-        R = EX.R;
-        const t = Math.min(this.once(27, c), 30);
-        const str = strengthGL(EX.lam, R);
-        this.probe[0].visible = false;
-        this.probe[1].visible = true;
-        this.probe[1].position.set(GX(EX.lam), GY(str), GZ + 0.14);
-        const on = t > 6;
-        this.loadLine.visible = on;
-        this.loadTag.visible = on;
-        setLine(this.loadLine, GX(0), GY(EX.n), GX(2.15), GY(EX.n), GZ + 0.05);
-        this.loadTag.position.set(GX(1.75), GY(EX.n) - 0.2, GZ + 0.05);
-        this.caption =
-          t < 6
-            ? `この柱の許容値 σcz は降伏の ${Math.round(str * 100)}%(紫の点)`
-            : t < 13
-              ? `発生する応力 σc は ${Math.round(EX.n * 100)}%(オレンジの線)`
-              : t < 21
-                ? `安全率 = 許容値 σcz ÷ 発生応力 σc = ${Math.round(str * 100)} ÷ ${Math.round(EX.n * 100)} = ${(str / EX.n).toFixed(1)}`
-                : '1.0 以上なら OK。あと何倍の力まで耐えるか';
       }
       this.setR(R);
       const p = ramp(t12, 1, 7) * (1 - ramp(t12, 11, 12));
       const thin = Math.max(0, Math.min(1, (R - 0.7) / 0.7));
       const Al = 0.08 * thin * ramp(p, 0.35, 0.5) * (1 - ramp(t12, 11, 12));
-      const Dx = s === 5 ? 0.85 * ramp(p, 0.85, 1) * (1 - ramp(t12, 11, 12)) : 0;
-      if (s === 5) {
-        // 押す応力は降伏の 75% × 押す力。薄い板は p = 0.35 で波打つ
-        const load = p * (1 - 0.6 * thin);
-        this.box.update({ Dx, Al, m: 8, mode: 'panel', load, sig: { avg: 0.75 * load, el: thin > 0 ? 0.75 * 0.35 * (1 - 0.6 * thin) : undefined, bx: KB * Dx } });
-      } else {
-        // 発生する応力 σc(降伏の 20%)。一様な圧縮
-        this.box.update({ Dx: 0, Al: 0, m: 8, mode: 'panel', load: 0.45, sig: { avg: EX.n } });
-      }
+      const Dx = 0.85 * ramp(p, 0.85, 1) * (1 - ramp(t12, 11, 12));
+      // 押す応力は降伏の 75% × 押す力。薄い板は p = 0.35 で波打つ
+      const load = p * (1 - 0.6 * thin);
+      this.box.update({ Dx, Al, m: 8, mode: 'panel', load, sig: { avg: 0.75 * load, el: thin > 0 ? 0.75 * 0.35 * (1 - 0.6 * thin) : undefined, bx: KB * Dx } });
     } else {
       // 軸力と2方向の曲げを同時に受ける柱。左に柱、右に3軸のグラフ
       this.gOne.position.set(-2.7, 0.55, 0.2);
