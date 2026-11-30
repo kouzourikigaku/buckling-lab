@@ -66,8 +66,9 @@ export class HColumn {
     const H = this.height;
     const D = Math.min(0.42 * H, amp * (path.v0 + st.v) * SECTION.b * (H / path.Lmm));
     const theta = (D * Math.PI) / H;
-    const shorten = (Math.PI * Math.PI * D * D) / (4 * H) + squash * 0.07 * H;
-    const fat = 1 + 0.1 * squash;
+    const shorten = (Math.PI * Math.PI * D * D) / (4 * H) + squash * 0.08 * H;
+    // つぶれる柱は、真ん中ほど太る樽の形に(誇張)
+    const fat = 1 + 0.28 * squash;
     this.D = D;
     this.topY = H - shorten;
     this.glow.value = mix;

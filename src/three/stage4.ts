@@ -16,12 +16,21 @@ const ZG = -0.4; // グラフの壁の奥行き位置
 const X = (lam: number) => (lam - 1.1) * 3.1;
 const Y = (s: number) => 4.2 + s * 2.5;
 const HGT = (lam: number) => 1.45 * lam;
-/** 不整の大きさを変えた組(残留応力/σy、初期たわみ L/n) */
-const VARIANTS: [number, number][] = [
+/** 不整の大きさを変えた組(残留応力/σy、初期たわみ L/n)。小さい順。(0.3, 1000) は紺色の点(現実の柱)と同じ */
+export const VARIANTS: [number, number][] = [
+  [0.1, 5000],
   [0.2, 2000],
   [0.3, 1000],
   [0.4, 1000],
 ];
+/** 帯の場面で、不整を変えて何度もつぶす代表の柱(λ̄ = 1.0) */
+const REP = 4;
+/** 1回の載荷の長さ(秒)と、最初の載荷の始まり */
+const RUN = 3.2;
+const RUN0 = 1.5;
+/** 最大の力を超えて押す分(viewAtLoad の崩壊の進み 0〜1 にあたる 0.08)と、柱ごとの崩れ方の大きさ(短い柱は曲がりを控えめに) */
+const COLLAPSE = 0.08;
+const collapseK = (j: number) => (j <= 1 ? 0.25 : j <= 3 ? 0.5 : 0.7);
 
 export type CurveKey = 'dohshi' | 'aisc' | 'ecb' | 'ecc' | 'aij';
 export const CURVES: { key: CurveKey; name: string; color: string; f: (l: number) => number }[] = [
@@ -60,7 +69,16 @@ export class Stage4Show extends ShowBase {
   private key: string[] = [];
   private dotI: THREE.Mesh[] = [];
   private dotR: THREE.Mesh[] = [];
+  /** 不整を変えた点(代表の柱の λ̄ = 1.0 の点は除く)と、代表の柱の点 */
   private dotC: THREE.Mesh[] = [];
+  private dotRep: THREE.Mesh[] = [];
+  private popRep = new Array(VARIANTS.length).fill(0);
+  private repPaths: ColumnPath[];
+  /** 不整による帯(点の最小〜最大) */
+  private band: THREE.Mesh;
+  private bandTag: THREE.Sprite;
+  private bandK = 0;
+  private repTag: THREE.Sprite;
   private drops: THREE.Line[] = [];
   private popI = new Array(N).fill(0);
   private popR = new Array(N).fill(0);
@@ -87,6 +105,8 @@ export class Stage4Show extends ShowBase {
     const quick = { eOverFy: E_OVER_FY, nStep: 240 };
     this.ideal = LAMS.map((l) => solveColumn({ lambda: l, resid: 0, imp: 0, ...quick }));
     this.real = LAMS.map((l) => solveColumn({ lambda: l, resid: 0.3, imp: 1 / 1000, ...quick }));
+    // 代表の柱を、不整を変えて計算(色を付けるので、柱の絵と同じ繊維の数で)
+    this.repPaths = VARIANTS.map(([resid, n]) => solveColumn({ lambda: LAMS[REP], resid, imp: 1 / n, ...quick }));
 
     const dark = new THREE.MeshStandardMaterial({ color: '#6f7d94', metalness: 0.45, roughness: 0.5 });
     const slab = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.12, 1.0), dark);
@@ -166,16 +186,51 @@ export class Stage4Show extends ShowBase {
       this.dotR.push(b);
       this.drops.push(d);
     }
-    // 不整の大きさを変えた点の群れ
-    for (const [resid, n] of VARIANTS) {
-      for (const l of LAMS) {
-        const pu = solveColumn({ lambda: l, resid, imp: 1 / n, eOverFy: E_OVER_FY, nStep: 200, nFlange: 31, nWeb: 9 }).Pu;
-        const c = dot(0.045, '#64748b');
-        c.position.set(X(l), Y(pu), ZG + 0.08);
-        this.scene.add(c);
-        this.dotC.push(c);
-      }
+    // 不整の大きさを変えた点の群れ(紺色の点と同じ組は除く)と、帯(各長さの最小〜最大)
+    const lo = LAMS.map((_, i) => this.real[i].Pu);
+    const hi = lo.slice();
+    VARIANTS.forEach(([resid, n], k) => {
+      LAMS.forEach((l, i) => {
+        const pu = i === REP ? this.repPaths[k].Pu : resid === 0.3 && n === 1000 ? this.real[i].Pu : solveColumn({ lambda: l, resid, imp: 1 / n, eOverFy: E_OVER_FY, nStep: 200, nFlange: 31, nWeb: 9 }).Pu;
+        lo[i] = Math.min(lo[i], pu);
+        hi[i] = Math.max(hi[i], pu);
+        if (i === REP) {
+          const r = dot(0.06, '#6d28d9');
+          r.position.set(X(l), Y(pu), ZG + 0.14);
+          this.scene.add(r);
+          this.dotRep.push(r);
+        } else if (!(resid === 0.3 && n === 1000)) {
+          const c = dot(0.045, '#64748b');
+          c.position.set(X(l), Y(pu), ZG + 0.08);
+          this.scene.add(c);
+          this.dotC.push(c);
+        }
+      });
+    });
+    {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      LAMS.forEach((l, i) => {
+        pos.push(X(l), Y(lo[i]) - 0.05, ZG + 0.03, X(l), Y(hi[i]) + 0.05, ZG + 0.03);
+        if (i > 0) {
+          const a = (i - 1) * 2;
+          idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      this.band = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+      this.scene.add(this.band);
+      this.bandTag = label('不整の大小で散らばる帯', '#475569', 2.2);
+      this.bandTag.scale.multiplyScalar(0.6);
+      this.bandTag.position.set(X(1.75), Y(hi[8]) + 0.35, ZG + 0.05);
+      this.scene.add(this.bandTag);
     }
+    this.repTag = label('代表の柱 λ̄ = 1.0', '#6d28d9', 1.8);
+    this.repTag.scale.multiplyScalar(0.6);
+    this.repTag.visible = false;
+    this.scene.add(this.repTag);
     // λ̄ = 1 の目印
     this.mark1 = new THREE.Group();
     const m = line('#1f2a44', true);
@@ -237,6 +292,10 @@ export class Stage4Show extends ShowBase {
     const pI = new Array(N).fill(0);
     const pR = new Array(N).fill(0);
     let cloud = 0;
+    /** 代表の柱の点(載荷の回ごと)と、いま載荷している回(-1 = なし) */
+    const rep = new Array(VARIANTS.length).fill(0);
+    let repIdx = -1;
+    if (s < 6) this.bandK = 0;
     let fe = 0;
     let fy = 0;
     let fi = 0;
@@ -284,17 +343,20 @@ export class Stage4Show extends ShowBase {
       done(0);
       done(9);
       if (s === 3) {
-        this.once(13);
+        this.once(15);
+        // 長い柱から順に押す → 座屈して横へ曲がる(その強さを点で打つ)→ 力を抜くと元に戻る
         for (let j = 8; j >= 4; j--) {
-          const t0 = 1 + (8 - j) * 0.8;
+          const t0 = 1 + (8 - j) * 1.0;
           load[j] = hold(j) * ramp(c, t0, t0 + 0.7);
-          pI[j] = c > t0 + 0.7 ? 1 : 0;
+          const bend = ramp(c, t0 + 0.7, t0 + 1.2) - ramp(c, t0 + 2.2, t0 + 2.8);
+          if (bend > 0.001) defl[j] = (1 / 150) * bend;
+          pI[j] = c > t0 + 0.8 ? 1 : 0;
         }
-        fe = ramp(c, 5.8, 8.2);
+        fe = ramp(c, 7.6, 10);
         this.caption =
-          c < 5.8
-            ? '長い柱から順に押して、強さを点で打つ'
-            : c < 10
+          c < 7.6
+            ? '長い柱から順に押す。横へ曲がった(座屈した)力を、点で打つ'
+            : c < 12
               ? '点は1本の曲線に乗る。長さが2倍なら、強さは 1/4'
               : 'でも短い柱では、線が天井知らずに伸びる。そんなはずはない';
       } else {
@@ -306,6 +368,8 @@ export class Stage4Show extends ShowBase {
           for (let j = 3; j >= 1; j--) {
             const t0 = 3 + (3 - j) * 0.8;
             load[j] = hold(j) * ramp(c, t0, t0 + 0.7);
+            // 降伏した柱は、縮んで少しふくらむ(誇張)
+            squash[j] = ramp(c, t0 + 0.5, t0 + 1.4);
             pI[j] = c > t0 + 0.7 ? 1 : 0;
           }
           fi = ramp(c, 6.2, 8.6);
@@ -317,29 +381,65 @@ export class Stage4Show extends ShowBase {
                 ? '理想の柱の強さ = 2本の線の、低い方'
                 : '境目が λ̄ = 1。左は降伏が先、右は座屈が先';
         } else {
-          for (let j = 1; j <= 3; j++) done(j);
+          for (let j = 1; j <= 3; j++) {
+            done(j);
+            squash[j] = 1;
+          }
           fy = 1;
           fi = 1;
           if (s === 5) {
-            this.once(12);
+            this.once(13);
+            // どの柱も、最大の力(点)に達したところで耐えきれなくなり、座屈して力が落ちる
             for (let j = N - 1; j >= 0; j--) {
-              const t0 = 1.2 + (N - 1 - j) * 0.65;
-              load[j] = hold(j) * ramp(c, t0, t0 + 0.55);
-              pR[j] = c > t0 + 0.55 ? 1 : 0;
+              const t0 = 1.2 + (N - 1 - j) * 0.7;
+              load[j] = this.real[j].Pu * ramp(c, t0, t0 + 0.6) + COLLAPSE * collapseK(j) * ramp(c, t0 + 0.6, t0 + 1.3);
+              if (j <= 3) squash[j] = ramp(c, t0 + 0.3, t0 + 1.3);
+              pR[j] = c > t0 + 0.6 ? 1 : 0;
             }
             this.caption =
-              c < 8.2 ? '現実の柱(残留応力+初期たわみ)で、同じ実験をする' : '点は理想の線の下に落ちる。落ち込みが大きいのは、境目のあたり';
+              c < 8.6
+                ? '現実の柱(残留応力+初期たわみ)を押す。耐えきれずに座屈した、最大の力を点で打つ'
+                : '点は理想の線の下に落ちる。落ち込みが大きいのは、境目のあたり';
           } else {
             for (let j = 0; j < N; j++) {
-              load[j] = hold(j);
               pR[j] = 1;
+              if (s === 6) {
+                // 前の場面で座屈させた柱は、つぶれたまま
+                load[j] = this.real[j].Pu + COLLAPSE * collapseK(j);
+                if (j <= 3) squash[j] = 1;
+              } else load[j] = hold(j);
             }
             if (s === 6) {
-              this.once(9);
-              cloud = ramp(c, 0.6, 2.4);
-              this.caption = c < 4.2 ? '不整の大きさを変えると、点は帯になって散らばる' : '設計曲線は、この群れの下側を通るように引かれている';
+              this.once(23);
+              // 代表の柱(λ̄ = 1.0)を、不整を変えて何度もつぶす。点は紫で、同じ横の位置に縦に並ぶ
+              const k = Math.floor((c - RUN0) / RUN);
+              const tr = c - RUN0 - k * RUN;
+              if (c >= RUN0 && k < VARIANTS.length) {
+                const rp = this.repPaths[k];
+                repIdx = k;
+                load[REP] = rp.Pu * ramp(tr, 0.2, 1.8) + COLLAPSE * collapseK(REP) * ramp(tr, 1.8, 2.4);
+              } else if (c >= RUN0) {
+                repIdx = VARIANTS.length - 1;
+                load[REP] = this.repPaths[repIdx].Pu + COLLAPSE * collapseK(REP);
+              }
+              for (let q = 0; q < VARIANTS.length; q++) rep[q] = c > RUN0 + q * RUN + 1.8 ? 1 : 0;
+              const tAll = RUN0 + VARIANTS.length * RUN;
+              cloud = ramp(c, tAll, tAll + 1.5);
+              this.bandK = ramp(c, tAll + 0.5, tAll + 2.5);
+              if (c < tAll) this.look(...WHOLE);
+              const [rs, rn] = VARIANTS[Math.max(0, Math.min(VARIANTS.length - 1, k))];
+              this.caption =
+                c < RUN0
+                  ? '代表の柱(λ̄ = 1.0)を、不整の大きさを変えて何度もつぶす'
+                  : c < tAll
+                    ? `${k + 1} 本目: 残留応力 ${Math.round(rs * 100)}%・初期たわみ L/${rn} → 強さ ${Math.round(this.repPaths[k].Pu * 100)}%`
+                    : c < tAll + 4
+                      ? 'ほかの長さでも同じ。不整の大小で、点は帯(灰色)に散らばる'
+                      : '設計曲線(水色)は、この帯の下側を通るように引かれている';
             } else {
               cloud = 1;
+              rep.fill(1);
+              this.bandK = 1;
               this.caption = '';
               if (this.pressAt >= 0) {
                 const t = c - this.pressAt;
@@ -355,8 +455,8 @@ export class Stage4Show extends ShowBase {
 
     // 柱
     for (let i = 0; i < N; i++) {
-      const path = (useReal ? this.real : this.ideal)[i];
-      const k = `${useReal}|${load[i].toFixed(4)}|${defl[i] ?? 'x'}|${squash[i].toFixed(3)}|${mix}`;
+      const path = i === REP && repIdx >= 0 ? this.repPaths[repIdx] : (useReal ? this.real : this.ideal)[i];
+      const k = `${useReal}|${i === REP ? repIdx : ''}|${load[i].toFixed(4)}|${defl[i] ?? 'x'}|${squash[i].toFixed(3)}|${mix}`;
       const col = this.cols[i];
       if (k !== this.key[i]) {
         this.key[i] = k;
@@ -371,7 +471,8 @@ export class Stage4Show extends ShowBase {
         const kk = 1.6 * D;
         const ratio = Math.min(1.25, p / Math.max(1e-6, path.Pu));
         const y = col.topY / 2;
-        const on = D > 0.06;
+        // 曲げる力・戻す力の矢印は、座屈のしくみを見せる場面(4本目まで)だけ
+        const on = D > 0.06 && s <= 3;
         placeArrow(this.outs[i], x + D + 0.12, y + 0.12, ZC + 0.2, on ? kk * ratio : 0, 0);
         placeArrow(this.backs[i], x + D - 0.12, y - 0.12, ZC + 0.2, on ? -kk : 0, 0);
       }
@@ -403,13 +504,22 @@ export class Stage4Show extends ShowBase {
     }
     this.popC += (cloud - this.popC) * pop;
     for (const d of this.dotC) d.scale.setScalar(Math.max(0.001, this.popC));
+    this.dotRep.forEach((d, q) => {
+      this.popRep[q] += (rep[q] - this.popRep[q]) * pop;
+      d.scale.setScalar(Math.max(0.001, this.popRep[q]));
+    });
+    (this.band.material as THREE.MeshBasicMaterial).opacity = 0.35 * this.bandK;
+    this.band.visible = this.bandK > 0.01;
+    this.bandTag.visible = this.bandK > 0.5 && s === 6;
+    this.repTag.visible = s === 6 && repIdx >= 0 && this.bandK < 0.5;
+    this.repTag.position.set(X(LAMS[REP]), this.cols[REP].topY + 0.85, ZC + 0.2);
     // 線
     drawTube(this.cEuler, fe);
     drawTube(this.cYield, fy);
     drawTube(this.cIdeal, fi);
     for (const cv of CURVES) {
       const t = this.extra.get(cv.key)!;
-      if (s === 6) drawTube(t, cv.key === 'dohshi' ? ramp(c, 4.2, 7) : 0);
+      if (s === 6) drawTube(t, cv.key === 'dohshi' ? ramp(c, RUN0 + VARIANTS.length * RUN + 4, RUN0 + VARIANTS.length * RUN + 7) : 0);
       else drawTube(t, s === 7 && this.overlays[cv.key] ? 1 : 0);
     }
     this.mark1.visible = mark || s >= 5;
