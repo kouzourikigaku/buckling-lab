@@ -131,72 +131,11 @@ class Box6 {
   }
 }
 
-/**
- * 柱の断面(上から見た形)の図。4枚の壁を、角に近い「働く幅(有効幅)」2本と、真ん中の「波打って働きにくい」部分に分けて描く。
- * 横 = 柱の x(左が −x)、縦 = 柱の z(下が手前 +z)。
- */
-class SecDiagram {
-  group = new THREE.Group();
-  private walls: { a: THREE.Mesh; b: THREE.Mesh; m: THREE.Mesh; len: number; vert: boolean; c: number }[] = [];
-  constructor(W: number, H: number, private t: number) {
-    const eff = new THREE.MeshStandardMaterial({ color: '#1d4ed8', emissive: '#1d4ed8', emissiveIntensity: 0.35, roughness: 0.5 });
-    const mid = new THREE.MeshStandardMaterial({ color: '#94a3b8', transparent: true, opacity: 0.45, roughness: 0.6 });
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.0, H + 1.45), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false }));
-    board.position.set(0, -0.16, -0.05);
-    this.group.add(board);
-    const outline = line('#94a3b8', true);
-    (outline.geometry as THREE.BufferGeometry).setFromPoints([
-      new THREE.Vector3(-W / 2, -H / 2, 0),
-      new THREE.Vector3(W / 2, -H / 2, 0),
-      new THREE.Vector3(W / 2, H / 2, 0),
-      new THREE.Vector3(-W / 2, H / 2, 0),
-      new THREE.Vector3(-W / 2, -H / 2, 0),
-    ]);
-    outline.computeLineDistances();
-    this.group.add(outline);
-    // 左(−x)・右(+x)は縦の壁、上(奥 −z)・下(手前 +z)は横の壁
-    for (const [vert, c, len] of [[true, -W / 2, H], [true, W / 2, H], [false, H / 2, W], [false, -H / 2, W]] as const) {
-      const mk = (m: THREE.Material) => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.05), m);
-        this.group.add(b);
-        return b;
-      };
-      this.walls.push({ a: mk(eff), b: mk(eff), m: mk(mid), len, vert, c });
-    }
-    const title = tag('柱の断面(上から見た形)', '#1f2a44', 0.95, 2.4);
-    title.position.set(0, H / 2 + 0.38, 0.02);
-    const k1 = tag('■ 働く幅(有効幅)', '#1d4ed8', 0.9, 2);
-    k1.position.set(0, -H / 2 - 0.32, 0.02);
-    const k2 = tag('■ 波打って働きにくい', '#475569', 0.9, 2.2);
-    k2.position.set(0, -H / 2 - 0.66, 0.02);
-    this.group.add(title, k1, k2);
-    this.setEff([1, 1, 1, 1]);
-  }
-  /** 壁ごとの働く幅の割合(左 −x、右 +x、上 −z、下 +z) */
-  setEff(be: number[]) {
-    const t = this.t;
-    this.walls.forEach((w, i) => {
-      const e = Math.max(0.02, Math.min(1, be[i]));
-      const seg = (w.len * e) / 2;
-      const midLen = Math.max(0.001, w.len - 2 * seg);
-      const put = (m: THREE.Mesh, pos: number, len: number) => {
-        if (w.vert) {
-          m.position.set(w.c, pos, 0);
-          m.scale.set(t, len, 1);
-        } else {
-          m.position.set(pos, w.c, 0);
-          m.scale.set(len, t, 1);
-        }
-      };
-      put(w.a, w.len / 2 - seg / 2, seg);
-      put(w.b, -w.len / 2 + seg / 2, seg);
-      put(w.m, 0, midLen);
-      w.m.visible = e < 0.995;
-    });
-  }
-}
-/** なぜ掛けるのかの場面で使う「使える断面の割合」(補足 Q8 の仮定値 150 ÷ 250 と同じ) */
-const BE = 0.6;
+/** 「なぜ掛ける」の例(補足 Q8 の仮定値): 局部座屈で下がった天井 σcl/σy と、細長さの割引率 σcg/σy */
+const WHY = { cl: 0.6, cg: 0.8 };
+/** ゲージの高さ(σy = 1 にあたる)と足もと */
+const GH = 3.6;
+const GB = 0.35;
 
 // グラフ(横: 柱の細長さ λ̄、縦: 強さ)
 const GX = (l: number) => 0.4 + l * 1.7;
@@ -238,11 +177,10 @@ function dotMesh(color: string, r = 0.085) {
 
 export class Stage6Show extends ShowBase {
   private gOne = new THREE.Group();
-  /** なぜ掛けるのかの場面: 断面の図 */
+  /** なぜ掛けるのかの場面: 2本の柱の横の、天井と使える強さのゲージ */
   private gWhy = new THREE.Group();
-  private sec: SecDiagram;
-  /** なぜ掛けるのかの場面の段階(Stage6.tsx が式のカードに使う)。-1 = ほかの場面 */
-  info = { phase: -1 };
+  private gauges: { fill: THREE.Mesh; ceil: THREE.Mesh; x: number }[] = [];
+  private whyTags: Record<string, THREE.Sprite> = {};
   private box: Box6;
   private side: THREE.Group;
   private sideTag: THREE.Sprite;
@@ -272,10 +210,32 @@ export class Stage6Show extends ShowBase {
     super(canvas);
     this.addFloor(-0.2);
     this.scene.add(this.gOne, this.gPair, this.gGraph, this.g3, this.gWhy);
-    this.sec = new SecDiagram(1.3, 2.1, 0.11);
-    this.gWhy.add(this.sec.group);
-    this.gWhy.position.set(3.05, 2.55, 0.2);
-    this.gWhy.rotation.y = THREE.MathUtils.degToRad(22);
+    // ゲージ(厚い板の柱・薄い板の柱の右): 灰の地 = σy まで、赤 = 天井 σy、紫 = 下がった天井、青 = 使える強さ
+    for (const x of [-1.7 + 0.85, 1.7 + 0.85]) {
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.24, GH, 0.04), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.7 }));
+      back.position.set(x, GB + GH / 2, 0);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: '#e11d48', emissive: '#e11d48', emissiveIntensity: 0.4 }));
+      top.position.set(x, GB + GH, 0.02);
+      const fill = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1, 0.07), new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0284c7', emissiveIntensity: 0.35 }));
+      const ceil = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.1), new THREE.MeshStandardMaterial({ color: '#6d28d9', emissive: '#6d28d9', emissiveIntensity: 0.4 }));
+      this.gWhy.add(back, top, fill, ceil);
+      this.gauges.push({ fill, ceil, x });
+    }
+    const wt = (k: string, text: string, color: string, size: number, wide: number, x: number, y: number) => {
+      const t = tag(text, color, size, wide);
+      t.position.set(x, y, 0.1);
+      this.gWhy.add(t);
+      this.whyTags[k] = t;
+    };
+    const [ga, gb] = [-1.7 + 0.85, 1.7 + 0.85];
+    wt('yA', '天井 σy', '#e11d48', 1.0, 1.3, ga + 0.7, GB + GH + 0.05);
+    wt('yB', '天井 σy', '#e11d48', 1.0, 1.3, gb + 0.7, GB + GH + 0.05);
+    wt('cl', `天井が σcl(${WHY.cl})に`, '#6d28d9', 1.0, 2.2, gb + 1.15, GB + GH * WHY.cl);
+    wt('cg', `× ${WHY.cg} = σcg`, '#0284c7', 1.0, 1.8, ga + 0.95, GB + GH * WHY.cg);
+    wt('cz', `× ${WHY.cg} = ${(WHY.cl * WHY.cg).toFixed(2)} = σcz`, '#0284c7', 1.0, 2.6, gb + 1.35, GB + GH * WHY.cl * WHY.cg);
+    wt('disc', '同じ割引 σcg/σy', '#0284c7', 1.0, 2.2, 0, GB + GH + 1.0);
+    wt('eq', 'σcz = σcl × σcg/σy', '#6d28d9', 1.25, 2.6, 0, GB + GH + 1.0);
+    this.gPair.add(this.gWhy);
     // x の向きが狭い(弱軸)、z の向きが広い(強軸)
     this.box = new Box6(4.4, 0.8, 1.3);
     this.gOne.add(this.box.group);
@@ -482,7 +442,6 @@ export class Stage6Show extends ShowBase {
     const s = this.sceneIndex;
     const c = this.clock;
     this.gWhy.visible = false;
-    this.info.phase = -1;
     this.gOne.position.set(0, 0, 0);
     this.gOne.scale.setScalar(1);
     this.gOne.rotation.y = 0;
@@ -533,35 +492,46 @@ export class Stage6Show extends ShowBase {
             : '角は動かない。力は角に集まる(濃い青)。決め手は R(映像5)';
       this.look(0, 2.3, 2.4, 3.2, 34, 12);
     } else if (s === 11) {
-      // なぜ掛けるのか(36 秒): 板が波打つ → 働くのは角に近い幅だけ(断面の図)→ 使える断面の割合 A有効/A = σcl/σy
-      // → 耐える力 = σcg × A有効 → 柱が曲がると内側の板がさらに波打ち、働く幅がもっと減る(連成)
-      this.show(this.gOne);
+      // なぜ掛けるのか(34 秒): σcz = σcg × σcl/σy = σcl × σcg/σy。
+      // 薄い板の柱は局部座屈で断面の天井が σy → σcl に下がる。細長さの割引率 σcg/σy は、どちらの柱にも同じだけ掛ける
+      this.show(this.gPair);
       this.gWhy.visible = true;
-      this.gOne.position.set(0.3, 0, 0);
-      const t = this.once(36, c);
-      const el = 0.3;
-      const avg = el * ramp(t, 1, 4.2) + 0.12 * ramp(t, 6, 10);
-      const Al = 0.13 * ramp(t, 4, 5.5);
-      const bend = ramp(t, 24, 27.5);
-      const D = 0.75 * bend;
-      const be = 1 - (1 - BE) * ramp(t, 6, 9);
-      // 曲がると、内側(−x、3 番の壁)はさらに押されて波打ち、外側(+x、1 番)は押す力が減って波が戻る
-      this.box.update({ Dx: D, Al, m: 4, mode: 'plate', load: avg / 0.45, alw: [1, 1 - 0.7 * bend, 1, 1 + 0.9 * bend], sig: { avg, el, bx: KB * D } });
-      this.sec.setEff([be - 0.3 * bend, be + (1 - be) * bend, be, be]);
-      this.info.phase = t < 6 ? 0 : t < 12 ? 1 : t < 18 ? 2 : t < 24 ? 3 : t < 31 ? 4 : 5;
+      const t = this.once(34, c);
+      const p = ramp(t, 1, 4);
+      const Al = 0.11 * ramp(t, 6, 7.5);
+      const ceilB = 1 - (1 - WHY.cl) * ramp(t, 7, 9.5);
+      const fk = ramp(t, 12.5, 16);
+      const bend = ramp(t, 25, 28);
+      const Dx = 0.75 * bend;
+      this.thick.update({ Dx: 0, Al: 0, m: 4, mode: 'plate', load: p, sig: { avg: 0.5 * p } });
+      this.thin.update({ Dx, Al, m: 4, mode: 'plate', load: p, alw: [1, 1 - 0.6 * bend, 1, 1 + 0.8 * bend], sig: { avg: 0.3 * p + 0.12 * ramp(t, 6, 10), el: 0.3, bx: KB * Dx } });
+      const fills = [WHY.cg * fk, ceilB * WHY.cg * fk];
+      this.gauges.forEach((g, i) => {
+        const v = Math.max(0.001, fills[i]);
+        g.fill.scale.y = GH * v;
+        g.fill.position.set(g.x, GB + (GH * v) / 2, 0.01);
+        g.ceil.visible = i === 1 && ceilB < 0.995;
+        g.ceil.position.set(g.x, GB + GH * ceilB, 0.03);
+      });
+      const T = this.whyTags;
+      T.cl.visible = t > 9;
+      T.cg.visible = fk > 0.95;
+      T.cz.visible = fk > 0.95;
+      T.disc.visible = t > 12.5 && t < 19;
+      T.eq.visible = t >= 19;
       this.caption =
         t < 6
-          ? '薄い板でできた箱形の柱を押す。板が波打つ(局部座屈)'
+          ? '同じ長さ・同じ外形の柱。違うのは板の厚みだけ。断面の天井はどちらも σy'
           : t < 12
-            ? '波打った中央は力を受けにくい。働くのは、角に近い幅だけ'
-            : t < 18
-              ? '使える断面は A有効。設計では、その割合を σcl/σy と読む'
-              : t < 24
-                ? '柱が耐える力 = σcg × A有効。全断面で割ると σcg × σcl/σy'
+            ? '薄い板の柱は、板が先に波打つ。断面が出せる力の天井が σcl に下がる'
+            : t < 19
+              ? '柱の細長さによる割引 σcg/σy は、どちらの柱にも同じだけ掛ける'
+              : t < 25
+                ? 'だから σcz = σcl × σcg/σy。並べ替えれば σcg × σcl/σy'
                 : t < 31
-                  ? '柱が曲がると、内側の板がさらに押されて波打ち、働く幅がもっと減る'
-                  : 'この減り方と連成を、掛け算で簡便にまとめたのが σcz';
-      this.look(0.5, 2.35, 3.85, 2.75, 22, 10);
+                  ? '低い方を取るだけでないのは、波打った断面のまま柱が曲がるから'
+                  : '割引率を同じとみなすのは簡便な扱い。比べると安全側(補足 Q8)';
+      this.look(0.7, 2.55, 3.7, 3.4, 14, 8);
     } else if (s === 4) {
       this.show(this.gPair);
       const t = this.cyc(30, c);

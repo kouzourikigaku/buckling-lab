@@ -39,8 +39,8 @@ const SCENES: SceneText[] = [
   },
   {
     kicker: 'なぜ掛ける',
-    head: '局部座屈の比を掛けるのは、使える断面が減るから',
-    body: '板が波打つと、中央は力を受けにくくなり、働くのは角に近い幅だけになります。この使える断面の割合 A有効/A を、設計では σcl/σy と読みます。柱が耐える力は σcg × A有効 なので、全断面の応力にすると σcg × σcl/σy。柱が曲がると内側の板がさらに押されて使える断面が減るので、掛け算はその連成も含めて簡便にまとめた形です。',
+    head: '下がった天井 σcl に、細長さの割引を掛ける',
+    body: '式を並べ替えると σcz = σcl × σcg/σy です。σcg/σy は、柱の細長さで決まる割引率。薄い板の柱は、局部座屈のせいで断面の天井が σy から σcl に下がっているので、その低い天井に同じ割引率を掛けます。低い方を取るだけにしないのは、波打った断面のまま柱が曲がり、2つの弱さが同時に効くからです。',
   },
   {
     kicker: '③ 複合座屈',
@@ -70,14 +70,13 @@ const SIDE6: Record<number, React.ReactNode> = {
   4: <Steps title="② の許容値" steps={[['掛け算', String.raw`\sigma_{cz}=\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}`, 'ds-g1']]} />,
   5: (
     <Steps
-      title="なぜ掛けるのか"
+      title="なぜ掛けるのか(並べ替えて読む)"
       steps={[
-        ['使える断面の割合', String.raw`\dfrac{A_{\text{有効}}}{A}=\dfrac{\sigma_{cl}}{\sigma_y}`, 'ds-g1'],
-        ['柱が耐える力', String.raw`N=\sigma_{cg}\times A_{\text{有効}}`],
-        ['全断面で割る', String.raw`\sigma_{cz}=\dfrac{N}{A}=\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}`],
-        ['曲がると(連成)', String.raw`I_{\text{有効}}\downarrow\ \Rightarrow\ P_e=\dfrac{\pi^2EI_{\text{有効}}}{l^2}\downarrow`],
+        ['並べ替える', String.raw`\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}=\sigma_{cl}\times\dfrac{\sigma_{cg}}{\sigma_y}`, 'ds-g1'],
+        ['σcl', String.raw`\text{板で決まる、断面の天井}`, 'ds-p3'],
+        ['σcg / σy', String.raw`\text{柱の細長さで決まる割引率}`, 'ds-c5'],
       ]}
-      note="例(補足 Q8 の仮定値): σcg 200 × σcl/σy(150 ÷ 250 = 0.6)= 120 N/mm²。掛け算は設計上の簡便な形で、連成を直接計算した値ではない。厳密に見るなら、不整を入れた材料・形の非線形解析で。"
+      note="例(補足 Q8 の仮定値): 天井 0.6 × 割引 0.8 = 0.48。低い方を取るだけ(min)にしないのは、波打った断面のまま柱が曲がり、2つの弱さが同時に効くため。割引率を同じとみなすのは簡便な扱いで、下がった天井に合わせて λ を計算し直すより許容値は小さめ(Q8)。基準がこの形を選んだ試験の裏付けは、原典で要確認。"
     />
   ),
 };
@@ -87,14 +86,7 @@ const MAP3D = [0, 1, 2, 4, 5, 11, 7, 8, 9, 10];
 
 export default function Stage6() {
   const [scene, setScene] = useState(0);
-  const [phase, setPhase] = useState(-1);
-  const { canvasRef, capRef, show } = useShow(
-    (c) => new Stage6Show(c),
-    (sh) => {
-      const ph = sh.info.phase;
-      setPhase((old) => (old === ph ? old : ph));
-    },
-  );
+  const { canvasRef, capRef, show } = useShow((c) => new Stage6Show(c));
   const go = (n: number) => {
     const next = Math.max(0, Math.min(SCENES.length - 1, n));
     setScene(next);
@@ -110,7 +102,6 @@ export default function Stage6() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
-      overlay={scene === 5 ? <WhyOverlay phase={phase} /> : undefined}
       labLabel="計算へ ▶"
       hint="柱の絵は、しくみを示す模式図です(曲がりと波は見やすく誇張。色は応力の向きと大きさの目安)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
@@ -173,7 +164,7 @@ export default function Stage6() {
         ) : (
           <>
           {SIDE6[scene]}
-          {scene >= 1 && <StressLegend tens={scene !== 2} note={scene === 2 || scene === 5 ? '波打った板の中央は力を受けにくく、力は角に集まる。' : scene === 3 ? '右の柱は、角に集まった力に曲げが加わり、内側の角から降伏する。' : undefined} />}
+          {scene >= 1 && <StressLegend tens={scene !== 2} note={scene === 2 ? '波打った板の中央は力を受けにくく、力は角に集まる。' : scene === 5 ? '右の柱は、波打った板の中央が力を受けにくく、角に集まる。' : scene === 3 ? '右の柱は、角に集まった力に曲げが加わり、内側の角から降伏する。' : undefined} />}
           <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
             <p className="text-xs font-bold text-ink-dim">軸力だけを受ける柱の座屈(押すと説明)</p>
             <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
@@ -217,57 +208,5 @@ export default function Stage6() {
       }
       note="柱の絵は模式図で、曲がりや波の形・大きさ、柱の色(応力)は計算結果ではありません。色は、軸力による圧縮・曲げによる圧縮と引張・波打った後に角へ寄る力を、向きと大小が分かるように描いた目安です。式は「式と Q&A」のページと同じです(道路橋示方書・平成24年版までの流儀。局部座屈 R ≦ 0.7 で 1.0、それより大きいと 0.5/R²。全体座屈は λ の区分式。複合座屈は使用割合の和で、α = 1 − σc/(0.8σe))。柱は長方形の箱形で、断面の広い向きへの曲げを強軸まわり、狭い向きへの曲げを弱軸まわりとしています。3軸のグラフの使用割合は α で割る前の値で、面の形は例の柱(強軸 λ = 0.7、弱軸 λ = 1.3、板は厚い)の値です。「複合座屈」という言葉は、文献によっては、複数の座屈が影響し合うこと(局部座屈と全体座屈の連成など)を指して使われることもあります。"
     />
-  );
-}
-
-const CARD = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
-/** スマホでは古いカードを隠し、いちばん新しい1枚だけ見せる */
-const OLD = 'hidden sm:block';
-
-/**
- * 「なぜ掛ける」の式のカード。段階(Stage6Show.info.phase)ごとに1枚ずつ足す:
- * 1 働くのは角に近い幅だけ → 2 使える断面の割合 = σcl/σy → 3 耐える力 = σcg × A有効 → σcz → 4 曲がると、さらに減る(連成)→ 5 まとめ
- */
-function WhyOverlay({ phase }: { phase: number }) {
-  if (phase < 1) return null;
-  const AE = String.raw`\textcolor{#1d4ed8}{A_{\text{有効}}}`;
-  return (
-    <div className="pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[44%] max-w-[290px] flex-col gap-1.5 sm:left-4">
-      <div className={`${CARD} border-sky-300 ${phase >= 4 ? 'hidden' : phase >= 2 ? OLD : ''}`}>
-        <p className="text-[11px] font-bold" style={{ color: '#1d4ed8' }}>
-          波打つと、働くのは角に近い幅だけ
-        </p>
-        <p className="text-[10px] leading-tight text-ink-dim">中央は外へふくらんで逃げ、力を受けにくい(映像5 の有効幅)</p>
-      </div>
-      {phase >= 2 && (
-        <div className={`${CARD} border-sky-300 ${phase >= 5 ? 'hidden' : phase >= 3 ? OLD : ''}`}>
-          <p className="text-[11px] font-bold" style={{ color: '#1d4ed8' }}>使える断面の割合</p>
-          <FitTex className="text-[16px] sm:text-xl">{String.raw`\dfrac{${AE}}{A}=\dfrac{\sigma_{cl}}{\sigma_y}`}</FitTex>
-          <p className="text-[10px] leading-tight text-ink-dim">設計では、局部座屈の許容値の比をこう読む</p>
-        </div>
-      )}
-      {phase >= 3 && (
-        <div className={`${CARD} border-studio-600 ${phase >= 4 ? OLD : ''}`}>
-          <p className="text-[11px] font-bold">柱が耐える力 → 全断面の応力に</p>
-          <FitTex className="text-[15px] sm:text-lg">{String.raw`N=\sigma_{cg}\times ${AE}`}</FitTex>
-          <FitTex className="text-[15px] sm:text-lg">{String.raw`\sigma_{cz}=\dfrac{N}{A}=\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}`}</FitTex>
-        </div>
-      )}
-      {phase >= 4 && (
-        <div className={`${CARD} border-rose-300 ${phase >= 5 ? OLD : ''}`}>
-          <p className="text-[11px] font-bold" style={{ color: '#e11d48' }}>
-            曲がると、内側の板がさらに波打つ(連成)
-          </p>
-          <FitTex className="text-[15px] sm:text-lg">{String.raw`I_{\text{有効}}\downarrow\ \Rightarrow\ P_e=\dfrac{\pi^2EI_{\text{有効}}}{l^2}\downarrow`}</FitTex>
-          <p className="text-[10px] leading-tight text-ink-dim">働く幅が減ると、柱の踏ん張り(曲げ剛性)も落ち、さらに曲がりやすくなる</p>
-        </div>
-      )}
-      {phase >= 5 && (
-        <div className={`${CARD} border-studio-600`}>
-          <p className="text-[11px] font-bold">設計式 = これらを掛け算でまとめた簡便な形</p>
-          <p className="text-[10px] leading-tight text-ink-dim">連成を直接計算した値ではない。「何％弱くなる」と厳密に言うには、不整を入れた非線形解析が要る</p>
-        </div>
-      )}
-    </div>
   );
 }
