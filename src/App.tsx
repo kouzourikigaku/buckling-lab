@@ -7,6 +7,7 @@ import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
 import Stage7 from './stages/Stage7.tsx';
+import Stage8 from './stages/Stage8.tsx';
 import { SymScope } from './ui/Tex.tsx';
 import { OVER_CURV } from './ui/symbols.ts';
 
@@ -18,6 +19,7 @@ const STAGES = [
   { no: 5, title: '板の座屈', sub: '局部座屈の式と R' },
   { no: 6, title: '座屈の照査', sub: '局部座屈と全体座屈' },
   { no: 7, title: 'はり柱', sub: '軸力 + 曲げ' },
+  { no: 8, title: '桁の腹板', sub: '曲げ + せん断' },
 ];
 /** ナビの区切り: 基本編(軸力だけ)と応用編(力の種類を足す) */
 const PARTS: Record<number, [string, string]> = { 1: ['基本編', '軸力だけ'], 7: ['応用編', '力を足す'] };
@@ -182,8 +184,10 @@ export default function App() {
           <Stage5 />
         ) : stage === 6 ? (
           <Stage6 />
-        ) : (
+        ) : stage === 7 ? (
           <Stage7 />
+        ) : (
+          <Stage8 />
         )}
       </div>
       <div hidden={movie} className="pb-20">
