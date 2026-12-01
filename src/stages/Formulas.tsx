@@ -13,7 +13,7 @@ const TABS: { name: string; sub: string }[] = [
   { name: '式の導出', sub: '理論式はどこから' },
   { name: '強軸と弱軸', sub: 'H形鋼の向き' },
   { name: '理論から設計式へ', sub: '理想 → 現実 → 設計' },
-  { name: '質問と回答', sub: 'Q1〜Q12' },
+  { name: '質問と回答', sub: 'Q1〜Q13' },
   { name: '計算してみる', sub: '数字で確かめる' },
   { name: '記号', sub: '一覧' },
 ];

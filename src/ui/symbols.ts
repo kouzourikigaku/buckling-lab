@@ -201,9 +201,40 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_k: {
     title: 'k(板の座屈係数)',
     short: '板の支え方と、波の形で決まる係数。',
-    body: '両方の縁が支えられた板(両縁支持板)は 4.0、片方の縁が自由な板(自由突出板)は 0.43。支えが強いほど大きく、板は座屈しにくい。安全率ではありません。',
-    sym: '両縁支持板 4.0、自由突出板 0.43',
+    body: '両方の縁が支えられた板(両縁支持板)は 4.0、片方の縁が自由な板(自由突出板)は 0.43。支えが強いほど大きく、板は座屈しにくい。安全率ではありません。力の分布でも変わり、桁の腹板のパネルでは、曲げで 23.9(引張側が波を抑える)、せん断で kτ = 5.34 + 4(b/a)²(a ≧ b。a は補剛材の間隔)です(映像8)。',
+    sym: '両縁支持板 4.0、自由突出板 0.43、腹板の曲げ 23.9、せん断 5.34 + 4(b/a)²',
     see: ['local', 'R'],
+  },
+  s_scrw: {
+    title: 'σcr・τcr(パネルの座屈応力)',
+    short: '桁の腹板のパネルが、曲げだけ(σcr)・せん断だけ(τcr)で座屈する応力(弾性)。',
+    body: 'k × π²E/{12(1 − ν²)} × (t/b)²。b は上下のフランジの間(腹板の高さ)、t は腹板の厚さ。曲げの σcr は圧縮の縁の応力で表し、k = 23.9。せん断の τcr は k = 5.34 + 4(b/a)²(a ≧ b)。安全率は入っていません。',
+    sym: '曲げ k = 23.9、せん断 5.34 + 4(b/a)²',
+    see: ['panel', 's_k'],
+  },
+  s_tau: {
+    title: 'τ(せん断応力)',
+    short: '板をずらす向きに働く応力。桁の腹板が受け持つ。',
+    body: '桁のせん断力を腹板の断面積で割ったものが、腹板のせん断応力の目安です(道示 II 11.2.3 τb = S/Aw)。45°の向きに見ると、同じ大きさの引張と圧縮になっていて、その圧縮で腹板が斜めに波打ちます(せん断座屈)。添え字 b は曲げに伴うもの。',
+    see: ['panel', 'web'],
+  },
+  s_sab: {
+    title: 'σa・τa(許容応力度)',
+    short: '鋼種で決まる、許容引張応力度 σa と許容せん断応力度 τa。',
+    body: '道路橋示方書(平成24年版)II 3.2.1 の表の値(板厚 40mm 以下で SM400 は 140・80、SM490Y は 210・120 N/mm²)。合成応力度の照査(11.2.5)で、曲げの応力 σb・せん断の応力 τb と比べます。座屈の照査とは別です。',
+    see: ['combined'],
+  },
+  s_sbw: {
+    title: 'σb(曲げモーメントによる垂直応力度)',
+    short: '桁の曲げによって、断面の1点に生じる垂直応力。',
+    body: '合成応力度の照査(道示 II 11.2.5)で、許容引張応力度 σa と比べます。腹板の垂直補剛材の間隔の式(11.4.3)の σ は、腹板の縁の圧縮応力度です。',
+    see: ['combined'],
+  },
+  s_gam: {
+    title: 'γv・γh(補剛材の必要剛比)',
+    short: '補剛材が枠として働くために必要な剛さの、腹板に対する比。',
+    body: '道示 平成24年版 II 11.4.4・11.4.7: 補剛材1個の断面二次モーメント I ≧ bt³/11 × γ。垂直補剛材 γv = 8.0(b/a)²、水平補剛材 γh = 30(a/b)。',
+    see: ['stiff'],
   },
   s_U: {
     title: 'U(使用割合の合計)',
@@ -309,6 +340,13 @@ const SYMS: Sym[] = [
   { key: 'sta', re: g('sigma', 'ta'), id: 's_sta' },
   { key: 'sey', re: g('sigma', 'ey'), id: 's_sey' },
   { key: 'sez', re: g('sigma', 'ez'), id: 's_sey' },
+  { key: 'tcr', re: g('tau', 'cr'), id: 's_scrw' },
+  { key: 'ta', re: g('tau', 'a'), id: 's_sab' },
+  { key: 'tau', re: `${g('tau', 'b')}|${g('tau')}`, id: 's_tau' },
+  { key: 'sa', re: g('sigma', 'a'), id: 's_sab' },
+  { key: 'sbw', re: g('sigma', 'b'), id: 's_sbw' },
+  { key: 'gam', re: `${g('gamma', 'v')}|${g('gamma', 'h')}`, id: 's_gam' },
+  { key: 'ktau', re: `k_(?:\\\\tau|\\{\\\\tau\\})`, id: 's_k' },
   { key: 'sy', re: g('sigma', 'y'), id: 's_sy' },
   { key: 'sc', re: g('sigma', 'c'), id: 's_sc' },
   { key: 'st', re: g('sigma', 't'), id: 's_st' },
@@ -356,3 +394,5 @@ export function tagSymbols(tex: string, over?: SymOverride): string {
 export const OVER_CURV: SymOverride = { R: 's_Rcurv' };
 export const OVER_EULER: SymOverride = { R: 's_Rcurv', k: null };
 export const OVER_IMP: SymOverride = { alpha: 's_alphaImp' };
+/** 映像8: σcr はパネルの座屈応力 */
+export const OVER_WEB: SymOverride = { scr: 's_scrw' };

@@ -2,7 +2,7 @@ import { FigBand, FigBars, FigCollapse, FigInteraction, FigPerry, FigPlate, FigP
 import { plateR } from '../physics/plate.ts';
 import { Callout, Eq, M, MovieLink, P, Section, Step, TabLink, Table, Toc } from './ui.tsx';
 import { SymScope } from '../ui/Tex.tsx';
-import { OVER_IMP } from '../ui/symbols.ts';
+import { OVER_IMP, OVER_WEB } from '../ui/symbols.ts';
 
 /**
  * 理論から設計式へ。柱・板・組合せのどれも、同じ4段で進める:
@@ -346,6 +346,26 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
         <Eq n="25" tex={String.raw`-\sigma_t+\sigma_{bcy}+\sigma_{bcz}\le\sigma_{cl}`} note="圧縮の縁の局部座屈。出典: 道路橋示方書(平成24年版)II 4.3(式4.3.1〜4.3.3)。ダム・堰施設技術基準 3-2-7 も同じ形。" />
         <MovieLink n={7} label="はり柱(引張のとき)" onStage={onStage} />
       </Section>
+
+      <SymScope over={OVER_WEB}>
+      <Section id="ds-w1" goal={String.raw`\left(\dfrac{\sigma}{\sigma_{cr}}\right)^2+\left(\dfrac{\tau}{\tau_{cr}}\right)^2\le1`} needs={[['d3', '導出3 σel']]} no="腹板" title="桁の腹板のパネル: 曲げとせん断の相関" lead="腹板のパネルも板。式は導出3 と同じで、力の分布で座屈係数 k が変わる。曲げとせん断が重なるときは、四分円の相関で確かめる。">
+        <Step n={1} title="座屈係数(周辺を単純支持とした長方形のパネル)">
+          <Eq n="26" tex={String.raw`\sigma_{cr}=k\,\dfrac{\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2,\qquad \tau_{cr}=k_\tau\,\dfrac{\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`} note="b = 上下のフランジの純間隔(腹板の高さ)、a = 垂直補剛材の間隔、t = 腹板の厚さ。" />
+          一様な圧縮 k = 4、曲げ(縁で ±σ)k = 23.9、せん断 <M>{'k_\\tau=5.34+4\\,(b/a)^2'}</M>(a ≧ b)・<M>{'4+5.34\\,(b/a)^2'}</M>(a &lt; b)。曲げの k が大きいのは、引張側が波を抑えるからです。
+        </Step>
+        <Step n={2} title="相関(一般論)">
+          <Eq n="27" tex={String.raw`\left(\dfrac{\sigma}{\sigma_{cr}}\right)^2+\left(\dfrac{\tau}{\tau_{cr}}\right)^2\le1`} note="弾性座屈の目安。安全率は入っていない。" />
+        </Step>
+        <Step n={3} title="道路橋示方書(平成24年版)II 11.4.3(2) の垂直補剛材の間隔の式">
+          <Eq n="28" tex={String.raw`\left(\dfrac{b}{100t}\right)^4\left[\left(\dfrac{\sigma}{345}\right)^2+\left\{\dfrac{\tau}{77+58\,(b/a)^2}\right\}^2\right]\le1\quad(a/b>1)`} note="水平補剛材なし。a/b ≦ 1 は τ の分母が 58 + 77(b/a)²。水平補剛材1段・2段では σ の分母が 900・3000 になる。a/b ≦ 1.5。" />
+          (b/100t)² を中へ入れて (27) と比べると、345 × 10⁴ ≒ 180,800 × 23.9 ÷ 1.25、77 × 10⁴ ≒ 180,800 × 5.34 ÷ 1.25、58 × 10⁴ ≒ 180,800 × 4 ÷ 1.25。(28) は (27) の座屈応力を約 1.25 で割った形と読めます。
+        </Step>
+        <Callout tone="check" title="座屈ラボの読み方(原典の解説では未確認)">
+          (28) を「(27) に安全率 約 1.25」と読むのは、数字が合うことからの読み方です。道示 平成24年版は、腹板の座屈を、この式と最小腹板厚(表-11.4.1)・補剛材の剛さ(11.4.4・11.4.7)・水平補剛材の位置(11.4.6)の寸法規定で扱います。同じ示方書の 11.2.5(合成応力度 <M>{'(\\sigma_b/\\sigma_a)^2+(\\tau_b/\\tau_a)^2\\le1.2'}</M>)は、断面の1点の強度の照査で、座屈の相関式ではありません。座屈のあとの余力(張力場)は、この規定では見込みません(AISC 360・Eurocode 3 は条件つきで見込む)。
+        </Callout>
+        <MovieLink n={8} label="桁の腹板(曲げ + せん断)" onStage={onStage} />
+      </Section>
+      </SymScope>
 
       <Section id="ds-sum" no="まとめ" title="3つの照査の式の出どころ">
         <Table
