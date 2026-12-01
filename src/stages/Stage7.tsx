@@ -43,7 +43,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '横倒れ座屈',
     head: '強軸まわりの曲げには、もう1つの座屈がある',
-    body: 'H形のはりを強軸まわりに曲げると、圧縮される側のフランジが横へはらみ、はりがねじれながら倒れることがあります。横倒れ座屈です。そこで強軸まわりの曲げの許容値 σbagy は、横倒れを考えて下げます。弱軸まわりの曲げでは横倒れは起きず、ねじれに強い箱形では許容値はほとんど下がりません。',
+    body: 'H形のはりを強軸まわりに曲げると、圧縮される側のフランジが横へはらみ、はりがねじれながら倒れることがあります。横倒れ座屈です。そこで強軸まわりの曲げの許容値 σbagy は、横倒れを考えて下げます。弱軸まわりの曲げでは横倒れは起きません。ねじれに強い箱形断面では、許容値を下げません。',
   },
   {
     kicker: '照査①',
@@ -63,7 +63,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '基準の版',
     head: '最新の道路橋示方書では、②も割合の形になった',
-    body: 'ここまでの式は、許容応力度法の形(ダム・堰施設技術基準 3-2-7)です。道路橋示方書の令和7年版は部分係数法で、許容応力度の代わりに制限値を使います。②は、軸力・強軸の曲げ・弱軸の曲げを、それぞれの局部座屈の制限値で割って足す形になりました。3つの制限値が同じなら、旧い形と同じ式です。',
+    body: 'ここまでの式は、道路橋示方書の平成24年版(許容応力度法)の形です(II 4.3。ダム・堰施設技術基準 3-2-7 も同じ形)。道路橋示方書の令和7年版は部分係数法で、許容応力度の代わりに制限値を使います。②は、軸力・強軸の曲げ・弱軸の曲げを、それぞれの局部座屈の制限値で割って足す形になりました。3つの制限値が同じなら、旧い形と同じ式です。',
   },
   {
     kicker: '実験室',
@@ -138,7 +138,7 @@ function Box({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const SRC = 'ダム・堰施設技術基準 3-2-7';
+const SRC = '道路橋示方書(平成24年版)II 4.3';
 
 function Side({ scene }: { scene: number }) {
   if (scene === 1)
@@ -159,7 +159,7 @@ function Side({ scene }: { scene: number }) {
           <DeriveLink id="ds-c3" />
         </div>
         <p className="text-xs leading-relaxed">
-          0.8 = 1/1.25。オイラー座屈応力を 1.25 で割った値で増幅を見込む、と読めます。{SRC}(式3.2.7-6〜9)と、道路橋示方書(令和7年版)5.4.8(式5.4.34〜37)は、どちらもこの形です。<Term id="ampl" />
+          0.8 = 1/1.25。オイラー座屈応力を 1.25 で割った値で増幅を見込む、と読めます。{SRC}(式4.3.6〜4.3.9)と、道路橋示方書(令和7年版)5.4.8(式5.4.34〜37)は、どちらもこの形です(ダム・堰施設技術基準 3-2-7 も同じ)。<Term id="ampl" />
         </p>
       </Box>
     );
@@ -173,9 +173,9 @@ function Side({ scene }: { scene: number }) {
           <li>
             <Tex>{'\\sigma_{bao}'}</Tex> … その上限値。弱軸まわりの曲げは、この値で照査する(横倒れしない)
           </li>
-          <li>箱形の柱は、ねじれに強く、横倒れでほとんど下がらない(この映像の柱の例では σy としています)</li>
+          <li>箱形断面・π形断面と、床版で直接固定された圧縮フランジは、横倒れで下げない(上限値のまま。この映像の柱の例では σy としています)</li>
         </ul>
-        <p className="mt-1 text-xs text-ink-dim">値は基準の表で決まります({SRC} では表3.1.8-5)。ここでは式は載せません。</p>
+        <p className="mt-1 text-xs text-ink-dim">値は基準の表で決まります(道路橋示方書 平成24年版 II 3.2.1。I形断面では、圧縮フランジの固定点の間隔 l ÷ フランジ幅 b と、腹板と圧縮フランジの面積の比で決まる)。ここでは式は載せません。</p>
       </Box>
     );
   if (scene >= 3 && scene <= 6) return <CheckOne withExample={scene === 6} />;
@@ -184,10 +184,10 @@ function Side({ scene }: { scene: number }) {
       <Box title="照査②(最も圧縮される角の応力)">
         <FitTex block className="text-base">{String.raw`\sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cal}`}</FitTex>
         <p className="text-xs leading-relaxed">
-          <Tex>{'\\sigma_{cal}'}</Tex> … 局部座屈に対する許容応力度(映像5・6 の <Tex>{'\\sigma_{cl}'}</Tex>。局部座屈の応力そのものではない)。出典: {SRC}(式3.2.7-5)。
+          <Tex>{'\\sigma_{cal}'}</Tex> … 局部座屈に対する許容応力度(映像5・6 の <Tex>{'\\sigma_{cl}'}</Tex>。局部座屈の応力そのものではない)。出典: {SRC}(式4.3.5)。
         </p>
         <p className="mt-1 text-xs leading-relaxed text-ink-dim">
-          照査① の曲げの許容値 <Tex>{'\sigma_{bagy}'}</Tex>・<Tex>{'\sigma_{bao}'}</Tex> は、局部座屈を考慮しない値(同基準 表3.1.8-5)。曲げで押される板の局部座屈は、この ② で確かめる、と読んでいます。① の曲げの許容値を <Tex>{'\sigma_{cal}'}</Tex> で頭打ちにすると、② は ① より厳しくなることがなく、② を別に置く意味がなくなるためです(座屈ラボの読み方)。
+          照査① の曲げの許容値 <Tex>{'\\sigma_{bagy}'}</Tex>・<Tex>{'\\sigma_{bao}'}</Tex> は、基準の定義で「局部座屈を考慮しない」値です(同じ節)。曲げで押される板の局部座屈は、この ② で確かめます。曲げだけを受ける部材には「<Tex>{'\\sigma_{cal}'}</Tex> の方が小さければ、それを許容曲げ圧縮応力度とする」規定(II 3.2.1)がありますが、① の分母は定義どおりの値です。仮に ① の曲げの許容値を <Tex>{'\\sigma_{cal}'}</Tex> で頭打ちにすると、② は ① より厳しくなることがありません。
         </p>
         <table className="mt-2 w-full text-xs">
           <thead>
@@ -226,7 +226,7 @@ function Side({ scene }: { scene: number }) {
     );
   if (scene === 8)
     return (
-      <Box title={`軸力が引張のとき(${SRC}、式3.2.7-1〜3)`}>
+      <Box title={`軸力が引張のとき(${SRC}、式4.3.1〜4.3.3)`}>
         <FitTex block className="text-base">{String.raw`\sigma_t+\sigma_{bty}+\sigma_{btz}\le\sigma_{ta}`}</FitTex>
         <FitTex block className="text-base">{String.raw`-\dfrac{\sigma_t}{\sigma_{ta}}+\dfrac{\sigma_{bcy}}{\sigma_{bagy}}+\dfrac{\sigma_{bcz}}{\sigma_{bao}}\le 1`}</FitTex>
         <FitTex block className="text-base">{String.raw`-\sigma_t+\sigma_{bcy}+\sigma_{bcz}\le\sigma_{cal}`}</FitTex>
@@ -242,10 +242,10 @@ function Side({ scene }: { scene: number }) {
       <Box title="基準による式の形の違い(軸力が圧縮のとき)">
         <div className="mt-1 grid gap-2 text-xs sm:grid-cols-2">
           <div className="rounded-lg border border-studio-700 p-2">
-            <p className="font-bold">許容応力度法の形({SRC})</p>
+            <p className="font-bold">道路橋示方書(平成24年版)II 4.3</p>
             <FitTex block>{String.raw`①\ \dfrac{\sigma_c}{\sigma_{caz}}+\dfrac{\sigma_{bcy}}{\sigma_{bagy}\alpha_y}+\dfrac{\sigma_{bcz}}{\sigma_{bao}\alpha_z}\le 1`}</FitTex>
             <FitTex block>{String.raw`②\ \sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cal}`}</FitTex>
-            <p className="text-ink-dim">許容応力度(= 強さ ÷ 安全率)と比べる。② は応力を足して比べる形。</p>
+            <p className="text-ink-dim">許容応力度法。許容応力度(= 強さ ÷ 安全率)と比べる(式4.3.4・4.3.5)。② は応力を足して比べる形。ダム・堰施設技術基準 3-2-7 も同じ形。</p>
           </div>
           <div className="rounded-lg border border-studio-700 p-2">
             <p className="font-bold">道路橋示方書(令和7年版)5.4.8</p>
@@ -260,8 +260,8 @@ function Side({ scene }: { scene: number }) {
           <li>
             3つの制限値が同じなら、令和7年版の②は、旧い形の②の両辺を <Tex>{'\\sigma_{cal}'}</Tex> で割ったものと同じ。
           </li>
-          <li>違いは、曲げの項に曲げ用の局部座屈の制限値を使えること。曲げで縁ほど強く押される板は、一様に押される板より座屈しにくいので、旧い形は安全側。</li>
-          <li>道路橋示方書の旧版(平成24年版まで)も許容応力度法ですが、その式の細部(記号・α の分母)は、ここでは原典で確かめていません。</li>
+          <li>違いは、曲げの項に曲げ用の局部座屈の制限値を使えること。平成24年版でも、両縁支持板の <Tex>{'\\sigma_{cal}'}</Tex> には応力の勾配の係数 f が入り、縁ほど強く押される板ほど上がります。それでも ② は、1つの <Tex>{'\\sigma_{cal}'}</Tex> と、軸力と2方向の曲げの和をまとめて比べる形です。</li>
+          <li>α はどちらも 1 − σc/(0.8σe)。有限変位理論で断面力を求めるときは α = 1(平成24年版)。</li>
         </ul>
       </Box>
     );
@@ -333,7 +333,7 @@ export default function Stage7() {
                 {Math.max(v.u1, v.u2) > 1 ? 'NG' : 'OK'}。厳しいのは {v.u1 >= v.u2 ? '①(部材全体)' : '②(角の局部座屈)'}
               </p>
               <p className="text-xs text-ink-dim">
-                αy = {v.ay.toFixed(2)}、αz = {v.az.toFixed(2)}。縦の線が 1。曲げの許容値は σy としています(箱形。横倒れでほとんど下がらない)。
+                αy = {v.ay.toFixed(2)}、αz = {v.az.toFixed(2)}。縦の線が 1。曲げの許容値は σy としています(箱形。横倒れで下げない)。
               </p>
             </div>
           ) : (
@@ -341,7 +341,7 @@ export default function Stage7() {
           )}
         </Card>
       }
-      note={`柱とはりの絵は模式図で、曲がり・ねじれの形と大きさ、色(応力)は計算結果ではありません。式は ${SRC}(式3.2.7-1〜9)の形で、局部座屈の許容値は道路橋示方書(平成24年版まで)の流儀(R ≦ 0.7 で 1.0、それより大きいと 0.5/R²)、全体座屈は λ の区分式です。柱は長方形の箱形で、断面の広い向きへの曲げを強軸まわり、狭い向きへの曲げを弱軸まわりとしています。3軸のグラフの使用割合は α で割る前の値で、面の形は例の柱(強軸 λ = 0.7、弱軸 λ = 1.3、板は厚い)の値です。両端の曲げが違うときの補正など、基準によって扱いの違う細部は省いています。`}
+      note={`柱とはりの絵は模式図で、曲がり・ねじれの形と大きさ、色(応力)は計算結果ではありません。式は ${SRC}(式4.3.1〜4.3.9)の形で(ダム・堰施設技術基準 3-2-7 も同じ形)、局部座屈の許容値は同じ示方書の流儀(R ≦ 0.7 で 1.0、それより大きいと 0.5/R²。両縁支持板の応力の勾配の係数 f は 1 とした一様な圧縮の値)、全体座屈は λ の区分式です。柱は長方形の箱形で、断面の広い向きへの曲げを強軸まわり、狭い向きへの曲げを弱軸まわりとしています。3軸のグラフの使用割合は α で割る前の値で、面の形は例の柱(強軸 λ = 0.7、弱軸 λ = 1.3、板は厚い)の値です。両端の曲げが違うときの補正など、基準によって扱いの違う細部は省いています。`}
     />
   );
 }
