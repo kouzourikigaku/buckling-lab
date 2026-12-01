@@ -286,7 +286,7 @@ export class Stage2Show extends ShowBase {
     mk('y', 'ずれ y(腕の長さ)', '#1f2a44');
     mk('path', '押す力の通り道', '#6d28d9', 0.55);
     mk('ghost', 'もし少し曲がったら(点線)', '#64748b', 0.55);
-    mk('k', '曲がり具合 1/R(紫の円)', '#6d28d9', 0.55);
+    mk('k', '曲がり具合 1/ρ(紫の円)', '#6d28d9', 0.55);
     mk('pp', 'P = 50%', '#1f2a44', 0.7);
     mk('even', '互角', '#e11d48', 0.75);
     // 試しに曲げた形(点線のサインカーブ)。まっすぐのまま、もし曲げたらどうなるかを比べるのに使う
@@ -296,7 +296,7 @@ export class Stage2Show extends ShowBase {
     this.ghost.computeLineDistances();
     this.g1.add(this.ghost);
     mk('bend', '曲げる力 P × y', '#ea580c');
-    mk('back', '戻す力 EI × 1/R', '#0284c7');
+    mk('back', '戻す力 EI × 1/ρ', '#0284c7');
     mk('poke', '横から少し押す(きっかけ)', '#64748b');
     mk('gb', '曲げる側 P(押す力)', '#ea580c', 0.55);
     mk('gk', '戻す側 π²EI/l²(柱で決まる)', '#0284c7', 0.55);
@@ -404,7 +404,7 @@ export class Stage2Show extends ShowBase {
     this.ghost.scale.x = ghost;
     this.t1.ghost.visible = useGhost;
     this.t1.ghost.position.set(ghost + 0.95, 2.55, 0.25);
-    // 真ん中の曲がり具合(紫の円の一部)。半径 R = l²/(π²·ずれ)(絵の上の値)
+    // 真ん中の曲がり具合(紫の円の一部)。半径 ρ = l²/(π²·ずれ)(絵の上の値)
     const kOn = show && M.k && Dm > 0.05;
     const kKey = kOn ? Dm.toFixed(3) : '';
     if (kKey !== this.kKey) {
@@ -527,7 +527,7 @@ export class Stage2Show extends ShowBase {
     } else if (s === 1) {
       this.only(this.g0);
       // 綱引き(46 秒、行ったり来たりしない1本の流れ)。式のカードと天秤は画面に重ねる(Stage2.tsx が tugInfo を読む)
-      //  0 もし少し曲がったら(ずれ y)→ 1 曲げる力 P × y → 2 戻す力 EI × 1/R → 3 1/R は y に比例(円が小さくなる)
+      //  0 もし少し曲がったら(ずれ y)→ 1 曲げる力 P × y → 2 戻す力 EI × 1/ρ → 3 1/ρ は y に比例(円が小さくなる)
       //  → 4 戻す力 = π²EI/l² × y → 5 × y は両方に同じ = 大小に効かない → 6 天秤: P を上げて π²EI/l² と比べる
       const t = this.cyc(46, c);
       const phase = t < 4 ? 0 : t < 10 ? 1 : t < 16 ? 2 : t < 23 ? 3 : t < 29 ? 4 : t < 33 ? 5 : 6;
@@ -550,9 +550,9 @@ export class Stage2Show extends ShowBase {
           : phase === 1
             ? '曲げる力: 押す力 P が、ずれ y を腕にして回す'
             : phase === 2
-              ? '戻す力: 曲がった柱が戻ろうとする。EI × 1/R(映像1)'
+              ? '戻す力: 曲がった柱が戻ろうとする。EI × 1/ρ(映像1)'
               : phase === 3
-                ? '曲がりを大きくすると、1/R も同じ割合で大きくなる'
+                ? '曲がりを大きくすると、1/ρ も同じ割合で大きくなる'
                 : phase === 4
                   ? 'だから 戻す力も、ずれ y に比例する'
                   : phase === 5

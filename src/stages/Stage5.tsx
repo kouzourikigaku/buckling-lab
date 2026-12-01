@@ -37,7 +37,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '厚い板',
     head: '厚い板は、波打つ前につぶれる',
-    body: '厚い板(R < 1)は、σel が σy より高いので、波打つ前に板全体が降伏します。強さは σy で頭打ち。これが降伏の天井 1.0 です。柱の「短い柱はつぶれる」と同じです。',
+    body: '厚い板(R < 1)は、σel が σy より高いので、傷のない理想の板なら、波打つ前に板全体が降伏します。強さは σy で頭打ち。これが降伏の天井 1.0 です。柱の「短い柱はつぶれる」と同じです。',
   },
   {
     kicker: '薄い板',
@@ -50,14 +50,14 @@ const SCENES: SceneText[] = [
     body: 'σel/σy = 1/R²。厚みが半分なら R は2倍、σel は4分の1です。柱のオイラーの線と同じ形の線になります。',
   },
   {
-    kicker: '理想の板',
-    head: '理想の板の強さは、2本の線の低い方',
-    body: '降伏の天井 1.0 と、σel の線 1/R²。理想の板の強さは、その低い方 min(1, 1/R²) です。柱とまったく同じ形です。',
+    kicker: '座屈開始の線',
+    head: '波打ち始めるのは、2本の線の低い方',
+    body: '降伏の天井 1.0 と、σel の線 1/R²。傷のない平らな板が「降伏するか、波打ち始めるか」は、その低い方 min(1, 1/R²) で決まります。柱と同じ形です。ただし、これは板が耐えられる最大の強さではありません。柱と違い、板は波打ったあとも力を支えられるからです(次の場面)。',
   },
   {
     kicker: '現実の板',
-    head: '現実の板: R = 1 付近で下がり、薄い板は余力がある',
-    body: '現実の板で押すと、R = 1 の付近では柱と同じく理想より下がります。ところが薄い板は逆で、波打ったあとも理想の線より上まで耐えます(深緑の点)。ここが柱との大きな違いです。理由を次の2つで見ます。',
+    head: '現実の板: R = 1 付近で下がり、薄い板は波打ったあとも耐える',
+    body: '現実の板で押すと、R = 1 の付近では柱と同じく、座屈開始の線より下で限界になります。ところが薄い板は逆で、波打ち始めたあとも、その線より上まで耐えます(深緑の点)。不整が強くするのではなく、不整のない板にも「波打ったあとの余力」があるからです。ここが柱との大きな違いです。理由を次の2つで見ます。',
   },
   {
     kicker: 'なぜ下がる',
@@ -72,7 +72,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '設計式',
     head: '設計式: R ≦ 0.7 で 1.0、R > 0.7 で 0.5/R²',
-    body: '設計の線(青)は、R ≦ 0.7 なら低減なし、それより薄い板は 0.5/R²。これは「波打ち始める応力 σel の半分」です。柱の線のように点の群れの下側をなぞる形ではなく、波打ったあとの余力(緑の点)を当てにしない、大まかな安全側の線と読めます(道路橋示方書・平成24年版までの式)。',
+    body: '設計の線(青)は、R ≦ 0.7 なら低減なし、それより薄い板は 0.5/R²。これは「波打ち始める応力 σel の半分」です。柱の線のように点の群れの下側をなぞる形ではなく、波打ったあとの余力(緑の点)を当てにしない、大まかな安全側の線と読めます(道路橋示方書・平成24年版までの式)。ここで3つの値を分けておきます。① 波打ち始める応力 σel、② 波打ったあとも含めて耐えられる最大の強さ(緑)、③ 設計で使う値(青)。この ③ に、さらに安全率がかかります。',
   },
   {
     kicker: '実験室',
@@ -85,14 +85,14 @@ const SIDE: Record<number, React.ReactNode> = {
   0: <Steps title="弾性局部座屈応力" steps={[['', String.raw`\sigma_{el}=\dfrac{k\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`, 'd3']]} note="柱の σe にあたる値。" />,
   1: (
     <Steps
-      title="綱引き(柱の P × y と EI × 1/R と同じ形)"
+      title="綱引き(柱の P × y と EI × 1/ρ に似た形)"
       steps={[
         ['押し出す力', String.raw`\sigma t\times w`],
-        ['戻す力', String.raw`D\times\dfrac{1}{R}=\dfrac{k\pi^2D}{b^2}\times w`],
+        ['戻す力(板全体)', String.raw`\dfrac{k\pi^2D}{b^2}\times w`],
         ['くらべる', String.raw`\sigma t\quad\text{と}\quad\dfrac{k\pi^2D}{b^2}`],
         ['t で割る', String.raw`\sigma_{el}=\dfrac{k\pi^2D}{t\,b^2}=\dfrac{k\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`, 'd3'],
       ]}
-      note="w = 波の高さ(柱の y)、σt = 幅1あたりの押す力(柱の P)、D = Et³/{12(1−ν²)} = 板の曲げにくさ(柱の EI にあたる)。わずかな波の範囲の話。D と k の出どころは「導き方」で。"
+      note="w = 波の高さ(柱の y)、σt = 幅1あたりの押す力(柱の P)、D = Et³/{12(1−ν²)} = 板の曲げにくさ(柱の EI にあたる)。わずかな波の範囲の話。柱と違い、板は押す向きと幅の向きの2方向に曲がり、ねじれも効くので、真ん中の切り口の曲がり 1/ρ だけから k は出ない。k は板全体のつり合いから求める(「導き方」の導出3)。"
     />
   ),
   2: (
@@ -220,7 +220,7 @@ const OLD = 'hidden sm:block';
 
 /**
  * 綱引きの場面で映像の左に重ねる式のカード(映像2 の綱引きと同じ筋。柱の P → σt、y → w、EI → D)。
- *  0 w = 波の高さ → 1 押し出す力 = σt × w → 2 戻す力 = D × 1/R → 3 = kπ²D/b² × w → 4 w は両方に同じ
+ *  0 w = 波の高さ → 1 押し出す力 = σt × w → 2 戻す力 = D × 1/ρ → 3 = kπ²D/b² × w → 4 w は両方に同じ
  *  → 5 天秤: σt と kπ²D/b²(t で割ると σ と σel)。傾き・%・状態は毎フレーム ref で書く → 6 超えた
  */
 function PlateTugOverlay(props: { phase: number; pRef: RefObject<HTMLSpanElement | null>; beamRef: RefObject<SVGGElement | null>; stateRef: RefObject<HTMLParagraphElement | null> }) {
@@ -248,8 +248,8 @@ function PlateTugOverlay(props: { phase: number; pRef: RefObject<HTMLSpanElement
           <p className="text-[11px] font-bold" style={{ color: '#0284c7' }}>戻す力</p>
           {phase === 2 ? (
             <>
-              <FitTex className="text-[17px] sm:text-xl">{String.raw`D \times \dfrac{1}{R}`}</FitTex>
-              <p className="text-[10px] leading-tight text-ink-dim">D = 板の曲げにくさ(柱の EI にあたる)。1/R = 曲がり具合</p>
+              <FitTex className="text-[17px] sm:text-xl">{String.raw`D \times \dfrac{1}{\rho}`}</FitTex>
+              <p className="text-[10px] leading-tight text-ink-dim">D = 板の曲げにくさ(柱の EI にあたる)。1/ρ = 曲がり具合。板は2方向に曲がり、ねじれも効くので、次の形は板全体から求める</p>
             </>
           ) : (
             <>
@@ -404,7 +404,7 @@ export default function Stage5() {
   const state = free
     ? lab.load >= Math.min(1, plateTheory(R))
       ? R <= 1
-        ? '降伏した'
+        ? '降伏した(傷のない理想の板)'
         : '波打った(σel に達した)'
       : '平らなまま耐えている'
     : ps === 'ok'
@@ -414,8 +414,10 @@ export default function Stage5() {
         : ps === 'buckled'
           ? '波打っているが、縁で耐えている'
           : R <= 0.673
-            ? '限界。波打つ前に、板全体が降伏した'
-            : '限界。縁が降伏した';
+            ? '限界。平均の応力が σy に届いた(板全体が降伏)'
+            : R < 1
+              ? '限界(耐力の目安)。波打つ前に、不整や部分的な降伏の影響で頭打ち'
+              : '限界。波打ったあと、縁が降伏した';
 
   return (
     <StoryShell

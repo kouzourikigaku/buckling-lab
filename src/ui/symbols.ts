@@ -252,7 +252,7 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_M: {
     title: 'M(曲げモーメント)',
     short: '部材を曲げようとする力の大きさ。力 × 腕の長さ。',
-    body: '断面の中では、片側に圧縮、反対側に引張の応力を生みます。M = EI × 曲率(1/R)の関係で、曲がり具合と結びつきます。はり柱では、軸力 × ずれ の付加曲げ P × δ が足されます。',
+    body: '断面の中では、片側に圧縮、反対側に引張の応力を生みます。M = EI × 曲率(1/ρ)の関係で、曲がり具合と結びつきます。はり柱では、軸力 × ずれ の付加曲げ P × δ が足されます。',
     see: ['curv', 'pdelta'],
   },
   s_M0: {
@@ -269,10 +269,10 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
     see: ['pdelta', 'ampl'],
   },
   s_Rcurv: {
-    title: 'R(曲がりの半径)',
+    title: 'ρ(曲がりの半径)',
     short: '曲がった部材を円の一部とみたときの、円の半径。',
-    body: '小さいほどきつく曲がっています。1/R が曲率(曲がり具合)で、曲げモーメントとは M = EI × 1/R の関係です。板の幅厚比パラメータ R とは別のものです。',
-    sym: 'M = EI × 1/R',
+    body: '小さいほどきつく曲がっています。1/ρ が曲率(曲がり具合)で、曲げモーメントとは M = EI × 1/ρ の関係です。板の幅厚比パラメータ R とは別のものです。',
+    sym: 'M = EI × 1/ρ',
     see: ['curv', 'E', 'I'],
   },
   s_A: {
@@ -368,6 +368,7 @@ const SYMS: Sym[] = [
   { key: 'I', re: L('I'), id: 'I' },
   { key: 'A', re: L('A'), id: 's_A' },
   { key: 'R', re: L('R'), id: 'R' },
+  { key: 'rho', re: g('rho'), id: 's_Rcurv' },
   { key: 'k', re: L('k'), id: 's_k' },
   { key: 'U', re: L('U'), id: 's_U' },
   { key: 'P', re: L('P'), id: 's_P' },

@@ -765,7 +765,7 @@ export class Stage5Show extends ShowBase {
       }
     } else if (s === 2) {
       this.show(this.gOne);
-      // 映像2 の綱引きと同じ筋(44 秒): もし波打ったら → 真ん中で切って w を見せる → 押し出す力 σt × w → 戻す力 D × 1/R = kπ²D/b² × w
+      // 映像2 の綱引きと同じ筋(44 秒): もし波打ったら → 真ん中で切って w を見せる → 押し出す力 σt × w → 戻す力(板全体から求まる)kπ²D/b² × w
       // → w は両方に同じ → σt と kπ²D/b²(t で割ると σ と σel)を比べる → 超えた瞬間に波打つ
       const t = this.cyc(44, c);
       let p = 0.5;
@@ -789,7 +789,7 @@ export class Stage5Show extends ShowBase {
             : t < 13
               ? '押す力 σt が、腕 w で波を押し出す(柱の P × y と同じ)'
               : t < 20
-                ? '板の曲げにくさ D が、波を戻そうとする(柱の EI × 1/R と同じ)'
+                ? '板の曲げにくさ D が、波を戻そうとする(柱の EI に似た役。板は2方向に曲がり、ねじれも効く)'
                 : t < 25
                   ? '波を大きくしても、2つは同じ割合で増える'
                   : t < 34
@@ -917,7 +917,7 @@ export class Stage5Show extends ShowBase {
       const bb = FB * this.amp[0];
       const bf = FB * this.amp[1] * kr;
       this.both.update({ A: this.amp[0], load: Math.min(p, 1.05) * 0.8 + 0.03, railGlow: 1, fBack: bb, fOut: trial >= 0 ? 0 : bb * Math.min(p, 1.02) });
-      this.free.update({ A: this.amp[1], load: Math.min(p, kr * 1.05) * 6 + 0.03, railGlow: 1, fBack: bf, fOut: trial >= 0 ? 0 : (bf * Math.min(p, kr * 1.02)) / kr });
+      this.free.update({ A: this.amp[1], load: Math.min(p, 1.05) * 0.8 + 0.03, railGlow: 1, fBack: bf, fOut: trial >= 0 ? 0 : (bf * Math.min(p, kr * 1.02)) / kr });
       this.supTags[2].visible = true;
       const showBack = trial > 0.1;
       this.backTags[2].visible = showBack;
@@ -1020,7 +1020,7 @@ export class Stage5Show extends ShowBase {
         fe = 1;
         fi = ramp(t, 1, 4);
         mark = true;
-        this.caption = t < 5 ? '理想の板の強さ = 2本の線の低い方' : '理想の板 = min(1, 1/R²)。柱と同じ形';
+        this.caption = t < 5 ? '傷のない板が波打ち始める(または降伏する)のは、2本の線の低い方' : '座屈開始の線 = min(1, 1/R²)。耐えられる最大の強さとは別'
       } else {
         for (let i = 0; i < N; i++) doneIdeal(i, 1);
         fy = 1;
@@ -1038,8 +1038,8 @@ export class Stage5Show extends ShowBase {
             t < 7.5
               ? '現実の板(溶接の残留応力・わずかな反りあり)で押す'
               : t < 13
-                ? 'R = 1 の付近は、理想の線より下がる(柱と同じ)'
-                : '薄い板は逆に、理想の線より上まで耐える。理由は次の2つ';
+                ? 'R = 1 の付近は、座屈開始の線より下で限界になる(柱と同じ)'
+                : '薄い板は、波打ち始めたあとも、その線より上まで耐える。理由は次の2つ';
         } else {
           for (let i = 0; i < N; i++) doneReal(i, 1);
           fr = 1;

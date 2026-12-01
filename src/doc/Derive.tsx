@@ -11,7 +11,7 @@ function Lead({ children }: { children: ReactNode }) {
 
 /** 導出の地図: どの式をどの順に導くか。押すとその節へ */
 const MAP: { id: string; no: string; name: string; tex: string; from: string }[] = [
-  { id: 'd0', no: '0', name: '曲げの基本式', tex: String.raw`M=EI\times\dfrac{1}{R}`, from: '' },
+  { id: 'd0', no: '0', name: '曲げの基本式', tex: String.raw`M=EI\times\dfrac{1}{\rho}`, from: '' },
   { id: 'd1', no: '1', name: '座屈荷重', tex: String.raw`P_e=\dfrac{\pi^2EI}{l^2}`, from: '0' },
   { id: 'd2', no: '2', name: '座屈応力・有効座屈長', tex: String.raw`\sigma_e=\dfrac{\pi^2E}{(l_e/r)^2}`, from: '1' },
   { id: 'd3', no: '3', name: '板の座屈応力', tex: String.raw`\sigma_{el}=\dfrac{k\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`, from: '2' },
@@ -51,22 +51,22 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         id="d0"
         no="導出 0"
         title="曲げの基本式: 曲げに抵抗する力 = EI × 曲がり具合"
-        goal={String.raw`M=EI\times\dfrac{1}{R}`}
+        goal={String.raw`M=EI\times\dfrac{1}{\rho}`}
         needs={[]}
       >
         <P>映像1 で、バネの束とテコで見た話を式にします。ここから先の導出は、すべてこの式の上に立っています。</P>
         <Step n={1} title="伸び縮みは、真ん中からの距離に比例する">
-          半径 R で曲げた棒の、中立軸から z だけ外側の線を考えます。中心角 θ の区間で、中立軸の長さは Rθ、外側の線は (R + z)θ。伸びの割合(ひずみ)は、その差を元の長さで割ったものです。
-          <Eq tex={String.raw`\varepsilon=\dfrac{(R+z)\theta-R\theta}{R\theta}=\dfrac{z}{R}`} note="内側(z が負)は縮む。真ん中(z = 0)は伸び縮みしない = 中立軸。" />
+          半径 ρ で曲げた棒の、中立軸から z だけ外側の線を考えます。中心角 θ の区間で、中立軸の長さは ρθ、外側の線は (ρ + z)θ。伸びの割合(ひずみ)は、その差を元の長さで割ったものです。
+          <Eq tex={String.raw`\varepsilon=\dfrac{(\rho+z)\theta-\rho\theta}{\rho\theta}=\dfrac{z}{\rho}`} note="内側(z が負)は縮む。真ん中(z = 0)は伸び縮みしない = 中立軸。" />
         </Step>
         <Step n={2} title="応力も、距離に比例する(バネの力)">
-          鋼は弾性の範囲では、応力 = ヤング係数 × ひずみ(フックの法則。バネ1本の硬さが E)。
-          <Eq tex={String.raw`\sigma=E\,\varepsilon=E\,\dfrac{z}{R}`} />
+          鋼は弾性の範囲では、応力 = ヤング係数 × ひずみ(フックの法則。E は応力とひずみを結ぶ材料の係数で、単位は N/mm²。同じ長さ・断面積の棒なら、E が大きいほどバネとして硬い。棒のバネ定数は EA/L)。
+          <Eq tex={String.raw`\sigma=E\,\varepsilon=E\,\dfrac{z}{\rho}`} />
         </Step>
         <Step n={3} title="回す力は、力 × 腕。腕も距離なので、距離の2乗で効く">
           面積 dA の部分が出す力は σ·dA、その腕は z。断面全体で足し合わせると、曲げに抵抗する回す力(曲げモーメント)になります。
-          <Eq tex={String.raw`M=\int\sigma\,z\,dA=\dfrac{E}{R}\int z^2\,dA`} />
-          <Eq n="0" strong tex={String.raw`M=EI\times\dfrac{1}{R},\qquad I=\int z^2\,dA`} note="I は断面二次モーメント(断面の形で決まる踏ん張りやすさ)。長方形なら I = 幅 × 高さ³ ÷ 12。" />
+          <Eq tex={String.raw`M=\int\sigma\,z\,dA=\dfrac{E}{\rho}\int z^2\,dA`} />
+          <Eq n="0" strong tex={String.raw`M=EI\times\dfrac{1}{\rho},\qquad I=\int z^2\,dA`} note="I は断面二次モーメント(断面の形で決まる踏ん張りやすさ)。長方形なら I = 幅 × 高さ³ ÷ 12。" />
           z² が「距離の2乗で効く」(映像1 のテコ)の正体です。長方形の高さを2倍にすると I は8倍になります。
         </Step>
         <MovieLink n={1} label="曲げとテコ(バネの束で見る M = EI/R)" onStage={onStage} />
@@ -79,7 +79,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         no="導出 1"
         title="オイラー座屈: 曲がった柱の釣合いから、座屈荷重へ"
         goal={String.raw`P_e=\dfrac{\pi^2EI}{l^2}`}
-        goalNote="途中で、曲がり具合が ずれ に比例すること(1/R = (π/l)² × y)も出てくる(手順6)。映像2 の綱引きを式にしたもの。"
+        goalNote="途中で、曲がり具合が ずれ に比例すること(1/ρ = (π/l)² × y)も出てくる(手順6)。映像2 の綱引きを式にしたもの。"
         needs={[['d0', '導出0 M = EI/R']]}
       >
       <p className="mt-4 text-[17px] font-bold">まず: 座屈は「釣合いの分かれ道」</p>
@@ -100,15 +100,15 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         <Eq tex={String.raw`M=P\times y`} />
       </Step>
       <Step id="d1-r" n={2} title="柱が曲げに抵抗する力">
-        導出0 の基本式「抵抗モーメント = EI × 曲がり具合 1/R」を使います(E は材料の硬さ、I は断面の曲げにくさ、R は曲がりの半径)。ここでは、この 1/R を、ずれ y の式で書き直します。
-        <Eq tex={String.raw`M_{\text{抵抗}}=EI\times\dfrac{1}{R}`} />
+        導出0 の基本式「抵抗モーメント = EI × 曲がり具合 1/ρ」を使います(E は材料の硬さ、I は断面の曲げにくさ、ρ は曲がりの半径)。ここでは、この 1/ρ を、ずれ y の式で書き直します。
+        <Eq tex={String.raw`M_{\text{抵抗}}=EI\times\dfrac{1}{\rho}`} />
         <P>
-          <b>1/R と y″ のつながり</b>: 曲がり具合とは「傾きが、進むにつれてどれだけ変わるか」です。傾きは y を1回微分した y′、その変わり方は2回微分した y″。半径 R の円の頂上付近は y ≒ −x²/(2R) と書けるので、y′ = −x/R、y″ = −1/R になります。つまり、たわみが小さい(傾きがわずかな)柱では、曲がり具合 1/R は y″ の大きさそのもので、山なり(上に凸)のカーブでは y″ が負なので 1/R = −y″ です。
+          <b>1/ρ と y″ のつながり</b>: 曲がり具合とは「傾きが、進むにつれてどれだけ変わるか」です。傾きは y を1回微分した y′、その変わり方は2回微分した y″。半径 ρ の円の頂上付近は y ≒ −x²/(2R) と書けるので、y′ = −x/ρ、y″ = −1/ρ になります。つまり、たわみが小さい(傾きがわずかな)柱では、曲がり具合 1/ρ は y″ の大きさそのもので、山なり(上に凸)のカーブでは y″ が負なので 1/ρ = −y″ です。
         </P>
-        <Eq tex={String.raw`\dfrac{1}{R}=-y''\quad\Longrightarrow\quad M_{\text{抵抗}}=-EI\,y''`} note="正確には 1/R = −y″ ÷ (1 + y′²) の 3/2 乗。柱のたわみは長さの数百分の1ほどで y′² はごく小さいので、分母を 1 とみなす。" />
+        <Eq tex={String.raw`\dfrac{1}{\rho}=-y''\quad\Longrightarrow\quad M_{\text{抵抗}}=-EI\,y''`} note="正確には 1/ρ = −y″ ÷ (1 + y′²) の 3/2 乗。柱のたわみは長さの数百分の1ほどで y′² はごく小さいので、分母を 1 とみなす。" />
       </Step>
       <Step id="d1-eq" n={3} title="2つが釣り合う条件">
-        外力は左回り、柱の踏ん張りは右回りに回そうとし、その大きさが等しい(図2-1 の④)。マイナスは、山なりのカーブで y″ が負になるのを、正の量(曲がり具合 1/R)に直すためのものです。移項すると、柱の釣合い式になります。
+        外力は左回り、柱の踏ん張りは右回りに回そうとし、その大きさが等しい(図2-1 の④)。マイナスは、山なりのカーブで y″ が負になるのを、正の量(曲がり具合 1/ρ)に直すためのものです。移項すると、柱の釣合い式になります。
                   <Eq n="1" strong tex={String.raw`P\,y=-EI\,y''\quad\Longrightarrow\quad EI\,y''+P\,y=0`} note="柱の釣合い式" />
               </Step>
       <Step n={4} title="式を整理して、解の形を見つける">
@@ -125,12 +125,12 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
                   <Eq n="2" strong tex={String.raw`P_e=\dfrac{\pi^2EI}{l^2}`} note="オイラーの座屈荷重" />
                 n = 2 は半波が2つの形で、荷重は4倍。π は、座屈の形がサインカーブであることから来ています。
         <P id="d1-k">
-          <b>曲がり具合 1/R は、ずれ y に比例する</b>: 形 y = A sin(πx/l) を2回微分すると y″ = −(π/l)² × y。だから 1/R = −y″ = (π/l)² × y です。曲がりを大きくしても(A が増えても)形は同じまま膨らむので、どの高さでも曲がり具合はずれと同じ割合で増えます。係数 (π/l)² の π は、形がサインカーブであることから来ています。
+          <b>曲がり具合 1/ρ は、ずれ y に比例する</b>: 形 y = A sin(πx/l) を2回微分すると y″ = −(π/l)² × y。だから 1/ρ = −y″ = (π/l)² × y です。曲がりを大きくしても(A が増えても)形は同じまま膨らむので、どの高さでも曲がり具合はずれと同じ割合で増えます。係数 (π/l)² の π は、形がサインカーブであることから来ています。
         </P>
-        <Eq tex={String.raw`y=A\sin\dfrac{\pi x}{l}\;\to\;\dfrac{1}{R}=-y''=\left(\dfrac{\pi}{l}\right)^2y`} />
-        <Eq tex={String.raw`\text{戻す力 }EI\times\dfrac{1}{R}=\dfrac{\pi^2EI}{l^2}\times y`} />
+        <Eq tex={String.raw`y=A\sin\dfrac{\pi x}{l}\;\to\;\dfrac{1}{\rho}=-y''=\left(\dfrac{\pi}{l}\right)^2y`} />
+        <Eq tex={String.raw`\text{戻す力 }EI\times\dfrac{1}{\rho}=\dfrac{\pi^2EI}{l^2}\times y`} />
         <P>
-          <b>言葉で言い直すと</b>: 曲げる側は P × y、戻す側は EI × 1/R = EI(π/l)² × y(サインカーブでは、曲がり具合 1/R がずれ y に比例し、その係数が (π/l)²)。どちらにも y が掛かっているので、y では勝負がつかない。比べるのは y の前の係数で、P は外力なので上げられ、EI(π/l)² は材料・断面・長さで決まって動かない。P が EI(π/l)² = π²EI/l² に追いついた所が座屈荷重です(映像2 の綱引き)。
+          <b>言葉で言い直すと</b>: 曲げる側は P × y、戻す側は EI × 1/ρ = EI(π/l)² × y(サインカーブでは、曲がり具合 1/ρ がずれ y に比例し、その係数が (π/l)²)。どちらにも y が掛かっているので、y では勝負がつかない。比べるのは y の前の係数で、P は外力なので上げられ、EI(π/l)² は材料・断面・長さで決まって動かない。P が EI(π/l)² = π²EI/l² に追いついた所が座屈荷重です(映像2 の綱引き)。
         </P>
       </Step>
 
@@ -150,7 +150,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         応力 = 荷重 ÷ 断面積。まず (2) を A で割ると σe = π²EI/(A·l²)。I と A が分かれば、この形のまま計算できます。次に、断面二次半径 r = √(I/A)(断面の踏ん張りやすさ I を面積あたりにして平方根をとった長さ)を使うと I = A·r² なので、A が消えて (3) になります。2つは同じ式で、同じ値になります。
         <Eq tex={String.raw`\sigma_e=\dfrac{P_e}{A}=\dfrac{\pi^2EI}{A\,l^2}=\dfrac{\pi^2E\,(A\,r^2)}{A\,l^2}`} note="例: H-300×300×10×16 の弱軸は I = 7,202 cm⁴、A = 122.8 cm² なので r = √(7,202 ÷ 122.8) ≒ 7.66 cm。鋼材表には r(表によっては i)が載っている。" />
                   <Eq n="3" strong tex={String.raw`\sigma_e=\dfrac{\pi^2E}{(l/r)^2}`} note="オイラー座屈応力" />
-                l/r が細長比。細長比が2倍になると σe は 1/4。E と形(l/r)だけで決まり、σy は入りません。設計基準は柱の細長さを l/r で整理する(λ の式も l/r で書く)ので、(3) の形がよく使われます。なお、断面二次半径の r(小文字)は、曲がりの半径 R や、板の幅厚比パラメータ R とは別の記号です。
+                l/r が細長比。細長比が2倍になると σe は 1/4。E と形(l/r)だけで決まり、σy は入りません。設計基準は柱の細長さを l/r で整理する(λ の式も l/r で書く)ので、(3) の形がよく使われます。なお、断面二次半径の r(小文字)は、曲がりの半径 ρ や、板の幅厚比パラメータ R とは別の記号です。
       </Step>
       <Step id="d2-le" n={2} title="端部の拘束は「有効座屈長」で表す">
         l を le に置き換えるだけです。拘束が強いほど曲がる区間が短くなり、σe が上がります。板では、この「支え方の効果」が係数 k に入ります。
@@ -174,13 +174,13 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         goal={String.raw`\sigma_{el}=\dfrac{k\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`}
         needs={[['d2', '導出2 σe']]}
       >
-      <Lead>長い板は「長さ b の帯(柱)」が並んだもの。オイラー式に2つの補正を掛けるだけで σel になる</Lead>
+      <Lead>長い板を「帯(細い柱)」が並んだものとみると、σel の式の形がつかめる。係数 k の値は、板全体のつり合いから決まる</Lead>
       <FigStrip />
       <Step n={0} title="出発点">
         <Eq tex={String.raw`\sigma_e=\dfrac{\pi^2E}{(l/r)^2},\qquad r=\sqrt{I/A}`} />
       </Step>
       <Step n={1} title="板の帯を、柱とみなす">
-        幅 1・厚さ t の帯は長方形断面なので I = t³/12、A = t、r = t/√12。波1つの長さを b とすると (l/r)² = 12(b/t)²。
+        幅 1・厚さ t の帯は長方形断面なので I = t³/12、A = t、r = t/√12。半波1つの長さを b とすると (l/r)² = 12(b/t)²。
         <Eq tex={String.raw`\sigma=\dfrac{\pi^2E}{12}\left(\dfrac{t}{b}\right)^2`} />
       </Step>
       <Step n={2} title="板は横に自由に変形できない(ポアソン効果)">
@@ -190,6 +190,8 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
       <Step n={3} title="縁端の支え">
         両側の支えが波打ちを抑えます。その効果を係数 k で表します。
         <Eq tex={String.raw`\times k`} />
+        ここまでは式の形をつかむためのたとえです(半波の長さを b と置いたのも仮定)。実際の板は、押す向きと幅の向きの2方向に曲がり、ねじれも効きます。四辺を単純支持した長さ a の板で、板のつり合いの式を解くと、波の形と係数が決まります。
+        <Eq tex={String.raw`w=W\sin\dfrac{m\pi x}{a}\sin\dfrac{\pi y}{b},\qquad k_m=\left(\dfrac{mb}{a}+\dfrac{a}{mb}\right)^2`} note="m は押す向きの半波の数。長い板では、半波の長さ a/m がちょうど b になる m が選ばれ、k の最小値 4 になる。帯のたとえで「半波の長さ ≒ b」と置いたのは、これに合わせたもの。" />
                   <Eq n="4" strong tex={String.raw`\sigma_{el}=\dfrac{k\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`} note="弾性局部座屈応力" />
                 板の曲げ剛性 D = Et³/{'{'}12(1−ν²){'}'} で書くと σel = kπ²D/(b²t) で、同じ式です。
       </Step>

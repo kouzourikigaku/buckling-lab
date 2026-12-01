@@ -12,11 +12,11 @@ const SIDE2: Record<number, React.ReactNode> = {
       title="真ん中の綱引き"
       steps={[
         ['曲げる力', String.raw`P\times y`],
-        ['戻す力', String.raw`EI\times\dfrac{1}{R}=\dfrac{\pi^2EI}{l^2}\times y`, 'd1'],
+        ['戻す力', String.raw`EI\times\dfrac{1}{\rho}=\dfrac{\pi^2EI}{l^2}\times y`, 'd1'],
         ['くらべる', String.raw`P\quad\text{と}\quad \dfrac{\pi^2EI}{l^2}`],
         ['座屈荷重', String.raw`P_e=\dfrac{\pi^2EI}{l^2}`, 'd1'],
       ]}
-      note="どちらにも y が掛かるので、y では勝負がつかない。式の横の「導き方」で、1/R が y に比例する理由と π の出どころを読めます。"
+      note="どちらにも y が掛かるので、y では勝負がつかない。式の横の「導き方」で、1/ρ が y に比例する理由と π の出どころを読めます。"
     />
   ),
   2: <Steps title="長さの効き方" steps={[['座屈荷重', String.raw`P_e=\dfrac{\pi^2EI}{l^2}`, 'd1'], ['長さ2倍なら', String.raw`\dfrac{1}{4}`]]} note="長さの2乗に反比例。3倍なら 1/9。" />,
@@ -127,7 +127,7 @@ function LenOverlay({ phase }: { phase: number }) {
 
 /**
  * 綱引きの場面で映像の左側に重ねる「式のカード」と「天秤」。段階(phase)は Stage2Show.tugInfo から読む。
- *  1 曲げる力 = P × y → 2 戻す力 = EI × 1/R → 3 1/R = (π/l)² × y → 4 戻す力 = π²EI/l² × y
+ *  1 曲げる力 = P × y → 2 戻す力 = EI × 1/ρ → 3 1/ρ = (π/l)² × y → 4 戻す力 = π²EI/l² × y
  *  → 5 両方の × y を消す → 6 天秤: P と π²EI/l²(傾きと % は毎フレーム ref で書く)
  */
 function TugOverlay(props: { phase: number; beamRef: RefObject<SVGGElement | null>; pRef: RefObject<HTMLSpanElement | null>; stateRef: RefObject<HTMLParagraphElement | null> }) {
@@ -148,13 +148,13 @@ function TugOverlay(props: { phase: number; beamRef: RefObject<SVGGElement | nul
             戻す力{phase === 2 && <span className="font-normal text-ink-dim">(映像1 の式)</span>}
           </p>
           {phase <= 3 ? (
-            <FitTex className="text-[17px] sm:text-xl">{String.raw`EI \times \dfrac{1}{R}`}</FitTex>
+            <FitTex className="text-[17px] sm:text-xl">{String.raw`EI \times \dfrac{1}{\rho}`}</FitTex>
           ) : (
             <FitTex className="text-[17px] sm:text-xl">{String.raw`\dfrac{\pi^2EI}{l^2} ${yOut}`}</FitTex>
           )}
           {phase === 3 && (
             <div className="mt-1 border-t border-studio-700 pt-1">
-              <FitTex className="text-[15px]">{String.raw`\dfrac{1}{R} = \left(\dfrac{\pi}{l}\right)^2 \times y`}</FitTex>
+              <FitTex className="text-[15px]">{String.raw`\dfrac{1}{\rho} = \left(\dfrac{\pi}{l}\right)^2 \times y`}</FitTex>
               <p className="text-[10px] leading-tight text-ink-dim">曲がり具合は ずれ y に比例(同じ形のまま膨らむ)</p>
             </div>
           )}
@@ -204,7 +204,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '綱引き',
     head: '曲げる力と、戻す力の綱引き',
-    body: '柱がもし少し曲がったら(ずれ y)。曲げる力は P × y、戻す力は EI × 1/R です。曲がり具合 1/R は y に比例するので、戻す力は π²EI/l² × y。どちらにも × y が付くので、y は勝負に効きません。残るのは、押す力 P と柱で決まる π²EI/l² の重さ比べ。P が追いついた所が座屈荷重です。',
+    body: '柱がもし少し曲がったら(ずれ y)。曲げる力は P × y、戻す力は EI × 1/ρ です。曲がり具合 1/ρ は y に比例するので、戻す力は π²EI/l² × y。どちらにも × y が付くので、y は勝負に効きません。残るのは、押す力 P と柱で決まる π²EI/l² の重さ比べ。P が追いついた所が座屈荷重です。',
   },
   {
     kicker: '長さ',
@@ -297,7 +297,7 @@ export default function Stage2() {
               <Chip2 color="#1f2a44" text="外力(押す力 P)" />
               <Chip2 color="#64748b" text="反力" />
               {scene >= 1 && <Chip2 color="#ea580c" text="曲げる力 P × y" />}
-              {scene >= 1 && <Chip2 color="#0284c7" text="戻す力 EI × 1/R" />}
+              {scene >= 1 && <Chip2 color="#0284c7" text="戻す力 EI × 1/ρ" />}
             </div>
           )}
         </>

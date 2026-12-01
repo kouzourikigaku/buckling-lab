@@ -41,7 +41,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '式にする',
     head: '曲げに抵抗する力 = 硬さ × 形 × 曲がり具合',
-    body: 'ここまでを1行にした式です。E は材料の硬さ、I は形の踏ん張りやすさ、1/R は曲がり具合。記号を押すと、意味の絵が出ます。',
+    body: 'ここまでを1行にした式です。E は材料の硬さ、I は形の踏ん張りやすさ、1/ρ は曲がり具合。記号を押すと、意味の絵が出ます。',
   },
   {
     kicker: '実験室',
@@ -53,7 +53,7 @@ const SCENES: SceneText[] = [
 const TERMS = [
   { tex: 'E', name: 'ヤング係数', plain: '材料の硬さ(バネ1本の硬さ)' },
   { tex: 'I', name: '断面二次モーメント', plain: '断面の踏ん張りやすさ(バネの並び方)' },
-  { tex: String.raw`\dfrac{1}{R}`, name: '曲率', plain: '曲がり具合(R は曲がりの半径)。式と Q&A では、たわみ y を2回微分した y″ で表す' },
+  { tex: String.raw`\dfrac{1}{\rho}`, name: '曲率', plain: '曲がり具合(ρ は曲がりの半径)。式と Q&A では、たわみ y を2回微分した y″ で表す' },
 ];
 
 export default function Stage1() {
@@ -100,7 +100,7 @@ export default function Stage1() {
         scene === 6 ? (
           <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
             <div className="flex items-center gap-2">
-              <FitTex block className="flex-1 text-xl">{String.raw`M = E \times I \times \dfrac{1}{R}`}</FitTex>
+              <FitTex block className="flex-1 text-xl">{String.raw`M = E \times I \times \dfrac{1}{\rho}`}</FitTex>
               <DeriveLink id="d0" />
             </div>
             <div className="mt-1 grid gap-2">
@@ -144,7 +144,7 @@ export default function Stage1() {
             <LabSlider
               label="曲げ具合(曲率)"
               term="curv"
-              hint="曲がりの半径 R の逆数"
+              hint="曲がりの半径 ρ の逆数"
               value={lab.k}
               min={0}
               max={0.03}

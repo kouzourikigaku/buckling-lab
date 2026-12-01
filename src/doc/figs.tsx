@@ -138,7 +138,7 @@ export function FigColumnEq() {
   const px = X(xr);
   const py = Y(xr);
   const sinv = Math.sin(Math.PI * xr);
-  const ratio = sinv; // ずれ y・曲がり具合 1/R とも、最大の何割か
+  const ratio = sinv; // ずれ y・曲がり具合 1/ρ とも、最大の何割か
   // 曲がりの円(曲率中心は左=内側)
   const d1 = ((A * Math.PI) / L) * Math.cos(Math.PI * xr);
   const kap = ((A * Math.PI * Math.PI) / (L * L)) * sinv / (1 + d1 * d1) ** 1.5;
@@ -173,11 +173,11 @@ export function FigColumnEq() {
       上の部分には、上端で外力 <b>P が真下</b>に(濃紺)、切り口で下の部分から <b>P が真上</b>に(灰)かかります。同じ大きさ・逆向きなので、押す力は打ち消し合う。ところが2本は横に <b>y</b> だけずれているので、上の部分を<b style={{ color: C.orange }}>左回りに回そうとします</b>(オレンジ)。回す強さは「力 × ずれ」で <b>P × y</b>。これが外力のモーメントです。
     </>,
     <>
-      切り口では、押す力による一様な縮みに上乗せして、曲がりの<b>内側(左)の鉄はさらに縮んで押し返し</b>、<b>外側(右)の鉄は縮みが減って(伸びる向きに)引き戻します</b>(青の小さな矢印。曲げの分だけを描いています)。左が上向き、右が下向きの力の組なので、上の部分を<b style={{ color: C.blue }}>右回りに回そうとします</b>(青)。強さは「硬さ × 断面の形 × 曲がり具合」で <b>EI × 1/R</b>(R は紫の円の半径。きつく曲がるほど R が小さく、踏ん張りが大きい)。
+      切り口では、押す力による一様な縮みに上乗せして、曲がりの<b>内側(左)の鉄はさらに縮んで押し返し</b>、<b>外側(右)の鉄は縮みが減って(伸びる向きに)引き戻します</b>(青の小さな矢印。曲げの分だけを描いています)。左が上向き、右が下向きの力の組なので、上の部分を<b style={{ color: C.blue }}>右回りに回そうとします</b>(青)。強さは「硬さ × 断面の形 × 曲がり具合」で <b>EI × 1/ρ</b>(ρ は紫の円の半径。きつく曲がるほど R が小さく、踏ん張りが大きい)。
     </>,
     <>
-      上の部分が回らない = <b style={{ color: C.orange }}>左回り</b>と<b style={{ color: C.blue }}>右回り</b>が同じ強さ。だから <b>P × y = EI × 1/R</b>。「逆方向に釣り合う」とは、この2つの回す向きが逆で、大きさが等しいことです。
-      式の <b>−</b> は向きを表す記号ではなく、y″ の符号を直すためのものです。このカーブは右へ膨らんで戻る山なりなので、y″(y を高さで2回微分した値)はマイナス。曲がり具合 1/R はプラスの量なので <b>1/R = −y″</b>。こうして <b>P·y = −EI·y″</b> になります。
+      上の部分が回らない = <b style={{ color: C.orange }}>左回り</b>と<b style={{ color: C.blue }}>右回り</b>が同じ強さ。だから <b>P × y = EI × 1/ρ</b>。「逆方向に釣り合う」とは、この2つの回す向きが逆で、大きさが等しいことです。
+      式の <b>−</b> は向きを表す記号ではなく、y″ の符号を直すためのものです。このカーブは右へ膨らんで戻る山なりなので、y″(y を高さで2回微分した値)はマイナス。曲がり具合 1/ρ はプラスの量なので <b>1/ρ = −y″</b>。こうして <b>P·y = −EI·y″</b> になります。
     </>,
   ];
 
@@ -239,7 +239,7 @@ export function FigColumnEq() {
             })}
             <ArcArrow px={px} py={py} r={62} from={55 * mag} to={-55} ccw={false} color={C.blue} />
             <text x={px + 40} y={py + 72} fontSize={fs + 1} fill={C.blue} fontWeight={700}>
-              右回り EI × 1/R
+              右回り EI × 1/ρ
             </text>
             {['内側:さらに', '縮んで押す', '外側:縮みが', '減って引く'].map((t, i) => (
               <text key={t} x={px - 38} y={py + 20 + i * (fs + 3)} fontSize={fs - 1} fill={C.blue} textAnchor="end">
@@ -248,7 +248,7 @@ export function FigColumnEq() {
             ))}
             <polyline points={arcPts} fill="none" stroke={C.violet} strokeWidth={2} strokeDasharray="5 4" />
             <text x={arcEnd[0] + 6} y={arcEnd[1] - 4} fontSize={fs} fill={C.violet} fontWeight={700}>
-              曲がりの円(半径 R)
+              曲がりの円(半径 ρ)
             </text>
           </g>
         )}
@@ -259,7 +259,7 @@ export function FigColumnEq() {
             <text x={W - (narrow ? 89 : 130)} y={top + 18} textAnchor="middle">
               <tspan fill={C.orange}>P × y</tspan>
               <tspan fill={C.ink}> = </tspan>
-              <tspan fill={C.blue}>EI × 1/R</tspan>
+              <tspan fill={C.blue}>EI × 1/ρ</tspan>
             </text>
             <text x={W - (narrow ? 89 : 130)} y={top + 42} textAnchor="middle" fill={C.ink}>
               = −EI × y″
@@ -273,7 +273,7 @@ export function FigColumnEq() {
           <p className="font-bold">この高さでの大きさ(柱の真ん中を 100% とする)</p>
           {[
             ['外力が回す P × y', C.orange],
-            ['柱が踏ん張る EI × 1/R', C.blue],
+            ['柱が踏ん張る EI × 1/ρ', C.blue],
           ].map(([t, c]) => (
             <div key={t} className="flex items-center gap-2">
               <span className="w-40 shrink-0" style={{ color: c }}>
@@ -284,7 +284,7 @@ export function FigColumnEq() {
             </div>
           ))}
           <p className="text-[13px] text-ink-dim">
-            ずれ y も曲がり具合 1/R も、サインカーブでは高さによって同じ割合で変わる。だから座屈荷重のときは、どの高さで切っても2つが等しい。荷重がそれより小さいと右回り(踏ん張り)が勝って、まっすぐに戻る。
+            ずれ y も曲がり具合 1/ρ も、サインカーブでは高さによって同じ割合で変わる。だから座屈荷重のときは、どの高さで切っても2つが等しい。荷重がそれより小さいと右回り(踏ん張り)が勝って、まっすぐに戻る。
           </p>
         </div>
       )}
@@ -724,8 +724,8 @@ export function FigPlate({ n }: { n: string }) {
   return (
     <Fig
       n={n}
-      title="板: 理想の線、実際の強さの目安、設計式"
-      caption="橙の破線が理想の板 min(1, 1/R²)。緑は、波打った後も縁で耐える分(有効幅)を見込んだ実際の強さの目安(Winter の式。Eurocode 3 の両縁支持板と同じ形)。紺が設計式。柱と違い、薄い板(R が大きい)では実際の強さが理想の線を上回る。設計式はその余力を当てにしない。"
+      title="板: 座屈開始の線、耐力のモデル、設計式"
+      caption="橙の破線は、傷のない板が波打ち始める(または降伏する)線 min(1, 1/R²)。緑は、波打った後も縁で耐える分(有効幅)を見込んだ耐力のモデルの例(Winter の式。一様圧縮・両縁支持。Eurocode 3 と同じ形)。紺が道示(平成24年版まで)の設計式。柱と違い、薄い板(R が大きい)では耐力が座屈開始の線を上回る。設計式はその余力を当てにしない。緑と紺の差を、そのまま実物の安全余裕と読むことはできない。"
     >
       <Plot
         aria="板の座屈曲線"
@@ -755,11 +755,11 @@ export function FigPlate({ n }: { n: string }) {
           [R, idealPlate(R), C.orange, 5],
         ]}
       />
-      <Legend items={[[C.orange, '理想の板 min(1, 1/R²)', '6 5'], [C.green, '実際の強さの目安(有効幅)'], [C.navy, '設計式 0.5/R²(R > 0.7)']]} />
+      <Legend items={[[C.orange, '座屈開始の線 min(1, 1/R²)', '6 5'], [C.green, '耐力のモデル(Winter、有効幅)'], [C.navy, '設計式 0.5/R²(R > 0.7)']]} />
       <Knob label="見る板の R" value={R} min={0.3} max={2.4} step={0.01} show={R.toFixed(2)} color={C.red} onChange={setR} />
       <p className="text-sm">
-        理想 <b className="num">{pct(idealPlate(R))}</b> ・ 実際の目安 <b className="num text-green-700">{pct(plateWinter(R))}</b> ・ 設計式 <b className="num" style={{ color: C.navy }}>{pct(plateStrength(R))}</b>
-        {R > 0.7 && <span className="text-ink-dim">(設計式 = 波打ち始める応力 σel の 50%。理想の強さ min(σy, σel) に対しては {pct(plateStrength(R) / idealPlate(R))})</span>}
+        座屈開始 <b className="num">{pct(idealPlate(R))}</b> ・ 耐力のモデル <b className="num text-green-700">{pct(plateWinter(R))}</b> ・ 設計式 <b className="num" style={{ color: C.navy }}>{pct(plateStrength(R))}</b>
+        {R > 0.7 && <span className="text-ink-dim">(設計式 = 波打ち始める応力 σel の 50%。座屈開始の線 min(σy, σel) に対しては {pct(plateStrength(R) / idealPlate(R))})</span>}
       </p>
     </Fig>
   );
