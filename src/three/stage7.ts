@@ -8,8 +8,8 @@ import { ShowBase, aimArrow, arrow, label, line, placeArrow, ramp, setLine, tube
 const STEEL = new THREE.Color('#9aa7ba');
 const DARK = () => new THREE.MeshStandardMaterial({ color: '#6f7d94', metalness: 0.45, roughness: 0.5 });
 
-function tag(text: string, color: string, size = 0.7, wide = 1) {
-  const s = label(text, color, wide);
+function tag(text: string, color: string, size = 0.7, wide = 1, bg = false) {
+  const s = label(text, color, wide, bg);
   s.scale.multiplyScalar(size);
   return s;
 }
@@ -330,6 +330,11 @@ export class Stage7Show extends ShowBase {
   private ampDot: THREE.Mesh;
   private ampDot2: THREE.Mesh;
   private ampTags: THREE.Sprite[] = [];
+  /** 狭い画面(スマホ)用の曲線の札、目盛り、軸の名前(広い画面用・狭い画面用) */
+  private ampTagsN: THREE.Sprite[] = [];
+  private ampTicks: THREE.Sprite[] = [];
+  private ampWide: THREE.Sprite[] = [];
+  private ampNarrow: THREE.Sprite[] = [];
   private gBeam = new THREE.Group();
   private beam = new HBeam();
   private gBar = new THREE.Group();
@@ -346,10 +351,10 @@ export class Stage7Show extends ShowBase {
     this.gOne.add(this.box.group);
     this.side = arrow('#ea580c');
     this.side.scale.set(2, 1, 2);
-    this.sideTag = tag('横からの力', '#ea580c', 1.9, 1.4);
+    this.sideTag = tag('横からの力', '#ea580c', 1.5, 1.4, true);
     this.sideZ = arrow('#ea580c');
     this.sideZ.scale.set(2, 1, 2);
-    this.sideZTag = tag('強軸の曲げ', '#ea580c', 1.9, 1.4);
+    this.sideZTag = tag('強軸の曲げ', '#ea580c', 1.9, 1.4, true);
     this.gOne.add(this.side, this.sideTag, this.sideZ, this.sideZTag);
     // 付加曲げ: もとの軸(点線)と、中ほどのずれ δ
     this.axisLine = line('#475569', true);
@@ -357,13 +362,13 @@ export class Stage7Show extends ShowBase {
     this.axisLine.computeLineDistances();
     this.dLine = line('#6d28d9');
     this.dTag = tag('δ', '#6d28d9', 1.6, 0.6);
-    this.pdTag = tag('P × δ の曲げが足される', '#6d28d9', 1.7, 2.6);
+    this.pdTag = tag('P × δ が足される', '#6d28d9', 1.3, 2.2, true);
     this.up = arrow('#ea580c');
     this.up.scale.set(2, 1, 2);
     this.gOne.add(this.axisLine, this.dLine, this.dTag, this.pdTag, this.up);
     // 照査②: 最も圧縮される角
     this.corner = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 12), new THREE.MeshStandardMaterial({ color: '#e11d48', emissive: '#e11d48', emissiveIntensity: 0.6 }));
-    this.cornerTag = tag('最も圧縮される角', '#e11d48', 1.8, 2.2);
+    this.cornerTag = tag('最も圧縮される角', '#e11d48', 1.8, 2.2, true);
     this.gOne.add(this.corner, this.cornerTag);
 
     // 増幅のグラフ
@@ -384,17 +389,23 @@ export class Stage7Show extends ShowBase {
       this.gAmp.add(s);
       return s;
     };
-    for (const r of [0, 0.5, 0.8, 1]) put(r.toFixed(1), AX(r), AY(1) - 0.22);
+    for (const r of [0, 0.5, 0.8, 1]) this.ampTicks.push(put(r.toFixed(1), AX(r), AY(1) - 0.22));
     for (const k of [1, 2, 4, 6]) {
-      put(`${k}倍`, AX(0) - 0.32, AY(k));
+      this.ampTicks.push(put(`${k}倍`, AX(0) - 0.34, AY(k)));
       if (k > 1) axis(AX(0), AY(k), AX(1), AY(k), '#e2e8f0');
     }
-    put('σc / σe(押す応力 ÷ オイラー座屈応力)', AX(0.5), AY(1) - 0.55, '#1f2a44', 0.75, 4);
-    put('曲がりの倍率', AX(0) + 0.45, AY(6.55), '#1f2a44', 0.75, 1.8);
+    for (const t of this.ampTicks) t.userData.base = t.scale.clone();
+    this.ampWide.push(put('σc / σe(押す応力 ÷ オイラー座屈応力)', AX(0.5), AY(1) - 0.55, '#1f2a44', 0.75, 4));
+    this.ampWide.push(put('曲がりの倍率', AX(0) + 0.45, AY(6.55), '#1f2a44', 0.75, 1.8));
+    this.ampNarrow.push(put('σc / σe', AX(0.5), AY(1) - 0.62, '#1f2a44', 1.15, 1.6));
+    this.ampNarrow.push(put('曲がりの倍率', AX(0) + 0.75, AY(6.6), '#1f2a44', 1.15, 2));
     this.gAmp.add(tube(ampPts((r) => 1 / (1 - r), 0.999), 0.034, '#6d28d9'));
     this.gAmp.add(tube(ampPts((r) => 1 / (1 - r / 0.8), 0.8), 0.026, '#d97706'));
     this.ampTags.push(put('理論 1/(1 − σc/σe)', AX(0.7), AY(5.4), '#6d28d9', 0.8, 2.6));
     this.ampTags.push(put('設計 1/α(0.8σe で割る)', AX(0.42), AY(4.4), '#d97706', 0.8, 2.8));
+    // 狭い画面: 曲線の名前は短くして大きく(曲線の上端の脇)
+    this.ampTagsN.push(put('理論', AX(0.93), AY(4.6), '#6d28d9', 1.25, 1));
+    this.ampTagsN.push(put('設計(0.8σe)', AX(0.3), AY(5.6), '#d97706', 1.15, 2.2));
     this.ampDot = dotMesh('#6d28d9');
     this.ampDot2 = dotMesh('#d97706', 0.07);
     this.gAmp.add(this.ampDot, this.ampDot2);
@@ -443,11 +454,11 @@ export class Stage7Show extends ShowBase {
     this.sideTag.visible = lx > 0.05;
     if (this.sideTag.userData.text !== xText) {
       this.gOne.remove(this.sideTag);
-      this.sideTag = tag(xText, '#ea580c', 1.9, 1.4);
+      this.sideTag = tag(xText, '#ea580c', 1.5, 1.4, true);
       this.sideTag.userData.text = xText;
       this.gOne.add(this.sideTag);
     }
-    this.sideTag.position.set(-1.1 + Dx, 3.1, 0);
+    this.sideTag.position.set(-1.9 + 0.8 * Dx, 2.85, 0);
     aimArrow(this.sideZ, Dx, 2.2, 0.8 + lz + Dz, 0, 0, -lz);
     this.sideZTag.visible = lz > 0.05;
     this.sideZTag.position.set(0.6 + Dx, 1.2, 1.2 + Dz);
@@ -510,7 +521,7 @@ export class Stage7Show extends ShowBase {
       this.dTag.visible = this.dLine.visible;
       this.dTag.position.set(D / 2, 2.45, 0.8);
       this.pdTag.visible = p > 0.05;
-      this.pdTag.position.set(1.2, 0.9, 0.3);
+      this.pdTag.position.set(2.15, 0.55, 0.3);
       this.caption =
         t < 5
           ? '横から押すと、柱は少し曲がる(δ₀)'
@@ -535,7 +546,15 @@ export class Stage7Show extends ShowBase {
       const k2 = r < 0.8 ? 1 / (1 - r / 0.8) : Infinity;
       this.ampDot2.visible = t > 10 && k2 <= K_MAX;
       this.ampDot2.position.set(AX(r), AY(Math.min(K_MAX, k2)), AZ + 0.05);
-      this.ampTags[1].visible = t > 10;
+      // 狭い画面では、札を短く大きくし、柱の札は出さない(語りに書いてある)
+      const narrow = this.aspect < 1.2;
+      const tagsOn = narrow ? this.ampTagsN : this.ampTags;
+      for (const g of [this.ampTags, this.ampTagsN]) g.forEach((x) => (x.visible = g === tagsOn));
+      tagsOn[1].visible = t > 10;
+      for (const x of this.ampWide) x.visible = !narrow;
+      for (const x of this.ampNarrow) x.visible = narrow;
+      for (const x of this.ampTicks) x.scale.copy(x.userData.base).multiplyScalar(narrow ? 1.5 : 1);
+      this.sideTag.visible = !narrow;
       this.caption =
         t < 6
           ? '押す応力 σc が小さいうちは、曲がりはほとんど増えない'

@@ -40,8 +40,8 @@ export function tintArrow(g: THREE.Group, color: string) {
   m.emissive.copy(m.color);
 }
 
-/** 文字の札(常にカメラを向く)。wide は長い文用 */
-export function label(text: string, color: string, wide = 1): THREE.Sprite {
+/** 文字の札(常にカメラを向く)。wide は長い文用。bg = true で文字の下に白い下地(柱などに重なっても読める) */
+export function label(text: string, color: string, wide = 1, bg = false): THREE.Sprite {
   const cv = document.createElement('canvas');
   cv.width = 512 * wide;
   cv.height = 128;
@@ -49,6 +49,13 @@ export function label(text: string, color: string, wide = 1): THREE.Sprite {
   g.font = 'bold 76px "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  if (bg) {
+    const w = Math.min(cv.width - 4, g.measureText(text).width + 36);
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.beginPath();
+    g.roundRect((cv.width - w) / 2, 14, w, 104, 26);
+    g.fill();
+  }
   g.fillStyle = color;
   g.fillText(text, cv.width / 2, 68);
   const tex = new THREE.CanvasTexture(cv);
