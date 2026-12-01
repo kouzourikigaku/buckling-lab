@@ -115,7 +115,7 @@ export default function Axes({ onStage }: { onStage: (n: number) => void }) {
         <p className="mt-3 flex flex-wrap gap-2">
           <NeedChip id="ds-b2" label="照査式 U(2方向の曲げ)" />
         </p>
-        <MovieLink n={6} label="座屈の照査(強軸・弱軸の曲げと、3軸のグラフ)" onStage={onStage} />
+        <MovieLink n={7} label="はり柱(強軸・弱軸の曲げと、3軸のグラフ)" onStage={onStage} />
       </Section>
     </div>
   );

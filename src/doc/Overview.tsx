@@ -58,7 +58,7 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
         <MovieLink n={4} label="設計曲線" onStage={onStage} />
       </Section>
 
-      <Section id="ov-comb" no="③" title="複合座屈: 軸力と曲げの組合せ" lead="軸力と2方向の曲げの「使用割合」を足し、合計が 1 以下であることを確かめる。">
+      <Section id="ov-comb" no="③" title="複合座屈: 軸力と曲げの組合せ" lead="軸力と2方向の曲げを同時に受ける柱(はり柱)は、2つの式で確かめる。① 使用割合の合計 U ≦ 1(柱ごとの座屈)と、② 最も圧縮される角の応力 ≦ 局部座屈の許容値(角の板の座屈)。">
         <Eq n="7" strong tex={String.raw`U=\dfrac{\sigma_c}{\sigma_{cz}}+\dfrac{\sigma_{bcy}}{\sigma_{bgy}\,\alpha_y}+\dfrac{\sigma_{bcz}}{\sigma_{b0}\,\alpha_z}\le 1`} />
         <Eq n="8" tex={String.raw`\alpha_y=1-\dfrac{\sigma_c}{0.8\,\sigma_{ey}},\quad \alpha_z=1-\dfrac{\sigma_c}{0.8\,\sigma_{ez}},\quad \sigma_e=\dfrac{\pi^2E}{(l/r)^2}`} />
         <Table
@@ -70,11 +70,32 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
           ]}
         />
         <Eq n="9" tex={String.raw`\text{安全率}=\dfrac{1}{U}`} />
+        <Step n="②" title="最も圧縮される角の応力が、局部座屈の許容値を超えない">
+          2方向の曲げの圧縮が重なる1つの角に、圧縮が集まります。その角の板が局部座屈しないことを、応力の和で確かめます。曲げの項は ① と同じく α で割り、増幅後の値にします。
+          <Eq n="10" strong tex={String.raw`\sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cl}`} note="右辺は局部座屈の許容値(① の σcl。出典の記号では σcal、局部座屈に対する許容応力度)。局部座屈の応力そのものではない。" />
+        </Step>
+        <Table
+          head={['', '何の照査か', '細長い柱', '板の薄い柱']}
+          rows={[
+            ['① U ≦ 1', '柱ごとの座屈(部材全体)', '厳しくなりやすい', ''],
+            ['② 角の応力', '角の板の局部座屈', '', '厳しくなりやすい'],
+          ]}
+          note="どちらが厳しいかは柱によって変わる(上は傾向)。両方を満たす必要がある。"
+        />
+        <Step n="引張" title="軸力が引張のとき(α を使わない)">
+          引張は曲げの圧縮を打ち消し、曲がった柱を引くと付加曲げは曲がりを戻す向きに働きます。増幅は起きないので α で割りません。引張の縁、圧縮の縁の使用割合、圧縮の縁の局部座屈の3つを確かめます。
+          <Eq n="11" tex={String.raw`\sigma_t+\sigma_{bty}+\sigma_{btz}\le\sigma_{ta}`} note="引張の縁(軸力の引張 + 曲げの引張)が、許容引張応力度 σta 以下。" />
+          <Eq n="12" tex={String.raw`-\dfrac{\sigma_t}{\sigma_{ta}}+\dfrac{\sigma_{bcy}}{\sigma_{bgy}}+\dfrac{\sigma_{bcz}}{\sigma_{b0}}\le1`} note="圧縮の縁の使用割合。引張の分を差し引く。" />
+          <Eq n="13" tex={String.raw`-\sigma_t+\sigma_{bcy}+\sigma_{bcz}\le\sigma_{cl}`} note="圧縮の縁の局部座屈。" />
+        </Step>
+        <p className="mt-2 text-xs leading-relaxed text-ink-dim">
+          (7)(8)(10)〜(13)の形は、ダム・堰施設技術基準 3-2-7(式3.2.7-1〜9)と同じです。記号は座屈ラボの書き方(σcz・σbgy・σb0・σcl)にそろえました(出典では σcaz・σbagy・σbao・σcal)。道路橋示方書の令和7年版(部分係数法)の形は、映像7 の「基準の版」の場面にあります。
+        </p>
         <Callout tone="warn" title="適用条件">
-          αy &gt; 0、αz &gt; 0(σc が 0.8σe より小さいこと)。引張の軸力や局部座屈の照査は、別の式で確かめます。軸力が増えると α が小さくなり、曲げの使用割合が大きくなります。
+          αy &gt; 0、αz &gt; 0(σc が 0.8σe より小さいこと)。軸力が増えると α が小さくなり、曲げの使用割合が大きくなります。
         </Callout>
         <TabLink to="理論から設計式へ" label="この式の成り立ち(縁の応力と増幅)" go={go} />
-        <MovieLink n={6} label="座屈の照査" onStage={onStage} />
+        <MovieLink n={7} label="はり柱" onStage={onStage} />
       </Section>
 
       <div className="mt-8 flex flex-wrap">

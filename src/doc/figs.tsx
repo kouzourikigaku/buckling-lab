@@ -60,6 +60,7 @@ export function FigFlow({ onJump }: { onJump?: (id: string) => void }) {
           <Node key="3" k="使用割合の合計" tex="U" />,
           <Node key="4" k="安全率" tex="1/U" tone="out" />,
         ])}
+        <p className="pl-4 text-xs font-bold text-violet-700">③ には、もう1つ「② 最も圧縮される角の応力 ≦ σcl」がある(σcl は ① の答え)</p>
       </div>
     </Fig>
   );

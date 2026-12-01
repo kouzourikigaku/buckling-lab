@@ -93,7 +93,7 @@ export default function Calc() {
             <Num label={<>強軸まわりの曲げ {T('\\sigma_{bcy}')}</>} unit="N/mm²" value={i.sbcy} onChange={(v) => set({ sbcy: v })} />
             <Num label={<>弱軸まわりの曲げ {T('\\sigma_{bcz}')}</>} unit="N/mm²" value={i.sbcz} onChange={(v) => set({ sbcz: v })} />
             <Num label={<>横倒れ座屈の許容値 {T('\\sigma_{bgy}')}</>} unit="N/mm²" value={i.sbgy} onChange={(v) => set({ sbgy: v })} />
-            <p className="text-xs text-ink-dim">曲げの基準値 σb0 は σy とします。σbgy は別途求めた値を入れてください。</p>
+            <p className="text-xs text-ink-dim">曲げの基準値 σb0 は σy とします。σbgy は別途求めた値を入れてください。軸力が引張の場合の照査(α を使わない形)は、この計算では扱いません。</p>
           </div>
           <button onClick={() => setI(DEFAULT)} className="rounded-lg border border-studio-600 px-3 py-2 text-sm text-ink-dim">
             初めの値に戻す
@@ -128,10 +128,17 @@ export default function Calc() {
                 <Out label="第1項 軸力の使用割合" value={f(r.u1, 3)} />
                 <Out label="第2項 強軸まわりの曲げ" value={f(r.u2, 3)} />
                 <Out label="第3項 弱軸まわりの曲げ" value={f(r.u3, 3)} />
-                <Out label={<>使用割合の合計 {T('U')}(1 以下で OK)</>} value={f(r.U, 3)} big bad={r.U > 1} />
+                <Out label={<>① 使用割合の合計 {T('U')}(1 以下で OK)</>} value={f(r.U, 3)} big bad={r.U > 1} />
                 <Out label={<>安全率 {T('1/U')}</>} value={f(r.sfCombined, 2)} bad={r.U > 1} />
                 <Out label="参考: 荷重を同じ割合で増やせる倍率" value={f(lf, 2)} />
                 <p className="mt-1 text-xs text-ink-dim">軸力が増えると α が小さくなるので、余裕があるとき「増やせる倍率」は 1/U より小さくなります(質問と回答 Q11)。</p>
+                <div className="mt-2 border-t border-studio-700 pt-2">
+                  <Out label={<>② 角の応力 {T('\\sigma_c+\\sigma_{bcy}/\\alpha_y+\\sigma_{bcz}/\\alpha_z')}</>} value={f(r.corner)} />
+                  <Out label={<>② ÷ 局部座屈の許容値 {T('\\sigma_{cl}')}(1 以下で OK)</>} value={f(r.u4, 3)} big bad={r.u4 > 1} />
+                  <p className="mt-1 text-sm font-bold">
+                    {Math.max(r.U, r.u4) > 1 ? 'NG' : 'OK'}。厳しいのは {r.U >= r.u4 ? '①(柱ごとの座屈)' : '②(角の板の局部座屈)'}
+                  </p>
+                </div>
               </>
             ) : (
               <p className="mt-1 text-sm font-bold text-yield">α が 0 以下です(σc が 0.8σe 以上)。この照査式の適用範囲外で、安全率は解釈しません(質問と回答 Q10)。</p>
