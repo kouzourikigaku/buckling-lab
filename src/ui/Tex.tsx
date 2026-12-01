@@ -1,12 +1,48 @@
 import katex from 'katex';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { useGlossary } from './glossary.tsx';
+import { tagSymbols } from './symbols.ts';
+import type { SymOverride } from './symbols.ts';
+
+/** 記号の読み替え(例: 曲げの話では R = 曲がりの半径)。内側ほど優先 */
+const SymCtx = createContext<SymOverride>({});
+export function SymScope({ over, children }: { over: SymOverride; children: ReactNode }) {
+  const parent = useContext(SymCtx);
+  const v = useMemo(() => ({ ...parent, ...over }), [parent, over]);
+  return <SymCtx.Provider value={v}>{children}</SymCtx.Provider>;
+}
+
+/** 式を描く。応力・許容値などの記号は押すと説明が出る(\htmlData で印を付ける) */
+function useKatex(tex: string, block: boolean) {
+  const over = useContext(SymCtx);
+  return useMemo(
+    () =>
+      katex.renderToString(tagSymbols(tex, over), {
+        displayMode: block,
+        throwOnError: false,
+        strict: false,
+        trust: (c) => c.command === '\\htmlData',
+      }),
+    [tex, block, over],
+  );
+}
+/** 記号を押したら説明を開く。式がボタンやリンクの中にあるときは、そちらの動きを優先する */
+function useSymClick() {
+  const open = useGlossary();
+  return (e: MouseEvent) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-sym]');
+    if (!el || el.closest('button, a')) return;
+    e.stopPropagation();
+    e.preventDefault();
+    open(el.dataset.sym!);
+  };
+}
 
 export function Tex({ children, block = false }: { children: string; block?: boolean }) {
-  const html = useMemo(
-    () => katex.renderToString(children, { displayMode: block, throwOnError: false }),
-    [children, block],
-  );
-  return <span dangerouslySetInnerHTML={{ __html: html }} />;
+  const html = useKatex(children, block);
+  const onClick = useSymClick();
+  return <span onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /**
@@ -16,10 +52,8 @@ export function Tex({ children, block = false }: { children: string; block?: boo
 export function FitTex({ children, block = false, className = '' }: { children: string; block?: boolean; className?: string }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLSpanElement>(null);
-  const html = useMemo(
-    () => katex.renderToString(children, { displayMode: false, throwOnError: false }),
-    [children],
-  );
+  const html = useKatex(children, false);
+  const onClick = useSymClick();
   useLayoutEffect(() => {
     const o = outer.current;
     const i = inner.current;
@@ -38,7 +72,7 @@ export function FitTex({ children, block = false, className = '' }: { children: 
   }, [html]);
   return (
     <div ref={outer} className={`min-w-0 ${block ? 'py-1 text-center' : ''} ${className}`}>
-      <span ref={inner} className="inline-block whitespace-nowrap py-0.5 align-middle" dangerouslySetInnerHTML={{ __html: html }} />
+      <span ref={inner} onClick={onClick} className="inline-block whitespace-nowrap py-0.5 align-middle" dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
 }

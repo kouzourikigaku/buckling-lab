@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { FigColumnEq, FigLambdaRuler, FigModes, FigStrip } from './figs.tsx';
 import { Eq, MovieLink, P, Section, Step, TabLink, Table } from './ui.tsx';
-import { FitTex } from '../ui/Tex.tsx';
+import { FitTex, SymScope } from '../ui/Tex.tsx';
+import { OVER_CURV, OVER_EULER } from '../ui/symbols.ts';
 
 function Lead({ children }: { children: ReactNode }) {
   return <p className="mt-3 rounded-xl bg-ink px-4 py-3 text-[15px] font-bold leading-relaxed text-white sm:text-base">{children}</p>;
@@ -45,6 +46,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
     <div>
       <DeriveMap />
 
+      <SymScope over={OVER_CURV}>
       <Section
         id="d0"
         no="導出 0"
@@ -69,7 +71,9 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         </Step>
         <MovieLink n={1} label="曲げとテコ(バネの束で見る M = EI/R)" onStage={onStage} />
       </Section>
+      </SymScope>
 
+      <SymScope over={OVER_EULER}>
       <Section
         id="d1"
         no="導出 1"
@@ -133,6 +137,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
       <FigModes />
 
       </Section>
+      </SymScope>
 
       <Section
         id="d2"

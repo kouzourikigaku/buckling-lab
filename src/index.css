@@ -102,3 +102,25 @@ input[type='range']::-moz-range-thumb {
   word-break: auto-phrase;
   text-wrap: balance;
 }
+
+/* 式の中の記号(押すと説明が出る)。下に細い点線、触れると薄く色づく。ボタンの中の式では印を出さない */
+.katex [data-sym] {
+  cursor: help;
+  border-radius: 3px;
+  background-image: linear-gradient(to right, rgb(2 132 199 / 0.65) 50%, transparent 50%);
+  background-size: 4px 1px;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+}
+.katex [data-sym]:hover {
+  background-color: rgb(2 132 199 / 0.12);
+}
+button .katex [data-sym],
+a .katex [data-sym] {
+  cursor: inherit;
+  background-image: none;
+}
+button .katex [data-sym]:hover,
+a .katex [data-sym]:hover {
+  background-color: transparent;
+}

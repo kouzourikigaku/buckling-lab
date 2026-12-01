@@ -7,6 +7,8 @@ import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
 import Stage7 from './stages/Stage7.tsx';
+import { SymScope } from './ui/Tex.tsx';
+import { OVER_CURV } from './ui/symbols.ts';
 
 const STAGES = [
   { no: 1, title: '曲げとテコ', sub: 'なぜ H形なのか' },
@@ -165,9 +167,13 @@ export default function App() {
       </header>
       <div hidden={!movie}>
         {stage === 1 ? (
-          <Stage1 />
+          <SymScope over={OVER_CURV}>
+            <Stage1 />
+          </SymScope>
         ) : stage === 2 ? (
-          <Stage2 />
+          <SymScope over={OVER_CURV}>
+            <Stage2 />
+          </SymScope>
         ) : stage === 3 ? (
           <Stage3 />
         ) : stage === 4 ? (

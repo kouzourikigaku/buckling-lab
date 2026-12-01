@@ -1,6 +1,8 @@
 import { FigBand, FigBars, FigCollapse, FigInteraction, FigPerry, FigPlate, FigPlateStress } from './figs.tsx';
 import { plateR } from '../physics/plate.ts';
 import { Callout, Eq, M, MovieLink, P, Section, Step, TabLink, Table, Toc } from './ui.tsx';
+import { SymScope } from '../ui/Tex.tsx';
+import { OVER_IMP } from '../ui/symbols.ts';
 
 /**
  * 理論から設計式へ。柱・板・組合せのどれも、同じ4段で進める:
@@ -109,6 +111,7 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
         </Callout>
       </Section>
 
+      <SymScope over={OVER_IMP}>
       <Section id="ds-c4" goal={String.raw`\eta=\alpha\,(\lambda-0.2)`} needs={[['ds-c3', '柱③']]} no="柱 ④" title="残留応力も同じ向きに効く。Eurocode 3 の式は (8) の形をしている" lead="残留応力は、縁が降伏し始める時期を早める。その効果も初期たわみに換算して η を大きくとれば、同じ形の式で表せる(等価な初期不整)。">
         <P>
           溶接や圧延で生じた残留応力があると、縁にはもともと圧縮が入っているので、平均応力がまだ小さいうちに降伏が始まります(映像3)。効果は初期たわみと同じ向きで、(8) の η を大きくするのと似た働きをします。
@@ -122,6 +125,7 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
         </P>
         <MovieLink n={3} label="理想と現実(残留応力と、先端の降伏)" onStage={onStage} />
       </Section>
+      </SymScope>
 
       <Section id="ds-c5" goal={String.raw`\sigma_{cg}=\sigma_y\times\text{低減率}(\lambda)`} needs={[['ds-c2', '柱②'], ['ds-c3', '柱③']]} no="柱 ⑤" title="試験・解析の結果の下側に、設計式を引く" lead="現実の柱の強さは、不整の大きさで1本ずつばらつく。設計式は、その群れの下側を通るように決めた区分式。">
         <P>

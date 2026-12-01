@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { SYM_ENTRIES } from './symbols.ts';
 
 /** 用語の説明。short=ひとことで、body=くわしく、ex=たとえ、sym=記号、see=関連する用語 */
 interface Entry {
@@ -398,7 +399,12 @@ export const GLOSSARY: Record<string, Entry> = {
   },
 };
 
+// 式の中の記号の説明(押すと同じポップアップで出る。本文から自動では拾わない)
+Object.assign(GLOSSARY, SYM_ENTRIES);
+
 const Ctx = createContext<(id: string) => void>(() => {});
+/** 用語の説明を開く関数(式の記号を押したときなどに使う) */
+export const useGlossary = () => useContext(Ctx);
 
 /** 用語のポップアップを出す仕組み。アプリの外側に1つ置く */
 export function GlossaryProvider({ children }: { children: ReactNode }) {
