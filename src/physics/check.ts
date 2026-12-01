@@ -1,5 +1,6 @@
 // 許容応力度の形で書いた3つの座屈照査(局部座屈 → 全体座屈 → 軸力と曲げの組合せ)。
 // 式の形は、道路橋示方書(平成24年版まで)の流儀: 降伏応力 × 低減率。応力は N/mm²、長さは mm。
+// 軸力と曲げの組合せは、ダム・堰施設技術基準 3-2-7 の式(3.2.7-4・5)と同じ形: ① 使用割合の和、② 角の応力 ≦ 局部座屈に対する許容応力度。
 
 import { dohshiOld } from './curves.ts';
 import { plateStrength, sigmaEl } from './plate.ts';
@@ -56,6 +57,12 @@ export interface CheckResult {
   u2: number;
   u3: number;
   U: number;
+  /**
+   * 照査②(最も圧縮される角の応力): σc + σbcy/αy + σbcz/αz ≦ σcl。
+   * corner は左辺、u4 = corner/σcl(1 以下なら OK)。α ≦ 0 のときは NaN
+   */
+  corner: number;
+  u4: number;
   /** 安全率 = 許容値 ÷ 発生応力(軸力だけの照査)と、1/U(組合せ) */
   sfLocal: number;
   sfGlobal: number;
@@ -82,8 +89,9 @@ export function check(i: CheckInput): CheckResult {
   const u2 = valid ? i.sbcy / (i.sbgy * alphaY) : NaN;
   const u3 = valid ? i.sbcz / (i.sy * alphaZ) : NaN;
   const U = u1 + u2 + u3;
+  const corner = valid ? i.sc + i.sbcy / alphaY + i.sbcz / alphaZ : NaN;
   return {
-    sel, R, ratioL, scl, slender, lam, ratioG, scg, scz, sey, sez, alphaY, alphaZ, u1, u2, u3, U,
+    sel, R, ratioL, scl, slender, lam, ratioG, scg, scz, sey, sez, alphaY, alphaZ, u1, u2, u3, U, corner, u4: corner / scl,
     sfLocal: i.sc > 0 ? scl / i.sc : Infinity,
     sfGlobal: i.sc > 0 ? scz / i.sc : Infinity,
     sfCombined: valid && U > 0 ? 1 / U : NaN,

@@ -1,0 +1,344 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { terms2 } from '../physics/beamcolumn.ts';
+import { EXB, exbValues } from '../three/stage6.ts';
+import { EX2, Stage7Show, ex2Values, lab7Values } from '../three/stage7.ts';
+import type { Lab7 } from '../three/stage7.ts';
+import { Card, DeriveLink, LabSlider, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
+import type { SceneText } from '../ui/Story.tsx';
+import { FitTex, Tex } from '../ui/Tex.tsx';
+import { Term } from '../ui/glossary.tsx';
+
+const exb = exbValues();
+const exTerms = terms2(EXB.n, EXB.my, EXB.mz, exb.pu, exb.pey, exb.pez);
+const exU = exTerms[0] + exTerms[1] + exTerms[2];
+const ex2 = ex2Values();
+
+const SCENES: SceneText[] = [
+  {
+    kicker: '現象',
+    head: '押されながら、曲げられる柱',
+    body: '映像6 までの柱は、上から押されるだけでした。実際の柱は、風や地震、荷重のずれで、横からも力を受けます。押されながら曲げられる部材を「はり柱」と呼びます。この映像では、軸力に曲げが加わると何が起きて、どう照査するかを見ます。',
+  },
+  {
+    kicker: '付加曲げ',
+    head: '押す力が、曲げる力に化ける',
+    body: '横から押されて少し曲がった柱を、上から押します。押す力 P は、曲がった中ほどを、さらに曲げる向きに働きます。足される曲げは P × δ(δ = 中ほどのずれ)。曲がりが増えると δ が増え、曲げがまた足される。映像2 の綱引きで見た「曲げる力」と同じしくみです。',
+  },
+  {
+    kicker: '増幅',
+    head: 'σe に近づくと、曲がりは急に大きくなる',
+    body: 'この足し算をくり返した結果、曲がりは δ = δ₀/(1 − σc/σe) になります。押す応力 σc がオイラー座屈応力 σe に近づくほど、分母が 0 に近づき、曲がりは急に大きくなる。設計の式では σe の代わりに 0.8σe を使い、増幅を早めに大きく見込みます。α = 1 − σc/(0.8σe) で割るのが、その増幅です。',
+  },
+  {
+    kicker: '強軸と弱軸',
+    head: '曲げは2方向。軸力・強軸・弱軸で余力を分け合う',
+    body: '曲げる向きは2つ。断面の広い向きの「強軸」まわりと、狭い向きの「弱軸」まわりです。軸力・強軸の曲げ・弱軸の曲げが、それぞれ許容値の何割を使うか(使用割合)を足し、合計 1 以下なら OK。増幅を考えなければ、三角の面の内側が耐えられる範囲です。',
+  },
+  {
+    kicker: '強軸と弱軸',
+    head: '増幅は、弱軸まわりほど大きい',
+    body: '弱軸まわりは曲がりやすく、オイラー座屈応力 σe が小さい。同じ軸力でも σc/σe が大きくなり、増幅が大きくなります。曲げの使用割合を α で割ると、耐えられる範囲は三角の面から内側へへこみ、弱軸の側ほど大きくへこみます。',
+  },
+  {
+    kicker: '横倒れ座屈',
+    head: '強軸まわりの曲げには、もう1つの座屈がある',
+    body: 'H形のはりを強軸まわりに曲げると、圧縮される側のフランジが横へはらみ、はりがねじれながら倒れることがあります。横倒れ座屈です。そこで強軸まわりの曲げの許容値 σbagy は、横倒れを考えて下げます。弱軸まわりの曲げでは横倒れは起きず、ねじれに強い箱形では許容値はほとんど下がりません。',
+  },
+  {
+    kicker: '照査①',
+    head: '使用割合の合計 U ≦ 1(部材全体の照査)',
+    body: '軸力の項は、局部座屈も考えた全体座屈の許容値 σcaz(映像6 の σcz)で割ります。曲げの項は、横倒れを考えた許容値で割り、さらに α で割ります。曲げの項は「曲げだけが働いたときの割合」ではなく、軸力で増幅された後の割合です。安全率 1/U は、黒い点(いまの柱)から紫の面までの余裕の目安です。',
+  },
+  {
+    kicker: '照査②',
+    head: '最も圧縮される角が、局部座屈しないか',
+    body: '2方向の曲げの圧縮が重なる1つの角に、圧縮が集まります。その角の応力 σc + σbcy/αy + σbcz/αz が、局部座屈に対する許容応力度 σcal を超えないことを確かめます。①は部材全体(柱ごとの座屈)、②は角の板(局部座屈)の照査。どちらも要ります。細長い柱は①、板の薄い柱は②が厳しくなりがちです。',
+  },
+  {
+    kicker: '引張のとき',
+    head: '引っ張られる柱では、α を使わない',
+    body: '軸力が引張なら、全体が伸び、曲げの圧縮を打ち消します。曲がった柱を引っ張ると、付加曲げは曲がりを戻す向きに働くので、増幅は起きません。式は、引張の縁の応力、圧縮の縁の使用割合、圧縮の縁の局部座屈の3つで確かめ、どれも α で割りません。',
+  },
+  {
+    kicker: '基準の版',
+    head: '最新の道路橋示方書では、②も割合の形になった',
+    body: 'ここまでの式は、許容応力度法の形(ダム・堰施設技術基準 3-2-7)です。道路橋示方書の令和7年版は部分係数法で、許容応力度の代わりに制限値を使います。②は、軸力・強軸の曲げ・弱軸の曲げを、それぞれの局部座屈の制限値で割って足す形になりました。3つの制限値が同じなら、旧い形と同じ式です。',
+  },
+  {
+    kicker: '実験室',
+    head: '①と②、どちらが厳しいか',
+    body: '細長さ・板の薄さ・軸力・2方向の曲げを動かして、照査①(部材全体)と照査②(角の局部座屈)のどちらが先に 1 に届くかを比べてください。',
+  },
+];
+
+/** 照査① の式と記号(場面3〜6) */
+function CheckOne({ withExample }: { withExample: boolean }) {
+  return (
+    <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
+      <p className="text-xs font-bold text-ink-dim">
+        照査①(<Term id="beamcol">軸力と2方向の曲げ</Term>。使用割合の和)
+      </p>
+      <FitTex block className="text-base">{String.raw`U=\dfrac{\sigma_c}{\sigma_{caz}}+\dfrac{\sigma_{bcy}}{\sigma_{bagy}\,\alpha_y}+\dfrac{\sigma_{bcz}}{\sigma_{bao}\,\alpha_z}\le 1`}</FitTex>
+      <FitTex block className="text-base">{String.raw`\alpha_y=1-\dfrac{\sigma_c}{0.8\,\sigma_{ey}},\qquad \alpha_z=1-\dfrac{\sigma_c}{0.8\,\sigma_{ez}}`}</FitTex>
+      <div className="flex justify-end">
+        <DeriveLink id="ds-b1" />
+      </div>
+      <ul className="space-y-0.5 text-xs leading-relaxed">
+        <li>
+          <Tex>{'\\sigma_c'}</Tex> … 軸方向圧縮応力。<Tex>{'\\sigma_{caz}'}</Tex> … 弱軸まわりの許容軸方向圧縮応力度(局部座屈を考慮。映像6 の <Tex>{'\\sigma_{cz}'}</Tex>)
+        </li>
+        <li>
+          <Tex>{'\\sigma_{bcy}'}</Tex>、<Tex>{'\\sigma_{bcz}'}</Tex> … 強軸(y)・弱軸(z)まわりの曲げによる圧縮縁応力
+        </li>
+        <li>
+          <Tex>{'\\sigma_{bagy}'}</Tex> … 強軸まわりの許容曲げ圧縮応力度(横倒れを考慮、局部座屈は考慮しない)。<Tex>{'\\sigma_{bao}'}</Tex> … その上限値(弱軸まわりは横倒れしない)
+        </li>
+        <li>
+          <Tex>{'\\sigma_{ey}'}</Tex>、<Tex>{'\\sigma_{ez}'}</Tex> … 強軸・弱軸まわりの<Term id="pe">オイラー座屈応力</Term>。<Term id="safety">安全率</Term> = <Tex>{'1/U'}</Tex>
+        </li>
+      </ul>
+      {withExample && (
+        <div className="mt-2 border-t border-studio-700 pt-2 text-xs">
+          <p className="font-bold">例の柱の使用割合(黒い点)</p>
+          <div className="mt-1 flex h-4 w-full overflow-hidden rounded bg-studio-800">
+            {exTerms.map((v, i) => (
+              <span key={i} style={{ width: `${Math.min(100, v * 100)}%`, background: ['#1f2a44', '#ea580c', '#0284c7'][i] }} />
+            ))}
+          </div>
+          <p className="mt-1 flex flex-wrap gap-x-3">
+            <span>軸力 {exTerms[0].toFixed(2)}</span>
+            <span style={{ color: '#ea580c' }}>強軸 {exTerms[1].toFixed(2)}</span>
+            <span style={{ color: '#0284c7' }}>弱軸 {exTerms[2].toFixed(2)}</span>
+            <b>U = {exU.toFixed(2)}、安全率 1/U = {(1 / exU).toFixed(2)}</b>
+          </p>
+          <p className="text-ink-dim">
+            細長比パラメータ 強軸 {EXB.lamY}・弱軸 {EXB.lamZ}、板は厚い(R ≦ 0.7)。αy = {(1 - EXB.n / (0.8 * exb.pey)).toFixed(2)}、αz = {(1 - EXB.n / (0.8 * exb.pez)).toFixed(2)}
+          </p>
+        </div>
+      )}
+      <p className="mt-1 flex flex-wrap gap-x-4 text-xs">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-gold" />U = 1 の面(α あり)
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#94a3b8' }} />α を考えない三角の面
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function Box({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
+      <p className="text-xs font-bold text-ink-dim">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+const SRC = 'ダム・堰施設技術基準 3-2-7';
+
+function Side({ scene }: { scene: number }) {
+  if (scene === 1)
+    return (
+      <Box title="付加曲げ(中ほどの曲げ)">
+        <FitTex block className="text-base">{String.raw`M=M_0+P\,\delta`}</FitTex>
+        <p className="text-xs leading-relaxed">
+          <Tex>{'M_0'}</Tex> … 横からの力による曲げ。<Tex>{'P\\,\\delta'}</Tex> … 押す力 × 中ほどのずれ。曲がりの内側の圧縮が増える。
+        </p>
+      </Box>
+    );
+  if (scene === 2)
+    return (
+      <Box title="曲がりの増幅">
+        <FitTex block className="text-base">{String.raw`\delta=\dfrac{\delta_0}{1-\sigma_c/\sigma_e},\qquad \sigma_e=\dfrac{\pi^2E}{(l/r)^2}`}</FitTex>
+        <FitTex block className="text-base">{String.raw`\text{設計}:\ \alpha=1-\dfrac{\sigma_c}{0.8\,\sigma_e}\quad(\text{曲げを }\alpha\text{ で割る})`}</FitTex>
+        <div className="flex justify-end">
+          <DeriveLink id="ds-c3" />
+        </div>
+        <p className="text-xs leading-relaxed">
+          0.8 = 1/1.25。オイラー座屈応力を 1.25 で割った値で増幅を見込む、と読めます。{SRC}(式3.2.7-6〜9)と、道路橋示方書(令和7年版)5.4.8(式5.4.34〜37)は、どちらもこの形です。<Term id="ampl" />
+        </p>
+      </Box>
+    );
+  if (scene === 5)
+    return (
+      <Box title="強軸まわりの曲げの許容値">
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>
+            <Tex>{'\\sigma_{bagy}'}</Tex> … 強軸まわりの許容曲げ圧縮応力度。圧縮フランジの固定点の間隔 ÷ フランジの幅が大きいほど下がる(横倒れしやすい)
+          </li>
+          <li>
+            <Tex>{'\\sigma_{bao}'}</Tex> … その上限値。弱軸まわりの曲げは、この値で照査する(横倒れしない)
+          </li>
+          <li>箱形の柱は、ねじれに強く、横倒れでほとんど下がらない(この映像の柱の例では σy としています)</li>
+        </ul>
+        <p className="mt-1 text-xs text-ink-dim">値は基準の表で決まります({SRC} では表3.1.8-5)。ここでは式は載せません。</p>
+      </Box>
+    );
+  if (scene >= 3 && scene <= 6) return <CheckOne withExample={scene === 6} />;
+  if (scene === 7)
+    return (
+      <Box title="照査②(最も圧縮される角の応力)">
+        <FitTex block className="text-base">{String.raw`\sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cal}`}</FitTex>
+        <p className="text-xs leading-relaxed">
+          <Tex>{'\\sigma_{cal}'}</Tex> … 局部座屈に対する許容応力度(映像5・6 の <Tex>{'\\sigma_{cl}'}</Tex>。局部座屈の応力そのものではない)。出典: {SRC}(式3.2.7-5)。
+        </p>
+        <table className="mt-2 w-full text-xs">
+          <thead>
+            <tr className="text-ink-dim">
+              <th className="text-left font-normal" />
+              <th className="text-left font-normal">① 使用割合の和</th>
+              <th className="text-left font-normal">② 角の応力</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="pr-2 text-ink-dim">見るもの</td>
+              <td>部材全体(柱ごとの座屈)</td>
+              <td>角の板(局部座屈)</td>
+            </tr>
+            <tr>
+              <td className="pr-2 text-ink-dim">軸力の分母</td>
+              <td>
+                <Tex>{'\\sigma_{caz}'}</Tex>(細長さ込み)
+              </td>
+              <td>
+                <Tex>{'\\sigma_{cal}'}</Tex>(細長さなし)
+              </td>
+            </tr>
+            <tr>
+              <td className="pr-2 text-ink-dim">厳しくなりがち</td>
+              <td>細長い柱</td>
+              <td>板が薄く、太短い柱</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-2 border-t border-studio-700 pt-2 text-xs">
+          例の柱(強軸 λ = {EX2.lamY}・弱軸 λ = {EX2.lamZ}、R = {EX2.R}、σcal/σy = {ex2.pcl.toFixed(2)}): ① U = {ex2.u1.toFixed(2)}、② 角の応力 ÷ σcal = <b>{ex2.u2.toFixed(2)}</b> → ② の方が厳しい
+        </p>
+      </Box>
+    );
+  if (scene === 8)
+    return (
+      <Box title={`軸力が引張のとき(${SRC}、式3.2.7-1〜3)`}>
+        <FitTex block className="text-base">{String.raw`\sigma_t+\sigma_{bty}+\sigma_{btz}\le\sigma_{ta}`}</FitTex>
+        <FitTex block className="text-base">{String.raw`-\dfrac{\sigma_t}{\sigma_{ta}}+\dfrac{\sigma_{bcy}}{\sigma_{bagy}}+\dfrac{\sigma_{bcz}}{\sigma_{bao}}\le 1`}</FitTex>
+        <FitTex block className="text-base">{String.raw`-\sigma_t+\sigma_{bcy}+\sigma_{bcz}\le\sigma_{cal}`}</FitTex>
+        <ul className="space-y-0.5 text-xs leading-relaxed">
+          <li>1行目 … 引張の縁(引張 + 曲げの引張)が、許容引張応力度 <Tex>{'\\sigma_{ta}'}</Tex> 以下</li>
+          <li>2・3行目 … 圧縮の縁。引張 <Tex>{'\\sigma_t'}</Tex> が曲げの圧縮を打ち消す(マイナス)。横倒れと局部座屈を確かめる</li>
+          <li>どれも α で割らない(増幅しない)</li>
+        </ul>
+      </Box>
+    );
+  if (scene === 9)
+    return (
+      <Box title="基準による式の形の違い(軸力が圧縮のとき)">
+        <div className="mt-1 grid gap-2 text-xs sm:grid-cols-2">
+          <div className="rounded-lg border border-studio-700 p-2">
+            <p className="font-bold">許容応力度法の形({SRC})</p>
+            <FitTex block>{String.raw`①\ \dfrac{\sigma_c}{\sigma_{caz}}+\dfrac{\sigma_{bcy}}{\sigma_{bagy}\alpha_y}+\dfrac{\sigma_{bcz}}{\sigma_{bao}\alpha_z}\le 1`}</FitTex>
+            <FitTex block>{String.raw`②\ \sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cal}`}</FitTex>
+            <p className="text-ink-dim">許容応力度(= 強さ ÷ 安全率)と比べる。② は応力を足して比べる形。</p>
+          </div>
+          <div className="rounded-lg border border-studio-700 p-2">
+            <p className="font-bold">道路橋示方書(令和7年版)5.4.8</p>
+            <FitTex block>{String.raw`①\ \dfrac{\sigma_{cd}}{\sigma_{cud}}+\dfrac{\sigma_{cyd}}{\sigma_{cuyd}\alpha_y}+\dfrac{\sigma_{czd}}{\sigma_{cuzdo}\alpha_z}\le 1`}</FitTex>
+            <FitTex block>{String.raw`②\ \dfrac{\sigma_{cd}}{\sigma_{crld}}+\dfrac{\sigma_{cyd}}{\sigma_{crlyd}\alpha_y}+\dfrac{\sigma_{czd}}{\sigma_{crlzd}\alpha_z}\le 1`}</FitTex>
+            <p className="text-ink-dim">
+              部分係数法。応力は荷重の係数を掛けた値、分母は制限値(式5.4.32・5.4.33)。② は、軸力・強軸の曲げ・弱軸の曲げを、それぞれの局部座屈の制限値で割る。α は同じ 1 − σcd/(0.8σe)。
+            </p>
+          </div>
+        </div>
+        <ul className="mt-2 space-y-0.5 text-xs leading-relaxed">
+          <li>
+            3つの制限値が同じなら、令和7年版の②は、旧い形の②の両辺を <Tex>{'\\sigma_{cal}'}</Tex> で割ったものと同じ。
+          </li>
+          <li>違いは、曲げの項に曲げ用の局部座屈の制限値を使えること。曲げで縁ほど強く押される板は、一様に押される板より座屈しにくいので、旧い形は安全側。</li>
+          <li>道路橋示方書の旧版(平成24年版まで)も許容応力度法ですが、その式の細部(記号・α の分母)は、ここでは原典で確かめていません。</li>
+        </ul>
+      </Box>
+    );
+  return null;
+}
+
+export default function Stage7() {
+  const [scene, setScene] = useState(0);
+  const [lab, setLab] = useState<Lab7>({ lamY: 0.6, lamZ: 1.0, R: 0.9, n: 0.2, cy: 0.2, cz: 0.08 });
+  const { canvasRef, capRef, show } = useShow((c) => new Stage7Show(c));
+  const go = (n: number) => {
+    const next = Math.max(0, Math.min(SCENES.length - 1, n));
+    setScene(next);
+    show.current?.setScene(next);
+  };
+  const change = (p: Partial<Lab7>) => {
+    const next = { ...lab, ...p };
+    setLab(next);
+    if (show.current) show.current.lab = next;
+  };
+  const v = lab7Values(lab);
+  const bar = (u: number, color: string) => (
+    <div className="relative mt-1 h-4 w-full overflow-hidden rounded bg-studio-800">
+      <span className="block h-full" style={{ width: `${Math.min(100, (u / 1.5) * 100)}%`, background: u > 1 ? '#e11d48' : color }} />
+      <span className="absolute top-0 h-full w-0.5 bg-ink" style={{ left: `${100 / 1.5}%` }} />
+    </div>
+  );
+
+  return (
+    <StoryShell
+      scene={scene}
+      total={SCENES.length}
+      text={SCENES[scene]}
+      onScene={go}
+      canvasRef={canvasRef}
+      capRef={capRef}
+      labLabel="実験室へ ▶"
+      hint="柱とはりの絵は、しくみを示す模式図です(曲がり・ねじれは見やすく誇張。色は応力の向きと大きさの目安)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
+      side={
+        <>
+          <Side scene={scene} />
+          {scene !== 2 && scene !== 9 && scene < 10 && (
+            <StressLegend note={scene === 5 ? 'はりの色 = 強軸まわりの曲げ。上のフランジが圧縮、下が引張。' : scene === 8 ? '柱の色 = 軸力の引張 + 曲げ。曲げの圧縮が打ち消される。' : '柱の色 = 軸力の圧縮 + 曲げ。曲がりの外側ほど圧縮が減り、引張になる。'} />
+          )}
+        </>
+      }
+      lab={
+        <Card title="照査①と②を比べる">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <LabSlider label="細長比パラメータ 強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} color="#ea580c" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
+            <LabSlider label="細長比パラメータ 弱軸 λz" term="lambda" value={lab.lamZ} min={0.2} max={2.0} step={0.05} show={lab.lamZ.toFixed(2)} color="#0284c7" onChange={(x) => change({ lamZ: x, lamY: Math.min(x, lab.lamY) })} />
+            <LabSlider label="幅厚比パラメータ R" term="R" value={lab.R} min={0.3} max={1.4} step={0.05} show={lab.R.toFixed(2)} color="#6d28d9" onChange={(x) => change({ R: x })} />
+            <LabSlider label="軸力 σc/σy" term="load" value={lab.n} min={0} max={0.6} step={0.01} show={lab.n.toFixed(2)} color="#1f2a44" onChange={(x) => change({ n: x })} />
+            <LabSlider label="強軸の曲げ σbcy/σy" value={lab.cy} min={0} max={0.6} step={0.01} show={lab.cy.toFixed(2)} color="#ea580c" onChange={(x) => change({ cy: x })} />
+            <LabSlider label="弱軸の曲げ σbcz/σy" value={lab.cz} min={0} max={0.6} step={0.01} show={lab.cz.toFixed(2)} color="#0284c7" onChange={(x) => change({ cz: x })} />
+          </div>
+          {v.ok ? (
+            <div className="mt-3 text-sm">
+              <p className="flex flex-wrap gap-x-3">
+                <span>① U = {v.u1.toFixed(2)}</span>
+                <span className="text-ink-dim">
+                  (軸力 {v.t[0].toFixed(2)}・強軸 {v.t[1].toFixed(2)}・弱軸 {v.t[2].toFixed(2)})
+                </span>
+              </p>
+              {bar(v.u1, '#6d28d9')}
+              <p className="mt-2">② 角の応力 ÷ σcal = {v.u2.toFixed(2)}(σcal/σy = {v.pcl.toFixed(2)})</p>
+              {bar(v.u2, '#0284c7')}
+              <p className="mt-2 font-bold">
+                {Math.max(v.u1, v.u2) > 1 ? 'NG' : 'OK'}。厳しいのは {v.u1 >= v.u2 ? '①(部材全体)' : '②(角の局部座屈)'}
+              </p>
+              <p className="text-xs text-ink-dim">
+                αy = {v.ay.toFixed(2)}、αz = {v.az.toFixed(2)}。縦の線が 1。曲げの許容値は σy としています(箱形。横倒れでほとんど下がらない)。
+              </p>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm font-bold text-gold">α が 0 以下です(軸力が 0.8σe を超える)。この式は使えません。</p>
+          )}
+        </Card>
+      }
+      note={`柱とはりの絵は模式図で、曲がり・ねじれの形と大きさ、色(応力)は計算結果ではありません。式は ${SRC}(式3.2.7-1〜9)の形で、局部座屈の許容値は道路橋示方書(平成24年版まで)の流儀(R ≦ 0.7 で 1.0、それより大きいと 0.5/R²)、全体座屈は λ の区分式です。柱は長方形の箱形で、断面の広い向きへの曲げを強軸まわり、狭い向きへの曲げを弱軸まわりとしています。3軸のグラフの使用割合は α で割る前の値で、面の形は例の柱(強軸 λ = 0.7、弱軸 λ = 1.3、板は厚い)の値です。両端の曲げが違うときの補正など、基準によって扱いの違う細部は省いています。`}
+    />
+  );
+}

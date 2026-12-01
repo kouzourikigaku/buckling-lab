@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { dohshiOld } from '../physics/curves.ts';
-import { alpha, loadFactor2 } from '../physics/beamcolumn.ts';
 import { plateStrength } from '../physics/plate.ts';
 import { SurfGrid, plateStressAt } from './stage5.ts';
 import { writeStressColor } from './common.ts';
@@ -37,7 +36,7 @@ interface BoxState {
 }
 
 /** 4枚の板でできた長方形の箱形の柱。x の向きが狭い(弱軸)、z の向きが広い(強軸) */
-class Box6 {
+export class Box6 {
   group = new THREE.Group();
   private walls: { mesh: THREE.Mesh; base: Float32Array; grid: SurfGrid; cos: number; sin: number; sgn: number; w: number; off: number }[] = [];
   private top: THREE.Mesh;
@@ -151,7 +150,7 @@ function curvePts(f: (l: number) => number) {
 }
 
 /** 曲げの色: 絵の上の曲がり 1 あたりの、断面の端の応力 σ/σy(曲がりは誇張しているので、色に合わせた換算) */
-const KB = 0.95;
+export const KB = 0.95;
 
 /** 局部座屈を考慮しない強さ(全体座屈だけ)と、考慮した強さ(掛け算)。旧道示の考え方 */
 export const strengthG = (lam: number) => dohshiOld(lam);
@@ -164,15 +163,6 @@ export const EXB = { lamY: 0.7, lamZ: 1.3, R: 0.6, n: 0.16, my: 0.2, mz: 0.13 };
 /** 例の柱の値: pu = σcz/σy(細長い弱軸で決まる)、pey・pez = σe/σy */
 export function exbValues(e = EXB) {
   return { pu: strengthGL(Math.max(e.lamY, e.lamZ), e.R), pey: 1 / (e.lamY * e.lamY), pez: 1 / (e.lamZ * e.lamZ) };
-}
-
-// 3軸のグラフ: 横(x)= 強軸の曲げ、縦(y)= 軸力、奥行き(z、手前向き)= 弱軸の曲げ。どれも使用割合
-const O3 = new THREE.Vector3(0.3, 0.85, -0.9);
-const L3 = { x: 2.6, y: 2.5, z: 2.1 };
-const P3 = (my: number, nr: number, mz: number) => new THREE.Vector3(O3.x + my * L3.x, O3.y + nr * L3.y, O3.z + mz * L3.z);
-
-function dotMesh(color: string, r = 0.085) {
-  return new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.6 }));
 }
 
 export class Stage6Show extends ShowBase {
@@ -193,23 +183,11 @@ export class Stage6Show extends ShowBase {
   private cG: THREE.Mesh;
   private cGL: THREE.Mesh | null = null;
   private lastR = -1;
-  private g3 = new THREE.Group();
-  private surf: THREE.Mesh;
-  private surfMat: THREE.MeshStandardMaterial;
-  private edges: THREE.Mesh[] = [];
-  private planeEdge: THREE.Line;
-  private plane: THREE.Mesh;
-  private surfKey = '';
-  private pt: THREE.Mesh;
-  private hit: THREE.Mesh;
-  private ray: THREE.Line;
-  private drops: THREE.Line[] = [];
-  private tags3: THREE.Sprite[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
     this.addFloor(-0.2);
-    this.scene.add(this.gOne, this.gPair, this.gGraph, this.g3, this.gWhy);
+    this.scene.add(this.gOne, this.gPair, this.gGraph, this.gWhy);
     // ゲージ(厚い板の柱・薄い板の柱の右): 灰の地 = σy まで、赤 = 天井 σy、紫 = 下がった天井、青 = 使える強さ
     for (const x of [-1.7 + 0.85, 1.7 + 0.85]) {
       const back = new THREE.Mesh(new THREE.BoxGeometry(0.24, GH, 0.04), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.7 }));
@@ -287,70 +265,6 @@ export class Stage6Show extends ShowBase {
     this.cG = tube(curvePts(strengthG), 0.036, '#0284c7');
     this.gGraph.add(this.cG);
 
-    // 3軸のグラフ
-    const ax3 = (to: THREE.Vector3, text: string, tagAt: THREE.Vector3, wide = 2) => {
-      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([O3, to]), new THREE.LineBasicMaterial({ color: '#1f2a44' }));
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 14), new THREE.MeshBasicMaterial({ color: '#1f2a44' }));
-      head.position.copy(to);
-      head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(O3).normalize());
-      const t = tag(text, '#1f2a44', 0.95, wide);
-      t.position.copy(tagAt);
-      this.g3.add(l, head, t);
-    };
-    ax3(P3(1.18, 0, 0), '強軸の曲げ', P3(0.78, -0.17, 0), 1.4);
-    ax3(P3(0, 1.18, 0), '軸力', P3(0.12, 1.25, 0), 1);
-    ax3(P3(0, 0, 1.25), '弱軸の曲げ', P3(0.18, -0.16, 1.2), 1.4);
-    for (const [p, t] of [
-      [P3(1, -0.06, 0), '1.0'],
-      [P3(-0.08, 1, 0), '1.0'],
-      [P3(-0.06, -0.05, 1), '1.0'],
-      [P3(0.5, -0.06, 0), '0.5'],
-      [P3(-0.08, 0.5, 0), '0.5'],
-      [P3(-0.06, -0.05, 0.5), '0.5'],
-    ] as const) {
-      const s = tag(t, '#44536e', 0.8);
-      s.position.copy(p);
-      this.g3.add(s);
-    }
-    // 床の格子(強軸と弱軸の面)
-    const grid: THREE.Vector3[] = [];
-    for (let i = 0; i <= 4; i++) {
-      grid.push(P3(i / 4, 0, 0), P3(i / 4, 0, 1));
-      grid.push(P3(0, 0, i / 4), P3(1, 0, i / 4));
-    }
-    const gl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(grid), new THREE.LineBasicMaterial({ color: '#cbd5e1' }));
-    this.g3.add(gl);
-    // 増幅を考えない平面(3つの使用割合の和 = 1)
-    const tri = new THREE.BufferGeometry().setFromPoints([P3(1, 0, 0), P3(0, 1, 0), P3(0, 0, 1)]);
-    tri.computeVertexNormals();
-    this.plane = new THREE.Mesh(tri, new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
-    this.planeEdge = new THREE.Line(new THREE.BufferGeometry().setFromPoints([P3(1, 0, 0), P3(0, 1, 0), P3(0, 0, 1), P3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: '#64748b' }));
-    this.g3.add(this.plane, this.planeEdge);
-    // U = 1 の面(α あり)
-    this.surfMat = new THREE.MeshStandardMaterial({ color: '#7c3aed', transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, roughness: 0.6 });
-    this.surf = new THREE.Mesh(new THREE.BufferGeometry(), this.surfMat);
-    this.surf.frustumCulled = false;
-    this.g3.add(this.surf);
-    this.pt = dotMesh('#1f2a44', 0.075);
-    this.hit = dotMesh('#6d28d9', 0.07);
-    this.ray = line('#1f2a44');
-    this.g3.add(this.pt, this.hit, this.ray);
-    for (let i = 0; i < 3; i++) {
-      const l = line('#64748b', true);
-      this.drops.push(l);
-      this.g3.add(l);
-    }
-    for (const [t, c] of [['和 = 1(増幅なし)', '#64748b'], ['U = 1(α あり)', '#6d28d9']] as const) {
-      const s = tag(t, c, 0.85, 1.6);
-      this.g3.add(s);
-      this.tags3.push(s);
-    }
-    this.tags3[0].position.copy(P3(0.62, 0.62, 0.05));
-    // 3軸のグラフの読み方: 原点 = 力なし。原点から遠いほど力が大きく、面の内側なら耐えられる
-    const hint = tag('原点から遠いほど 力が大きい', '#475569', 0.7, 2.2);
-    hint.position.copy(P3(0.62, 1.12, 0));
-    this.g3.add(hint);
-    this.tags3[1].position.copy(P3(0.55, 0.32, 0.55));
     this.setScene(0);
   }
 
@@ -366,66 +280,10 @@ export class Stage6Show extends ShowBase {
     this.gGraph.add(this.cGL);
   }
 
-  /**
-   * U = 1 の面を作る。軸力 n ごとに、2方向の曲げの限界は直線 my/αy + mz/αz = 1 − n/pu(三角形の切り口)。
-   * amp: 0 で増幅なし(平面)、1 で α あり
-   */
-  private setSurface(pu: number, pey: number, pez: number, amp: number) {
-    const key = `${pu.toFixed(3)}|${pey.toFixed(3)}|${pez.toFixed(3)}|${amp.toFixed(2)}`;
-    if (key === this.surfKey) return;
-    this.surfKey = key;
-    const al = (n: number, pe: number) => 1 - (amp * n) / (0.8 * pe);
-    // 軸力の上限: 許容値か、どちらかの α が 0 になる所
-    const nTop = Math.min(pu, 0.8 * Math.min(pey, pez) / Math.max(amp, 1e-6)) * 0.999;
-    const NI = 40;
-    const NJ = 16;
-    const pos: number[] = [];
-    const idx: number[] = [];
-    for (let i = 0; i <= NI; i++) {
-      const n = (nTop * i) / NI;
-      const rest = Math.max(0, 1 - n / pu);
-      const ay = Math.max(0, al(n, pey));
-      const az = Math.max(0, al(n, pez));
-      for (let j = 0; j <= NJ; j++) {
-        const sj = j / NJ;
-        const p = P3(sj * ay * rest, n / pu, (1 - sj) * az * rest);
-        pos.push(p.x, p.y, p.z);
-      }
-    }
-    for (let i = 0; i < NI; i++)
-      for (let j = 0; j < NJ; j++) {
-        const a = i * (NJ + 1) + j;
-        const b = a + NJ + 1;
-        idx.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    this.surf.geometry.dispose();
-    this.surf.geometry = g;
-    // 面の縁: 強軸だけ(mz = 0)・弱軸だけ(my = 0)の限界の線と、軸力 0 の線
-    for (const e of this.edges) {
-      this.g3.remove(e);
-      e.geometry.dispose();
-    }
-    const curveY: THREE.Vector3[] = [];
-    const curveZ: THREE.Vector3[] = [];
-    for (let i = 0; i <= NI; i++) {
-      const n = (nTop * i) / NI;
-      const rest = Math.max(0, 1 - n / pu);
-      curveY.push(P3(Math.max(0, al(n, pey)) * rest, n / pu, 0));
-      curveZ.push(P3(0, n / pu, Math.max(0, al(n, pez)) * rest));
-    }
-    this.edges = [tube(curveY, 0.026, '#6d28d9'), tube(curveZ, 0.026, '#6d28d9'), tube([P3(1, 0, 0), P3(0, 0, 1)], 0.02, '#6d28d9')];
-    for (const e of this.edges) this.g3.add(e);
-  }
-
-  private show(g: THREE.Group | null, graph: 'none' | 'lam' | '3d' = 'none') {
+  private show(g: THREE.Group | null, graph: 'none' | 'lam' = 'none') {
     this.gOne.visible = g === this.gOne;
     this.gPair.visible = g === this.gPair;
     this.gGraph.visible = graph === 'lam';
-    this.g3.visible = graph === '3d';
   }
 
   /** 横からの力の矢印。x の向き(弱軸)は柱の左から、z の向き(強軸)は手前から、中ほどの高さを押す */
@@ -583,105 +441,11 @@ export class Stage6Show extends ShowBase {
       const load = p * (1 - 0.6 * thin);
       this.box.update({ Dx, Al, m: 8, mode: 'panel', load, sig: { avg: 0.75 * load, el: thin > 0 ? 0.75 * 0.35 * (1 - 0.6 * thin) : undefined, bx: KB * Dx } });
     } else {
-      // 軸力と2方向の曲げを同時に受ける柱。左に柱、右に3軸のグラフ
-      this.gOne.position.set(-2.7, 0.55, 0.2);
-      this.gOne.scale.setScalar(0.58);
-      this.look(0.0, 2.0, 3.9, 2.7, 30, 16);
-      this.show(this.gOne, '3d');
-      const { pu, pey, pez } = exbValues();
-      let n = EXB.n;
-      let my = EXB.my;
-      let mz = EXB.mz;
-      let amp = 1;
-      let showPt = true;
-      let showRay = false;
-      let showSurf = true;
-      if (s === 7) {
-        // 余力を分け合う(増幅なし)
-        const t = this.cyc(26, c);
-        amp = 0;
-        showSurf = false;
-        n = EXB.n * ramp(t, 2, 5);
-        my = EXB.my * ramp(t, 7, 10);
-        mz = EXB.mz * ramp(t, 12, 15);
-        showPt = t > 2;
-        this.caption =
-          t < 2
-            ? '柱は、上から押されるだけではない'
-            : t < 7
-              ? '上から押す力(軸力)。グラフの縦'
-              : t < 12
-                ? '断面の広い向きへ曲げる力 = 強軸まわりの曲げ。グラフの横'
-                : t < 18
-                  ? '狭い向きへ曲げる力 = 弱軸まわりの曲げ。グラフの奥行き'
-                  : '3つの使用割合の和 = 1 の面。内側なら OK';
-      } else if (s === 8) {
-        // 軸力が曲げを増幅する(弱軸ほど大きく)
-        const t = this.cyc(26, c);
-        amp = ramp(t, 12, 16);
-        n = EXB.n * ramp(t, 2, 9);
-        const ay = alpha(n, pey);
-        const az = alpha(n, pez);
-        this.caption =
-          t < 2
-            ? '横から曲げられた柱'
-            : t < 12
-              ? `押すと曲がりが増える(強軸 ${(1 / ay).toFixed(2)} 倍、弱軸 ${(1 / az).toFixed(2)} 倍)`
-              : t < 19
-                ? '耐えられる範囲は、三角の面から内側へへこむ(紫の面)'
-                : '弱軸の側ほど、大きくへこむ';
-      } else if (s === 9) {
-        const t = this.cyc(22, c);
-        showRay = t > 5;
-        this.caption =
-          t < 5
-            ? '黒い点 = いまの軸力と、2方向の曲げ(点線で各軸の値)'
-            : t < 12
-              ? '3つを同じ割合で増やしていくと、紫の面にぶつかる'
-              : '面までの倍率は、安全率 1/U とほぼ同じ(少し小さい)';
-      } else {
-        showRay = true;
-        this.caption = '';
-      }
-      this.setSurface(pu, pey, pez, Math.max(amp, 0.001));
-      this.surf.visible = showSurf && amp > 0.01;
-      for (const e of this.edges) e.visible = this.surf.visible;
-      this.tags3[1].visible = this.surf.visible && amp > 0.9;
-      this.tags3[0].visible = s === 7 || (s === 8 && amp < 0.9);
-      this.plane.visible = true;
-      // 柱の絵: 横からの力でたわみ、軸力で増幅される(見やすく誇張)
-      const ay = amp > 0 || s === 8 ? alpha(n, pey) : 1;
-      const az = amp > 0 || s === 8 ? alpha(n, pez) : 1;
-      const ky = ay > 0.05 ? 1 / ay : 20;
-      const kz = az > 0.05 ? 1 / az : 20;
-      const Dx = Math.min(0.9, 1.6 * mz * kz);
-      const Dz = -Math.min(0.9, 1.2 * my * ky);
-      // 色: 軸力の圧縮 + 2方向の曲げ(曲げの応力 ≒ 使用割合 × 増幅。曲がりの外側が引張)
-      this.box.update({ Dx, Dz, Al: 0, m: 8, mode: 'panel', load: n * 2.5, sig: { avg: n, bx: mz * kz, bz: -my * ky } });
-      this.sideArrows(mz > 0.005 ? 0.3 + 2.4 * mz : 0, my > 0.005 ? 0.3 + 2.4 * my : 0, Dx, Dz);
-      // 点(使用割合: 軸力 n/pu、曲げは α で割る前の値)
-      const ptPos = P3(my, n / pu, mz);
-      this.pt.visible = showPt;
-      this.pt.position.copy(ptPos);
-      const dropPts: [THREE.Vector3, THREE.Vector3][] = [
-        [ptPos, P3(my, 0, mz)],
-        [P3(my, 0, mz), P3(my, 0, 0)],
-        [P3(my, 0, mz), P3(0, 0, mz)],
-      ];
-      this.drops.forEach((l, i) => {
-        l.visible = showPt && n + my + mz > 0.01;
-        (l.geometry as THREE.BufferGeometry).setFromPoints(dropPts[i]);
-        l.computeLineDistances();
-      });
-      const g = loadFactor2(n, my, mz, pu, pey, pez);
-      const ok = showRay && Number.isFinite(g) && g > 0;
-      this.ray.visible = ok;
-      this.hit.visible = ok;
-      if (ok) {
-        const h = P3(g * my, (g * n) / pu, g * mz);
-        (this.ray.geometry as THREE.BufferGeometry).setFromPoints([O3, h]);
-        this.hit.position.copy(h);
-      }
+      // 計算へ(3D の場面10): 箱形の柱をゆっくり回して見せる。③複合座屈は映像7
+      this.show(this.gOne);
+      this.box.update(still);
+      this.caption = '①②の数字は計算ツールで。③ 軸力と曲げの組合せは映像7';
+      this.look(0, 2.3, 2.6, 3.4, 28 + Math.sin(c * 0.3) * 10, 12);
     }
   }
 }

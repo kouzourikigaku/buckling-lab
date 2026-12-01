@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Formulas from './stages/Formulas.tsx';
 import Stage1 from './stages/Stage1.tsx';
 import Stage2 from './stages/Stage2.tsx';
@@ -6,6 +6,7 @@ import Stage3 from './stages/Stage3.tsx';
 import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
+import Stage7 from './stages/Stage7.tsx';
 
 const STAGES = [
   { no: 1, title: '曲げとテコ', sub: 'なぜ H形なのか' },
@@ -13,8 +14,11 @@ const STAGES = [
   { no: 3, title: '理想と現実', sub: '理論より早い理由' },
   { no: 4, title: '設計曲線', sub: 'λ と設計式' },
   { no: 5, title: '板の座屈', sub: '局部座屈の式と R' },
-  { no: 6, title: '座屈の照査', sub: '軸力・曲げ・安全率' },
+  { no: 6, title: '座屈の照査', sub: '局部座屈と全体座屈' },
+  { no: 7, title: 'はり柱', sub: '軸力 + 曲げ' },
 ];
+/** ナビの区切り: 基本編(軸力だけ)と応用編(力の種類を足す) */
+const PARTS: Record<number, [string, string]> = { 1: ['基本編', '軸力だけ'], 7: ['応用編', '力を足す'] };
 
 const KEY = 'buckling-lab-progress';
 function loadBest(): Record<number, number> {
@@ -109,7 +113,7 @@ export default function App() {
             className={`rounded-xl border-2 px-4 py-1.5 text-left transition-colors ${movie ? 'border-comp bg-comp text-white' : 'border-comp bg-studio-900 text-comp'}`}
           >
             <span className="block text-[15px] font-bold leading-tight">映像で学ぶ</span>
-            <span className="block text-[11px] leading-tight opacity-80">6本・全体 {pct(all)}</span>
+            <span className="block text-[11px] leading-tight opacity-80">{STAGES.length}本・全体 {pct(all)}</span>
           </button>
           <button
             onClick={() => (movie ? openDoc() : undefined)}
@@ -125,9 +129,16 @@ export default function App() {
             {STAGES.map((s) => {
               const on = s.no === stage;
               const b = best[s.no] ?? 0;
+              const part = PARTS[s.no];
               return (
+                <Fragment key={s.no}>
+                {part && (
+                  <span className={`flex shrink-0 flex-col justify-center px-1 text-left leading-tight ${s.no > 1 ? 'ml-1 border-l border-studio-600 pl-2.5' : ''}`}>
+                    <span className="text-[12px] font-bold text-ink">{part[0]}</span>
+                    <span className="text-[10px] text-ink-dim">{part[1]}</span>
+                  </span>
+                )}
                 <button
-                  key={s.no}
                   onClick={() => openStage(s.no)}
                   aria-current={on ? 'page' : undefined}
                   className={`shrink-0 rounded-lg border px-3 pt-1.5 pb-1 text-left transition-colors ${
@@ -146,6 +157,7 @@ export default function App() {
                     <span className="num text-[10px] leading-none">{b >= 1 ? '✓' : pct(b)}</span>
                   </span>
                 </button>
+                </Fragment>
               );
             })}
           </nav>
@@ -162,8 +174,10 @@ export default function App() {
           <Stage4 />
         ) : stage === 5 ? (
           <Stage5 />
-        ) : (
+        ) : stage === 6 ? (
           <Stage6 />
+        ) : (
+          <Stage7 />
         )}
       </div>
       <div hidden={movie} className="pb-20">

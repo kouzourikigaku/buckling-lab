@@ -73,3 +73,14 @@ export function loadFactor2(n: number, my: number, mz: number, pu: number, pey: 
   }
   return lo;
 }
+
+/**
+ * 照査②(角の応力)を σcl で割った値。cy・cz は曲げによる圧縮縁応力 ÷ σy(α で割る前)、pcl = σcl/σy。
+ * (n + cy/αy + cz/αz)/pcl ≦ 1。α ≦ 0 なら Infinity
+ */
+export function corner2(n: number, cy: number, cz: number, pcl: number, pey: number, pez: number): number {
+  const ay = alpha(n, pey);
+  const az = alpha(n, pez);
+  if (ay <= 0 || az <= 0) return Infinity;
+  return (n + cy / ay + cz / az) / pcl;
+}
