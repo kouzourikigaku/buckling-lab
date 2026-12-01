@@ -24,31 +24,42 @@ const STAGES = [
 /** ナビの区切り: 基本編(軸力だけ)と応用編(力の種類を足す) */
 const PARTS: Record<number, [string, string]> = { 1: ['基本編', '軸力だけ'], 7: ['応用編', '力を足す'] };
 
-const KEY = 'buckling-lab-progress';
-function loadBest(): Record<number, number> {
+/** 映像ごとに、開いた場面の番号を記録する(最後の場面へ飛んだだけで 100% にならないように) */
+const KEY = 'buckling-lab-seen';
+/** 最後に開いていた映像(次に来たとき、そこから始める) */
+const LAST = 'buckling-lab-last';
+type Seen = Record<number, { total: number; scenes: number[] }>;
+function load<T>(key: string, fallback: T): T {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return v && typeof v === 'object' ? v : {};
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return v ?? fallback;
   } catch {
-    return {};
+    return fallback;
   }
 }
-function saveBest(v: Record<number, number>) {
+function save(key: string, v: unknown) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(v));
+    localStorage.setItem(key, JSON.stringify(v));
   } catch {
     /* 保存できなくても動く */
   }
+}
+const seenFrac = (v?: { total: number; scenes: number[] }) => (v && v.total > 0 ? Math.min(1, v.scenes.length / v.total) : 0);
+function loadLast(): number {
+  const n = Number(load<number>(LAST, 1));
+  return Number.isInteger(n) && n >= 1 && n <= 8 ? n : 1;
 }
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export default function App() {
   // メインは映像。「式と Q&A」は補足として開き、閉じると映像の同じ場面・同じ位置へ戻る
   const [view, setView] = useState<'movie' | 'doc'>('movie');
-  const [stage, setStage] = useState(1);
+  const [stage, setStage] = useState(loadLast);
   const [tab, setTab] = useState({ name: '3つの照査', n: 0 });
   const [cur, setCur] = useState({ scene: 0, total: 1 });
-  const [best, setBest] = useState<Record<number, number>>(loadBest);
+  const [seen, setSeen] = useState<Seen>(() => load<Seen>(KEY, {}));
+  const best: Record<number, number> = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, seenFrac(v)]));
+  useEffect(() => save(LAST, stage), [stage]);
   const scroll = useRef({ movie: 0, doc: 0 });
   const stageRef = useRef(stage);
   stageRef.current = stage;
@@ -96,12 +107,13 @@ export default function App() {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ scene: number; total: number }>).detail;
       setCur(d);
-      const f = (d.scene + 1) / d.total;
-      setBest((b) => {
+      setSeen((b) => {
         const k = stageRef.current;
-        if ((b[k] ?? 0) >= f) return b;
-        const next = { ...b, [k]: f };
-        saveBest(next);
+        const old = b[k];
+        const scenes = old && old.total === d.total ? old.scenes : [];
+        if (scenes.includes(d.scene)) return b;
+        const next = { ...b, [k]: { total: d.total, scenes: [...scenes, d.scene].sort((x, y) => x - y) } };
+        save(KEY, next);
         return next;
       });
     };
@@ -160,7 +172,7 @@ export default function App() {
                     {s.title}
                   </span>
                   <span className="block text-[11px] leading-tight opacity-70">{s.sub}</span>
-                  <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
+                  <span className="mt-1 flex items-center gap-1.5" aria-label={`開いた場面の割合 ${pct(b)}`}>
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
                       <span className="block h-full rounded-full bg-comp" style={{ width: pct(b) }} />
                     </span>

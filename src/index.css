@@ -97,6 +97,15 @@ input[type='range']::-moz-range-thumb {
   animation: next-ready 1.6s ease-in-out infinite;
 }
 
+/* 端末の「視差効果を減らす」設定では、点滅・光り・文字の動きを止める */
+@media (prefers-reduced-motion: reduce) {
+  .flash-yield,
+  .telop,
+  [data-next][data-done='1'] {
+    animation: none;
+  }
+}
+
 /* 日本語の見出し・説明文は文節で折り返す */
 .jp {
   word-break: auto-phrase;

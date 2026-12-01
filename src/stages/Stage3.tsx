@@ -7,6 +7,7 @@ import { Section3D } from '../three/section.ts';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 import { ClipBar, SceneDots, VideoHeader, ViewControls, isPaused, setPaused, updateClip } from '../ui/Story.tsx';
 import { Rich, Term } from '../ui/glossary.tsx';
+import { LessonGoals, LessonWrap, openStageNo } from '../ui/lessons.tsx';
 
 const E_OVER_FY = 200000 / 355; // E = 2.0×10^5 N/mm²、σy = 355 N/mm²(SM490Y 相当)
 const IMP_CHOICES = [0, 5000, 2000, 1000, 500, 250]; // 初期たわみ L/n(0 は無し)
@@ -272,7 +273,7 @@ export default function Stage3() {
         const d = L.target - L.load;
         const stepMax = dt * (d < 0 ? 0.6 : L.speed);
         L.load += Math.max(-stepMax, Math.min(stepMax, d));
-      } else if (L.playing) {
+      } else if (L.playing && !paused) {
         L.load = Math.min(c.loadMax, L.load + dt * (L.slow ? 0.012 : 0.08));
       }
       L.load = Math.max(0, Math.min(c.loadMax, L.load));
@@ -396,6 +397,7 @@ export default function Stage3() {
     const next = Math.max(0, Math.min(LAB, n));
     if (next < LAB && params !== DEFAULTS) setParams(DEFAULTS);
     if (next === 0) live.current.load = 0;
+    else if (next < LAB && next !== scene + 1) live.current.load = SCENES[next - 1].target(ctx);
     setPlaying(false);
     setSecMode(next < LAB ? SCENES[next].sec ?? 'real' : 'real');
     setPaused(false);
@@ -420,7 +422,7 @@ export default function Stage3() {
   const kicker = sc ? sc.kicker : '実験室';
 
   return (
-    <div className="mt-1 pb-20 lg:pb-0" data-shell>
+    <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell>
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3">
         {/* 3D の舞台。見出しのテロップは映像に重ねる */}
         <div data-vbox className="relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950">
@@ -439,6 +441,11 @@ export default function Stage3() {
           <p key={`b${scene}`} className="telop rounded-xl bg-studio-800/70 px-3 py-2 text-[14px] leading-relaxed text-ink sm:px-4 sm:py-3 sm:text-base lg:order-2">
             <Rich text={body} />
           </p>
+          {scene === 0 && (
+            <div className="lg:order-2">
+              <LessonGoals no={3} />
+            </div>
+          )}
 
           {/* 断面 */}
           <div
@@ -523,7 +530,7 @@ export default function Stage3() {
           </div>
 
           {/* 進行(スマホでは画面の下に固定) */}
-          <div className="fixed inset-x-0 bottom-0 z-20 mt-auto flex items-center gap-2 border-t border-studio-700 bg-studio-950/95 px-3 py-2 backdrop-blur lg:sticky lg:z-10 lg:border-t-0 lg:order-4 lg:mx-0 lg:px-0 lg:pt-2 lg:pb-0">
+          <div className="fixed inset-x-0 bottom-0 z-20 mt-auto flex items-center gap-2 border-t border-studio-700 bg-studio-950/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur lg:sticky lg:z-10 lg:border-t-0 lg:order-4 lg:mx-0 lg:px-0 lg:pt-2 lg:pb-0">
             <button
               onClick={() => go(scene - 1)}
               disabled={scene === 0}
@@ -533,13 +540,13 @@ export default function Stage3() {
             </button>
             <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
               <SceneDots total={LAB + 1} scene={scene} onScene={go} lab="実" />
-              <span className="num text-[11px] font-bold leading-none text-ink-dim">
+              <span className="num hidden text-[11px] font-bold leading-none text-ink-dim sm:inline">
                 {scene + 1} / {LAB + 1} ・ {Math.round(((scene + 1) / (LAB + 1)) * 100)}%
               </span>
             </div>
             {isLab ? (
-              <button onClick={() => go(0)} className="h-12 whitespace-nowrap rounded-xl border border-studio-600 px-4 text-sm font-bold">
-                最初から見る
+              <button onClick={() => openStageNo(4)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-4 text-base font-bold text-studio-950">
+                映像4へ ▶
               </button>
             ) : (
               <button
@@ -672,6 +679,7 @@ export default function Stage3() {
           </div>
         </div>
       )}
+      {isLab && <LessonWrap no={3} onRestart={() => go(0)} />}
 
       <details className="mt-4 px-1 text-xs leading-relaxed text-ink-dim">
         <summary className="cursor-pointer py-1 text-sm font-bold">計算の前提を見る</summary>

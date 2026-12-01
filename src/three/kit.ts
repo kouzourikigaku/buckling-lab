@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { VIEW, applyView, bindCamera, smoothView } from './view.ts';
 import { BG, addStudioEnvironment, makeRenderer } from './common.ts';
 
+/** 端末の「視差効果を減らす」設定 */
+const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export const smooth = (t: number) => {
   const x = Math.max(0, Math.min(1, t));
   return x * x * (3 - 2 * x);
@@ -256,7 +259,8 @@ export abstract class ShowBase {
     const fit = this.hfit.apply(this.canvas, this.camera, this.w, this.h, dt);
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const dist = Math.max((vw.hh * fit) / tan, vw.hw / (tan * this.aspect));
-    const az = THREE.MathUtils.degToRad(c.az + Math.sin(this.time * 0.25) * 1.5);
+    // ゆっくり左右に揺らして立体に見せる(端末の「視差効果を減らす」設定では止める)
+    const az = THREE.MathUtils.degToRad(c.az + (REDUCED_MOTION ? 0 : Math.sin(this.time * 0.25) * 1.5));
     const el = THREE.MathUtils.degToRad(c.el);
     this.camera.position.set(vw.tx + dist * Math.sin(az) * Math.cos(el), vw.ty + dist * Math.sin(el), vw.tz + dist * Math.cos(az) * Math.cos(el));
     this.camera.lookAt(vw.tx, vw.ty, vw.tz);

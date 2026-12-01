@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SYM_ENTRIES } from './symbols.ts';
 
@@ -444,11 +444,37 @@ export const useGlossary = () => useContext(Ctx);
 /** 用語のポップアップを出す仕組み。アプリの外側に1つ置く */
 export function GlossaryProvider({ children }: { children: ReactNode }) {
   const [id, setId] = useState<string | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // 開いたら「閉じる」へフォーカスを移し、閉じたら呼び出した所へ戻す。開いている間は Tab をダイアログの中で回す
+  const opener = useRef<Element | null>(null);
   useEffect(() => {
     if (!id) return;
-    const on = (e: KeyboardEvent) => e.key === 'Escape' && setId(null);
+    if (!opener.current) opener.current = document.activeElement;
+    closeRef.current?.focus();
+    const on = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setId(null);
+      if (e.key !== 'Tab' || !boxRef.current) return;
+      const f = boxRef.current.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])');
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
+  }, [id]);
+  useEffect(() => {
+    if (id || !opener.current) return;
+    const el = opener.current as HTMLElement;
+    opener.current = null;
+    if (typeof el.focus === 'function' && document.contains(el)) el.focus();
   }, [id]);
   const e = id ? GLOSSARY[id] : null;
   return (
@@ -457,6 +483,7 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
       {e && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-6" onClick={() => setId(null)}>
           <div
+            ref={boxRef}
             role="dialog"
             aria-modal="true"
             aria-label={e.title}
@@ -465,7 +492,7 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
           >
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-2xl font-bold">{e.title}</h2>
-              <button onClick={() => setId(null)} className="-mr-1 -mt-1 h-10 w-10 shrink-0 rounded-full text-2xl text-ink-dim" aria-label="閉じる">
+              <button ref={closeRef} onClick={() => setId(null)} className="-mr-1 -mt-1 h-11 w-11 shrink-0 rounded-full text-2xl text-ink-dim" aria-label="閉じる">
                 ×
               </button>
             </div>
