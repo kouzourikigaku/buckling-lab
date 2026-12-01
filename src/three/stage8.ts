@@ -290,6 +290,12 @@ export class Stage8Show extends ShowBase {
     this.setScene(0);
   }
 
+  /** 狭い画面(スマホの縦)では、横に長い桁を斜めから寄って見る */
+  protected look(cx: number, cy: number, hw: number, hh: number, az = 10, el = 8) {
+    if (this.aspect < 1.2 && hw > 3.5) super.look(cx, cy - 0.2, hw * 0.85, hh, az + 16, el + 4);
+    else super.look(cx, cy, hw, hh, az, el);
+  }
+
   // ---- 部品の置き方 ----
   private arr(x: number, y: number, z: number, dx: number, dy: number, color: string) {
     if (this.nArrow >= this.arrows.length) {
@@ -311,7 +317,7 @@ export class Stage8Show extends ShowBase {
   private put(k: string, x: number, y: number, z = 0.3, size = 1) {
     const s = this.tags[k];
     s.visible = true;
-    s.scale.copy(s.userData.base).multiplyScalar(size);
+    s.scale.copy(s.userData.base).multiplyScalar(size * (this.aspect < 1.2 ? 1.3 : 1));
     s.position.set(x, y, z);
     return s;
   }
