@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { terms2 } from '../physics/beamcolumn.ts';
+import { loadFactor2, terms2 } from '../physics/beamcolumn.ts';
 import { EXB, exbValues } from '../three/stage6.ts';
 import { EX2, Stage7Show, ex2Values, lab7Values } from '../three/stage7.ts';
 import type { Lab7 } from '../three/stage7.ts';
@@ -12,6 +12,8 @@ import { Term } from '../ui/glossary.tsx';
 const exb = exbValues();
 const exTerms = terms2(EXB.n, EXB.my, EXB.mz, exb.pu, exb.pey, exb.pez);
 const exU = exTerms[0] + exTerms[1] + exTerms[2];
+/** 軸力と2方向の曲げを同じ割合で増やして、U = 1 の面に届く倍率 */
+const exLF = loadFactor2(EXB.n, EXB.my, EXB.mz, exb.pu, exb.pey, exb.pez);
 const ex2 = ex2Values();
 
 const SCENES: SceneText[] = [
@@ -28,12 +30,12 @@ const SCENES: SceneText[] = [
   {
     kicker: '増幅',
     head: 'σe に近づくと、曲がりは急に大きくなる',
-    body: 'この足し算をくり返した結果、曲がりは δ = δ₀/(1 − σc/σe) になります。押す応力 σc がオイラー座屈応力 σe に近づくほど、分母が 0 に近づき、曲がりは急に大きくなる。設計の式では σe の代わりに 0.8σe を使い、増幅を早めに大きく見込みます。α = 1 − σc/(0.8σe) で割るのが、その増幅です。',
+    body: '同じ横の力で曲げた柱でも、上から強く押すほど、曲がりは増えていきます。押す応力 σc が、その柱のオイラー座屈応力 σe(映像2)に近づくと、曲がりは急に大きくなります。式で書くと δ = δ₀/(1 − σc/σe)。柱の曲がり方をサインカーブ半分で近似した、弾性の範囲の目安です。設計の式では σe の代わりに 0.8σe を使い、増幅を早めに大きく見込みます。α = 1 − σc/(0.8σe) で割るのが、その増幅です。',
   },
   {
     kicker: '強軸と弱軸',
     head: '曲げは2方向。軸力・強軸・弱軸で余力を分け合う',
-    body: '曲げる向きは2つ。断面の広い向きの「強軸」まわりと、狭い向きの「弱軸」まわりです。軸力・強軸の曲げ・弱軸の曲げが、それぞれ許容値の何割を使うか(使用割合)を足し、合計 1 以下なら OK。増幅を考えなければ、三角の面の内側が耐えられる範囲です。',
+    body: '曲げる向きは2つあります。まず柱だけで、1つずつ曲げて見ます。断面の広い向きへの曲げが「強軸」まわりで、曲がりにくい。狭い向きへの曲げが「弱軸」まわりで、曲がりやすい。そのあとグラフに移ります。軸力・強軸の曲げ・弱軸の曲げが、それぞれ許容値の何割を使うか(使用割合)を3本の軸にとり、合計 1 以下なら OK。増幅を考えなければ、三角の面の内側が耐えられる範囲です。',
   },
   {
     kicker: '強軸と弱軸',
@@ -48,12 +50,12 @@ const SCENES: SceneText[] = [
   {
     kicker: '照査①',
     head: '使用割合の合計 U ≦ 1(部材全体の照査)',
-    body: '軸力の項は、局部座屈も考えた全体座屈の許容値 σcaz(映像6 の σcz)で割ります。曲げの項は、横倒れを考えた許容値で割り、さらに α で割ります。曲げの項は「曲げだけが働いたときの割合」ではなく、軸力で増幅された後の割合です。安全率 1/U は、黒い点(いまの柱)から紫の面までの余裕の目安です。',
+    body: `軸力の項は、局部座屈も考えた全体座屈の許容値 σcaz(映像6 の σcz)で割ります。曲げの項は、横倒れを考えた許容値で割り、さらに α で割ります。曲げの項は「曲げだけが働いたときの割合」ではなく、軸力で増幅された後の割合です。例の柱では U = ${exU.toFixed(2)}、その逆数 1/U = ${(1 / exU).toFixed(2)}。ただし、荷重を一緒に増やすと曲げの増幅も大きくなるので、紫の面に届くのは ${exLF.toFixed(2)}倍です。1/U は余裕の目安で、荷重を増やせる倍率そのものではありません。`,
   },
   {
     kicker: '照査②',
     head: '最も圧縮される角が、局部座屈しないか',
-    body: '2方向の曲げの圧縮が重なる1つの角に、圧縮が集まります。その角の応力 σc + σbcy/αy + σbcz/αz が、局部座屈に対する許容応力度 σcal を超えないことを確かめます。①は部材全体(柱ごとの座屈)、②は角の板(局部座屈)の照査。どちらも要ります。細長い柱は①、板の薄い柱は②が厳しくなりがちです。',
+    body: '2方向の曲げの圧縮が重なる1つの角に、圧縮が集まります。その角の応力を、軸力・強軸の曲げ(増幅後)・弱軸の曲げ(増幅後)の順に積み上げます。角の板が局部座屈しないで耐えられる限界の線と比べ、超えないことを確かめます。この限界の線が、局部座屈に対する許容応力度 σcal です。①は部材全体(柱ごとの座屈)、②は角の板(局部座屈)の照査で、どちらも要ります。細長い柱は①、板の薄い柱は②が厳しくなりがちです。',
   },
   {
     kicker: '引張のとき',
@@ -95,7 +97,7 @@ function CheckOne({ withExample }: { withExample: boolean }) {
           <Tex>{'\\sigma_{bagy}'}</Tex> … 強軸まわりの許容曲げ圧縮応力度(横倒れを考慮、局部座屈は考慮しない)。<Tex>{'\\sigma_{bao}'}</Tex> … その上限値(弱軸まわりは横倒れしない)
         </li>
         <li>
-          <Tex>{'\\sigma_{ey}'}</Tex>、<Tex>{'\\sigma_{ez}'}</Tex> … 強軸・弱軸まわりの<Term id="pe">オイラー座屈応力</Term>。<Term id="safety">安全率</Term> = <Tex>{'1/U'}</Tex>
+          <Tex>{'\\sigma_{ey}'}</Tex>、<Tex>{'\\sigma_{ez}'}</Tex> … 強軸・弱軸まわりの<Term id="pe">オイラー座屈応力</Term>。<Term id="safety">安全率</Term>の目安 = <Tex>{'1/U'}</Tex>(荷重を一緒に増やして限界に届く倍率は、これより少し小さい)
         </li>
       </ul>
       {withExample && (
@@ -110,7 +112,8 @@ function CheckOne({ withExample }: { withExample: boolean }) {
             <span>軸力 {exTerms[0].toFixed(2)}</span>
             <span style={{ color: '#ea580c' }}>強軸 {exTerms[1].toFixed(2)}</span>
             <span style={{ color: '#0284c7' }}>弱軸 {exTerms[2].toFixed(2)}</span>
-            <b>U = {exU.toFixed(2)}、安全率 1/U = {(1 / exU).toFixed(2)}</b>
+            <b>U = {exU.toFixed(2)}、1/U = {(1 / exU).toFixed(2)}</b>
+            <span>荷重を一緒に増やして面に届く倍率 {exLF.toFixed(2)}</span>
           </p>
           <p className="text-ink-dim">
             細長比パラメータ 強軸 {EXB.lamY}・弱軸 {EXB.lamZ}、板は厚い(R ≦ 0.7)。αy = {(1 - EXB.n / (0.8 * exb.pey)).toFixed(2)}、αz = {(1 - EXB.n / (0.8 * exb.pez)).toFixed(2)}
@@ -178,7 +181,28 @@ function Side({ scene }: { scene: number }) {
         <p className="mt-1 text-xs text-ink-dim">値は基準の表で決まります(道路橋示方書 平成24年版 II 3.2.1。I形断面では、圧縮フランジの固定点の間隔 l ÷ フランジ幅 b と、腹板と圧縮フランジの面積の比で決まる)。ここでは式は載せません。</p>
       </Box>
     );
-  if (scene >= 3 && scene <= 6) return <CheckOne withExample={scene === 6} />;
+  if (scene === 3)
+    return (
+      <Box title="曲げる向きと、使用割合">
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>強軸まわりの曲げ … 断面の広い向きへ曲げる。曲がりにくい</li>
+          <li>弱軸まわりの曲げ … 断面の狭い向きへ曲げる。曲がりやすい</li>
+          <li>使用割合 … いまの応力が、許容値の何割か。軸力・強軸の曲げ・弱軸の曲げの3つを足して 1 以下なら OK(増幅を考えない場合)</li>
+        </ul>
+        <p className="mt-1 text-xs text-ink-dim">グラフの縦・横・奥行きが、この3つの使用割合です。式は、照査① の場面でまとめて出します。</p>
+      </Box>
+    );
+  if (scene === 4)
+    return (
+      <Box title="増幅で、耐えられる範囲が減る">
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>軸力があると、曲げによる曲がりが 1/α 倍に増える(前の場面)</li>
+          <li>だから曲げの使用割合を α で割って大きく見る。耐えられる範囲(紫の面)は三角の面より内側へへこむ</li>
+          <li>弱軸は σe が小さく α が小さいので、弱軸の側ほど大きくへこむ</li>
+        </ul>
+      </Box>
+    );
+  if (scene === 6) return <CheckOne withExample />;
   if (scene === 7)
     return (
       <Box title="照査②(最も圧縮される角の応力)">
@@ -261,7 +285,7 @@ function Side({ scene }: { scene: number }) {
             3つの制限値が同じなら、令和7年版の②は、旧い形の②の両辺を <Tex>{'\\sigma_{cal}'}</Tex> で割ったものと同じ。
           </li>
           <li>違いは、曲げの項に曲げ用の局部座屈の制限値を使えること。平成24年版でも、両縁支持板の <Tex>{'\\sigma_{cal}'}</Tex> には応力の勾配の係数 f が入り、縁ほど強く押される板ほど上がります。それでも ② は、1つの <Tex>{'\\sigma_{cal}'}</Tex> と、軸力と2方向の曲げの和をまとめて比べる形です。</li>
-          <li>α はどちらも 1 − σc/(0.8σe)。有限変位理論で断面力を求めるときは α = 1(平成24年版)。</li>
+          <li>α はどちらも 1 − σc/(0.8σe)。有限変位理論で断面力を求めるときは α = 1(平成24年版・令和7年版とも)。</li>
         </ul>
       </Box>
     );

@@ -34,7 +34,7 @@ const SCENES: SceneText[] = [
   {
     kicker: 'せん断とは',
     head: 'せん断 = ずらそうとする力',
-    body: '支点の近くを、縦に薄く切った板の束と考えます。左は支点が押し上げ、右は荷重が押し下げます。つながっていなければ、隣どうしが上下にずれてしまいます(トランプの束をずらすように)。実際の桁は腹板でつながっていて、切れ目ごとに逆向きの力で押し合い、ずれを止めています。このずらそうとする力がせん断力、腹板の断面 1mm² あたりの大きさがせん断応力 τ(タウ)です。支点の近くほど大きくなります。',
+    body: '支点の近くを、縦に薄く切った板の束と考えます。左は支点が押し上げ、右は荷重が押し下げます。つながっていなければ、隣どうしが上下にずれてしまいます(トランプの束をずらすように)。実際の桁は腹板でつながっていて、どの切れ目でも、左の片には下向き、右の片には上向きの力が働き合って、ずれを止めています。この逆向きの対がせん断力、腹板の断面 1mm² あたりの大きさがせん断応力 τ(タウ)です。中央に荷重を載せたこの桁では、左の支点から荷重の直前まで、せん断力の大きさは同じです。',
   },
   {
     kicker: 'ひし形',
@@ -44,27 +44,27 @@ const SCENES: SceneText[] = [
   {
     kicker: 'せん断の座屈',
     head: '縮む斜めの向きに、波打つ',
-    body: '斜めに押される向きは、細い柱を押すのと同じです(映像2)。腹板は薄いので、押す力がある大きさを超えると、横へ逃げて波打ちます。引っ張られる向きはまっすぐに保たれるので、しわは引っ張られる向きに並びます。これがせん断座屈。支点の近くの斜めのしわの正体です。波打ち始めるせん断応力を τcr と書きます。',
+    body: '斜めに押される向きは、細い柱を押すのと同じです(映像2)。腹板は薄いので、押す力がある大きさを超えると、横へ逃げて波打ちます。引っ張られる向きには波ができにくく、しわの山はおおむねその向きに伸びます。これがせん断座屈。支点の近くの斜めのしわの正体です。波打ち始めるせん断応力を τcr と書きます。',
   },
   {
     kicker: '曲げの座屈',
     head: '押される上の方だけが、波打つ',
-    body: '今度は曲げです。腹板の上の方はフランジと同じく押され、下の方は引っ張られます。押される上の方は、映像5 の板と同じように波打ちます。引っ張られる下の方は板をまっすぐに保つので、波は上の方だけ。中ほどの腹板の上が波打ったのは、これです。波打ち始める上の縁の圧縮応力を σcr と書きます。',
+    body: '今度は曲げです。腹板の上の方はフランジと同じく押され、下の方は引っ張られます。押される上の方は、映像5 の板と同じように波打ちます。引っ張られる下の方は波を抑えるので、波は押される上の方に集中します。中ほどの腹板の上が波打ったのは、これです。波打ち始める上の縁の圧縮応力を σcr と書きます。',
   },
   {
     kicker: '区切ると強い',
     head: '補剛材で区切ると、波打ちにくい',
-    body: '長い腹板は、大きく波打ちます。途中に縦の板(垂直補剛材)を付けて区切ると、しわは小さくなります。柱は短いほど(映像2)、板は幅が狭いほど(映像5)座屈しにくいのと同じです。補剛材とフランジで囲まれた1つ1つの区画を「パネル」と呼びます。この映像の「パネル座屈」は、このパネルが波打つことです。',
+    body: '長い腹板をせん断でずらすと、ある荷重で波打ちます。途中に縦の板(垂直補剛材)を付けて3つに区切り、同じ荷重をかけると、今度は波打ちません。荷重を約 1.6倍まで上げて、やっと波打ちます。柱は短いほど(映像2)、板は幅が狭いほど(映像5)座屈しにくいのと同じです。補剛材とフランジで囲まれた1つ1つの区画を「パネル」と呼びます。この映像の「パネル座屈」は、このパネルが波打つことです。',
   },
   {
     kicker: '倍率 k',
     head: '波打ちにくさは、倍率 k で比べる',
-    body: '同じ大きさのパネルでも、押され方で波打ちにくさが違います。その倍率が座屈係数 k です。一様な圧縮(映像5)の 4 に対して、曲げは 23.9。引っ張られる下半分が支えてくれるので、約6倍強い。せん断は正方形のパネルで 9.34 で、補剛材の間隔を狭めるほど大きくなります。座屈する応力は映像5 と同じ式で、k だけが変わります。',
+    body: '同じ大きさのパネルでも、押され方で波打ちにくさが違います。その倍率が座屈係数 k です。一様な圧縮(映像5)の 4 に対して、曲げは 23.9(どちらも長い板の値)。引っ張られる下半分が支えてくれるので、約6倍強い。せん断は正方形のパネルで 9.34 で、補剛材の間隔を狭めるほど大きくなります。座屈する応力は映像5 と同じ式で、k だけが変わります。',
   },
   {
     kicker: '重なると',
     head: '曲げとせん断は、余裕を分け合う',
-    body: '実際の桁では、曲げとせん断が同時に働きます。曲げは、それだけなら波打つ大きさの 9割。せん断も、それだけなら波打たない大きさ。それでも2つを合わせると波打ちます。2つは、波打ちにくさの余裕を分け合っているのです(映像7 の使用割合と同じ考え方)。どこまで分け合えるかは、右の四分円の内側が目安です。',
+    body: '実際の桁では、曲げとせん断が同時に働きます。曲げは、それだけなら波打つ大きさの 9割。せん断も、それだけなら波打たない大きさ。それでも2つを合わせると波打ちます。2つは、波打ちにくさの余裕を分け合っているのです(映像7 の使用割合と同じ考え方)。右の図の点が四分円に届くと、座屈の目安に達します(よく使われる近似です)。',
   },
   {
     kicker: '道示の決め方',
@@ -84,12 +84,12 @@ const SCENES: SceneText[] = [
   {
     kicker: '座屈のあと',
     head: '波打っても、斜めの引張で耐える',
-    body: 'せん断で波打った腹板は、すぐには壊れません。しわに沿った斜めの帯が引っ張られて荷重を運び、補剛材は押される柱、上下のフランジは弦になって、桁がトラス橋のように働きます。これを張力場と呼びます。道路橋示方書(平成24年版)の腹板の決まりは、この余力を当てにしない形です(米国の AISC や欧州の Eurocode 3 は、条件つきで当てにします)。映像5 の「薄い板の余力」と同じ話です。',
+    body: 'せん断で波打った腹板は、すぐには壊れません。しわに沿った斜めの帯が引っ張られて荷重を運び、補剛材は押される柱、上下のフランジは弦になって、桁がトラス橋のように働きます。これを張力場と呼びます。ここで扱った道路橋示方書(平成24年版)II 11.4 の式は、この座屈後の余力を加えていません(米国の AISC や欧州の Eurocode 3 は、条件つきで座屈後のせん断耐力を評価します)。映像5 の「薄い板の余力」と同じ話です。',
   },
   {
     kicker: '実験室',
     head: '腹板の厚さと補剛材を決める',
-    body: '腹板の薄さ、補剛材の間隔、水平補剛材の段数、曲げとせん断の大きさを動かして、道示の間隔の式(II 11.4.3)と最小の厚さ(II 11.4.2)を確かめてください。間隔の式の値が 1 を超えると、パネルが波打つおそれがあります。',
+    body: '腹板の薄さ、補剛材の間隔、水平補剛材の段数、曲げとせん断の大きさを動かして、道示の間隔の式(II 11.4.3)と最小の厚さ(II 11.4.2)を確かめてください。間隔の式の値が 1 を超えると、11.4.3 の間隔の条件を満たしません。',
   },
 ];
 
@@ -123,9 +123,9 @@ function KTable({ hi }: { hi?: 'comp' | 'bend' | 'shear' }) {
         </tr>
       </thead>
       <tbody>
-        {row('comp', '一様な圧縮', '4', `σcr = ${ex.comp.toFixed(0)}`)}
-        {row('bend', '曲げ', '23.9', `σcr = ${ex.bend.toFixed(0)}`)}
-        {row('shear', 'せん断(a = b)', '9.34', `τcr = ${ex.shear(1).toFixed(0)}`)}
+        {row('comp', '一様な圧縮(長い板)', '4', `σcr = ${ex.comp.toFixed(0)}`)}
+        {row('bend', '曲げ(長い板)', '23.9', `σcr = ${ex.bend.toFixed(0)}`)}
+        {row('shear', 'せん断(正方形 a = b)', '9.34', `τcr = ${ex.shear(1).toFixed(0)}`)}
       </tbody>
     </table>
   );
@@ -135,7 +135,7 @@ function KTable({ hi }: { hi?: 'comp' | 'bend' | 'shear' }) {
  * 四分円の相関図。横 = 曲げの割合、縦 = せん断の割合。r = 円の半径。
  * box: 0〜1 の四角(σ ≦ σa・τ ≦ τa)を描いて円を中に切る。skip: 両方 0.45 以下の区画(照査しなくてよい)
  */
-function Quarter(props: { r?: number; box?: boolean; skip?: boolean; xl: string; yl: string; dot?: [number, number]; dotRef?: Ref<SVGCircleElement>; curveLabel?: string }) {
+function Quarter(props: { r?: number; box?: boolean; skip?: boolean; xl: string; yl: string; dot?: [number, number]; dotRef?: Ref<SVGCircleElement>; arcRef?: Ref<SVGPathElement>; curveLabel?: string }) {
   const r = props.r ?? 1;
   const S = 120;
   const ox = 40;
@@ -150,14 +150,19 @@ function Quarter(props: { r?: number; box?: boolean; skip?: boolean; xl: string;
           <rect x={X(0)} y={Y(props.box ? 1 : 1.3)} width={(props.box ? 1 : 1.3) * S} height={(props.box ? 1 : 1.3) * S} />
         </clipPath>
       </defs>
-      {props.skip && <rect x={X(0)} y={Y(0.45)} width={0.45 * S} height={0.45 * S} fill="#cbd5e1" opacity={0.55} />}
       {props.skip && (
-        <text x={X(0.225)} y={Y(0.2)} fontSize="8.5" textAnchor="middle" fill="#475569">
-          照査しない
+        <g fill="#cbd5e1" opacity={0.55}>
+          <rect x={X(0)} y={Y(1)} width={0.45 * S} height={S} />
+          <rect x={X(0.45)} y={Y(0.45)} width={0.55 * S} height={0.45 * S} />
+        </g>
+      )}
+      {props.skip && (
+        <text x={X(0.225)} y={Y(0.2)} fontSize="8" textAnchor="middle" fill="#475569">
+          組合せ式は使わない
         </text>
       )}
       <path d={`M${X(r)},${Y(0)} A${r * S},${r * S} 0 0 0 ${X(0)},${Y(r)} L${X(0)},${Y(0)} Z`} fill="#6d28d9" opacity={0.12} clipPath="url(#q-box)" />
-      <path d={`M${X(r)},${Y(0)} A${r * S},${r * S} 0 0 0 ${X(0)},${Y(r)}`} fill="none" stroke="#6d28d9" strokeWidth={2.2} clipPath="url(#q-box)" />
+      <path ref={props.arcRef} d={`M${X(r)},${Y(0)} A${r * S},${r * S} 0 0 0 ${X(0)},${Y(r)}`} fill="none" stroke="#6d28d9" strokeWidth={2.2} clipPath="url(#q-box)" />
       {props.box && <rect x={X(0)} y={Y(1)} width={S} height={S} fill="none" stroke="#1f2a44" strokeWidth={1.4} strokeDasharray="4 3" />}
       <line x1={X(0)} y1={Y(0)} x2={X(1.3)} y2={Y(0)} stroke="#1f2a44" />
       <line x1={X(0)} y1={Y(0)} x2={X(0)} y2={Y(1.3)} stroke="#1f2a44" />
@@ -190,7 +195,7 @@ const QX = (v: number) => 40 + Math.min(1.3, v) * 120;
 const QY = (v: number) => 168 - Math.min(1.3, v) * 120;
 const safety = impliedSafety();
 
-function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> }) {
+function Side({ scene, dotRef, arcRef }: { scene: number; dotRef: Ref<SVGCircleElement>; arcRef: Ref<SVGPathElement> }) {
   if (scene === 0)
     return (
       <Box title="この映像で見ること">
@@ -198,7 +203,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
           <li>① 桁の中で、フランジと腹板は何を受け持つか(曲げと、ずれ = せん断)</li>
           <li>② せん断を受けた腹板は、なぜ斜めに波打つか</li>
           <li>③ 曲げを受けた腹板は、なぜ上の方だけ波打つか</li>
-          <li>④ 補剛材で区切ると、なぜ強くなるか。道路橋示方書はどう決めているか</li>
+          <li>④ 区切ると、なぜ強くなるか。基準はどう決めているか</li>
         </ul>
         <p className="mt-1 text-xs text-ink-dim">
           <Term id="web">腹板</Term>は高さが大きく、薄い板です(例: 高さ 2000mm に厚さ 10〜15mm)。厚さは高さの 100分の1 にもならないので、波打ちが問題になります。
@@ -265,7 +270,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
         <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-xs leading-relaxed">
           <li>せん断で、腹板は斜めに押され、斜めに引っ張られる(前の場面)</li>
           <li>押される向きは、細い柱を押すのと同じ。薄いと、ある大きさで横へ逃げる(映像2 の座屈)</li>
-          <li>引っ張られる向きはまっすぐ保たれる。だから、しわは引っ張られる向きに並ぶ</li>
+          <li>引っ張られる向きには波ができにくい。だから、しわの山はおおむね引っ張られる向きに伸びる</li>
         </ol>
         <p className="mt-1 text-xs text-ink-dim">波打ち始めるせん断応力 τcr は、腹板が薄いほど、補剛材の間隔が広いほど小さい(場面7・8)。</p>
       </Box>
@@ -276,7 +281,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
         <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
           <li>上の縁がいちばん強く押され、高さの中ほどで 0、下の縁はいちばん強く引っ張られる(直線の分布)</li>
           <li>押される上の方は、映像5 の板と同じように波打とうとする</li>
-          <li>引っ張られる下の方は、板をまっすぐに保とうとする。だから波は上に寄る</li>
+          <li>引っ張られる下の方は、波を抑える。だから波は押される上の方に集中する</li>
         </ul>
         <p className="mt-1 text-xs text-ink-dim">
           σcr は、上の縁の圧縮応力で表します。映像5 の板(全体を同じ強さで押す)より、ずっと大きな応力まで波打ちません(場面8)。
@@ -328,12 +333,12 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
     return (
       <Box title="曲げとせん断の相関(一般論。弾性座屈、安全率なし)">
         <FitTex block className="text-base">{String.raw`\left(\dfrac{\sigma}{\sigma_{cr}}\right)^2+\left(\dfrac{\tau}{\tau_{cr}}\right)^2\le 1`}</FitTex>
-        <Quarter xl="σ/σcr(曲げ)" yl="τ/τcr(せん断)" dotRef={dotRef} curveLabel="座屈" />
+        <Quarter xl="σ/σcr(曲げ)" yl="τ/τcr(せん断)" dotRef={dotRef} arcRef={arcRef} curveLabel="座屈の目安" />
         <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
           <li>
             横 = 曲げの割合(いまの <Tex>{'\\sigma'}</Tex> ÷ 曲げだけで波打つ <Tex>{'\\sigma_{cr}'}</Tex>)、縦 = せん断の割合(<Tex>{'\\tau'}</Tex> ÷ <Tex>{'\\tau_{cr}'}</Tex>)
           </li>
-          <li>点が円の内側なら波打たない。曲げ 0.9 とせん断 0.44 は、それぞれ 1 より小さいが、合わせると円に届く(0.9² + 0.44² ≒ 1)</li>
+          <li>点が円の内側なら波打たない。曲げ 0.9 とせん断 0.436 は、それぞれ 1 より小さいが、合わせると円に届く(0.9² + 0.436² = 1)。この近似では、届いた所が座屈の目安</li>
           <li>映像7 の使用割合は足し算(三角)だった。こちらは2乗の足し算なので、円になる。片方が小さいうちは、もう片方の余裕はあまり減らない</li>
         </ul>
         <p className="mt-1 text-xs text-ink-dim">この形は、周辺を支えた長方形の板の計算・実験によく合う目安として、多くの教科書・基準で使われます。</p>
@@ -347,6 +352,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
           <li>垂直補剛材の間隔の上限: 曲げとせん断の「余裕の分け合い」の式で決める(下の式)</li>
           <li>補剛材の硬さ: 枠として動かないだけの硬さ(必要剛比)。曲がる枠では区切った意味がない</li>
         </ol>
+        <p className="mt-1 text-xs leading-relaxed text-ink-dim">支点や荷重の載る所の補剛材は、これとは別に、荷重を受ける柱としても確かめる(II 11.5)。</p>
         <Quarter xl="曲げの割合" yl="せん断の割合" curveLabel="= 1" />
         <p className="text-xs leading-relaxed">間隔の式も、場面9 と同じ四分円の形。ただし割合を、波打つ応力そのものでなく、それを約 1.25 で割った値で測る(余裕を見る)。</p>
         <details className="mt-2 border-t border-studio-700 pt-2 text-xs">
@@ -460,7 +466,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
             </tr>
           </tbody>
         </table>
-        <p className="mt-1 text-xs text-ink-dim">右辺の 1.2 は、2つの応力の最大が同時には起きにくいことなどを見込んだ値と読めますが、理由は原典の解説で確かめていません。</p>
+        <p className="mt-1 text-xs text-ink-dim">灰色の所(どちらかが 45% 以下)では、組合せの式は使わず、それぞれ単独の σb ≦ σa・τb ≦ τa だけを確かめる。1.2 と 45% の由来は、原典の解説で確かめていません。</p>
       </Box>
     );
   }
@@ -469,10 +475,10 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
       <Box title="座屈のあとの余力(張力場)の扱い">
         <ul className="mt-1 space-y-1 text-xs leading-relaxed">
           <li>
-            <b>{SRC}</b> … 腹板の規定(11.4)は、腹板厚と補剛材の間隔・剛さで「波打たない」ことを確かめる形。張力場を見込む規定は、抜粋した範囲にはありません。
+            <b>{SRC}</b> … ここで扱った II 11.4 の式(腹板厚・補剛材の間隔・剛さ)は、波打たないことを確かめる形で、座屈後の余力(張力場)を加えていません。
           </li>
           <li>
-            <b>AISC 360(米国)・Eurocode 3(EN 1993-1-5、欧州)</b> … 条件を満たせば、せん断の座屈のあとの余力(張力場など)を耐力に見込めます。
+            <b>AISC 360(米国)・Eurocode 3(EN 1993-1-5、欧州)</b> … 条件付きで、座屈後のせん断耐力(張力場など)を評価します。
           </li>
           <li>張力場が働くには、帯の引張を受け止める補剛材とフランジが要ります。映像5 の「薄い板の余力は当てにしない」と同じく、見込むかどうかは基準の決めごとです。</li>
         </ul>
@@ -485,6 +491,7 @@ export default function Stage8() {
   const [scene, setScene] = useState(0);
   const [lab, setLab] = useState<Lab8>(LAB8_0);
   const dotRef = useRef<SVGCircleElement>(null);
+  const arcRef = useRef<SVGPathElement>(null);
   // 相関の場面: 3D の点の位置を、横の欄のグラフへ毎フレーム写す
   const { canvasRef, capRef, show } = useShow(
     (c) => new Stage8Show(c),
@@ -493,6 +500,12 @@ export default function Stage8() {
       if (!d || !sh.pt.on) return;
       d.setAttribute('cx', String(QX(sh.pt.x)));
       d.setAttribute('cy', String(QY(sh.pt.y)));
+      // 点が線に届いたら、線を赤く太くする(3D で波打つのと同時)
+      const a = arcRef.current;
+      if (a) {
+        a.setAttribute('stroke', sh.pt.hit ? '#e11d48' : '#6d28d9');
+        a.setAttribute('stroke-width', sh.pt.hit ? '3.6' : '2.2');
+      }
     },
   );
   const go = (n: number) => {
@@ -530,7 +543,7 @@ export default function Stage8() {
       hint="桁と腹板の絵は、しくみを示す模式図です(波・しわ・たわみは見やすく誇張。色は応力の向きと大きさの目安)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
         <>
-          <Side scene={scene} dotRef={dotRef} />
+          <Side scene={scene} dotRef={dotRef} arcRef={arcRef} />
           {(scene === 0 || scene === 1 || scene === 5 || scene === 7 || scene === 10) && <StressLegend note={scene === 7 ? '左のパネルの色 = 一様な圧縮、真ん中 = 曲げ。せん断のパネルは色を付けていない。' : '腹板とフランジの色 = 曲げの応力。上が圧縮、下が引張。'} />}
         </>
       }
@@ -566,12 +579,27 @@ export default function Stage8() {
               <span className="text-ink-dim">(曲げ {v.xs.toFixed(2)} + せん断 {v.xt.toFixed(2)})</span>
             </p>
             {bar(v.value, 1.5, '#6d28d9')}
+            <Quarter xl="曲げの割合" yl="せん断の割合" dot={[Math.sqrt(v.xs), Math.sqrt(v.xt)]} curveLabel="= 1" />
+            <p className="text-xs text-ink-dim">
+              点 = (√曲げの項, √せん断の項)。場面9・10 の四分円と同じ図で、点が円の外なら間隔の条件を満たしません。{v.value <= 1 ? '→ 11.4.3 の間隔の条件を満たす' : '→ 満たさない'}
+            </p>
             <p className="mt-2">
               最小腹板厚(11.4.2): t = {v.t.toFixed(1)}mm {v.t >= minT ? '≧' : '<'} b/{MIN_THICK[lab.grade][lab.nh]} = {minT.toFixed(1)}mm → <b>{v.t >= minT ? 'OK' : 'NG'}</b>
             </p>
-            <p className="mt-2">
-              合成応力度(11.2.5): {cc.applies ? `(σ/σa)² + (τ/τa)² = ${cc.value.toFixed(2)}(≦ 1.2 なら OK)` : 'σ・τ のどちらかが許容値の 45% 以下 → 照査しない'}。<b>{cc.ok ? 'OK' : 'NG'}</b>
-            </p>
+            <div className="mt-2">
+              <p>強度の照査(11.2.5。座屈とは別)</p>
+              <ul className="ml-4 list-disc text-xs leading-relaxed">
+                <li>
+                  曲げ単独: σ = {lab.sigma} {lab.sigma <= al.sa ? '≦' : '>'} σa = {al.sa} → <b>{lab.sigma <= al.sa ? 'OK' : 'NG'}</b>
+                </li>
+                <li>
+                  せん断単独: τ = {lab.tau} {lab.tau <= al.ta ? '≦' : '>'} τa = {al.ta} → <b>{lab.tau <= al.ta ? 'OK' : 'NG'}</b>
+                </li>
+                <li>
+                  組合せ: {cc.applies ? <>(σ/σa)² + (τ/τa)² = {cc.value.toFixed(2)} {cc.value <= 1.2 ? '≦' : '>'} 1.2 → <b>{cc.value <= 1.2 ? 'OK' : 'NG'}</b></> : 'σ・τ のどちらかが許容値の 45% 以下なので、組合せの式は適用外'}
+                </li>
+              </ul>
+            </div>
             <p className="mt-2 text-xs text-ink-dim">
               参考(弾性座屈、安全率なし): σcr = {sCr.toFixed(0)}、τcr = {tCr.toFixed(0)} N/mm²、(σ/σcr)² + (τ/τcr)² = {((lab.sigma / sCr) ** 2 + (lab.tau / tCr) ** 2).toFixed(2)}
               {lab.nh > 0 ? '(水平補剛材の効果は入れていない値)' : ''}。σa = {al.sa}、τa = {al.ta} N/mm²(板厚 40mm 以下)。

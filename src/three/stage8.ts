@@ -240,7 +240,7 @@ export const LAB8_0: Lab8 = { grade: 'SM490Y', bt: 120, ab: 1, nh: 0, sigma: 150
 export class Stage8Show extends ShowBase {
   lab: Lab8 = LAB8_0;
   /** 相関の場面の点(σ/σcr, τ/τcr)。横の欄のグラフが毎フレーム読む */
-  pt = { x: 0, y: 0, on: false };
+  pt = { x: 0, y: 0, on: false, hit: false };
   private gir = new Girder(12);
   private arrows: THREE.Group[] = [];
   private nArrow = 0;
@@ -296,10 +296,10 @@ export class Stage8Show extends ShowBase {
     mk('nobi', '伸びる(引張)', ORANGE, 0.75, 1.6);
     mk('chiji', '縮む(圧縮)', BLUE, 0.75, 1.6);
     mk('buckleC', '縮む向きに、細い柱のように波打つ', BLUE, 0.7, 3.4);
-    mk('line', 'しわは、伸びる向きに並ぶ', ORANGE, 0.7, 2.8);
-    mk('kA', 'k = 4', MARK, 0.9, 1.1);
-    mk('kB', 'k = 23.9', MARK, 0.9, 1.3);
-    mk('kC', 'k = 9.34', MARK, 0.9, 1.3);
+    mk('line', 'しわの山は、伸びる向きに', ORANGE, 0.7, 2.8);
+    mk('kA', 'k = 4(長い板)', MARK, 0.85, 1.8);
+    mk('kB', 'k = 23.9(長い板)', MARK, 0.85, 2.1);
+    mk('kC', 'k = 9.34(正方形)', MARK, 0.85, 2.1);
     mk('lA', '一様な圧縮', BLUE, 0.7, 1.4);
     mk('lB', '曲げ', INK, 0.7, 0.8);
     mk('lC', 'せん断', '#6d28d9', 0.7, 1);
@@ -547,13 +547,14 @@ export class Stage8Show extends ShowBase {
       this.supportsAt(12, sag);
       this.arr(0, B / 2 + TF + 1.5, 0, 0, -1.2 * Math.max(0.1, p), INK);
       this.put('load', 0.9, B / 2 + 1.2, 0.3, 2);
-      if (t > 1.5) {
-        this.put('flange', -3.6, B / 2 + 0.6, 0.3, 2);
-        this.put('web', -3.8, 0.1, 0.45, 2);
-      }
+      this.gir.webGlow(t < 4 ? ramp(t, 0.3, 1) * (1 - ramp(t, 3.5, 4)) : 0);
+      if (t > 0.5) this.put('web', -3.8, 0.1, 0.45, 2);
+      if (t > 4) this.put('flange', -3.6, B / 2 + 0.6, 0.3, 2);
       this.caption =
-        t < 6
-          ? '橋の桁(I形)の中央を押す。桁は下へたわむ'
+        t < 4
+          ? '今度は、橋を支える横長の桁。まず、真ん中の薄い板(腹板)を見る'
+          : t < 6
+            ? '桁の中央を押す。桁は下へたわむ'
           : t < 11
             ? '中ほどでは、腹板の上の方が波打つ'
             : '支点の近くでは、腹板に斜めのしわが寄る。2つの波打ち方の理由を、順に見ていく';
@@ -596,8 +597,10 @@ export class Stage8Show extends ShowBase {
       const p = ramp(t, 1.5, 3.5) * fade;
       const slide = ramp(t, 4, 7) * (1 - ramp(t, 10, 12)) * fade;
       const Y0 = 0.6;
+      const gap = ramp(t, 11, 12) * fade;
       this.slices.children.forEach((g, i) => {
         g.position.y = Y0 - 0.11 * i * slide;
+        g.position.x = -1.75 + i * 0.5 + (i < 4 ? -0.3 : 0.3) * gap;
         const m = ((g as THREE.Group).children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
         m.emissive.set(MARK);
         m.emissiveIntensity = 0;
@@ -612,9 +615,10 @@ export class Stage8Show extends ShowBase {
       if (t > 4 && t < 11) this.put('zure', -0.6, Y0 + B / 2 + 0.6, 0.6, 1.3);
       if (t > 11) {
         // 1か所の切れ目で、隣どうしを逆向きに押し合う力
-        const q = ramp(t, 11, 12.5);
-        this.arr(-0.12, Y0 - 0.5, 0.35, 0, 1.0 * q, PURPLE);
-        this.arr(0.12, Y0 + 0.5, 0.35, 0, -1.0 * q, PURPLE);
+        // 左の片は支点で押し上げられるので、右の面には下向きの力。右の片の左の面には上向きの力
+        const q = ramp(t, 12, 13);
+        this.arr(-0.33, Y0 + 0.5, 0.35, 0, -1.0 * q, PURPLE);
+        this.arr(0.33, Y0 - 0.5, 0.35, 0, 1.0 * q, PURPLE);
         this.put('sforce', -0.6, Y0 + B / 2 + 0.6, 0.4, 1.3);
       }
       this.caption =
@@ -622,7 +626,7 @@ export class Stage8Show extends ShowBase {
           ? '左の支点の近くを、縦に薄く切った板の束と考える。左は支点が押し上げ、右は荷重が押し下げる'
           : t < 11
             ? 'つながっていなければ、隣どうしが上下にずれてしまう(トランプの束をずらすように)'
-            : '実際は腹板でつながっていて、切れ目ごとに逆向きの力で押し合い、ずれを止める。この「ずらそうとする力」がせん断';
+            : '1か所の切れ目を開いて見る。左の片には下向き、右の片には上向きの力。この逆向きの対が、ずらそうとする力 = せん断力';
       this.look(0, 0.4, 3.0, 2.5, 22, 10);
     } else if (s === 3) {
       // ずらされた四角はひし形になる: 斜めの一方は伸び、もう一方は縮む
@@ -681,7 +685,7 @@ export class Stage8Show extends ShowBase {
           ? '腹板の中では、斜めに引っ張られ(オレンジ)、斜めに押されている(青)'
           : t < 10
             ? '押される向きは、細い柱を押すのと同じ(映像2)。薄い腹板は、ある所で横へ逃げて波打つ'
-            : '引っ張られる向きはまっすぐ保たれるので、しわは引っ張られる向きに並ぶ。これがせん断座屈';
+            : '引っ張られる向きには波ができにくく、しわの山はおおむねその向きに伸びる。これがせん断座屈';
       this.look(0, 0.25, 3.6, 2.3, 22, 10);
     } else if (s === 5) {
       // 曲げの座屈: 上は押され、下は引かれる → 上だけ波打つ
@@ -701,23 +705,27 @@ export class Stage8Show extends ShowBase {
           ? '曲げでは、腹板の上の方は押され(青)、下の方は引っ張られる(オレンジ)。フランジと同じ向き'
           : t < 9
             ? '押される上の方は、映像5 の板と同じように波打つ'
-            : '引っ張られる下の方は、板をまっすぐに保つ。だから波は上の方だけ';
+            : '引っ張られる下の方は、波を抑える。だから波は、押される上の方に集中する';
       this.look(0, 0.1, 3.6, 2.1, 24, 10);
     } else if (s === 6) {
-      // 区切ると強い: 補剛材で区切ってパネルにする
-      const t = this.cyc(21, c);
-      const n = t < 6 ? 1 : t < 11 ? 2 : 3;
+      // 区切ると強い: 同じ荷重では長い板だけが波打つ → 区切った板は、荷重を上げてやっと波打つ
+      const t = this.cyc(24, c);
+      const n = t < 7 ? 1 : 3;
       this.girder(6, n);
-      const ph = n === 1 ? t : n === 2 ? t - 6 : t - 11;
-      const fade = 1 - ramp(t, 20, 21);
-      const amp = (n === 1 ? 0.34 : n === 2 ? 0.2 : 0.1) * ramp(ph, 0.5, 2.5) * fade;
+      const fade = 1 - ramp(t, 23, 24);
+      // 荷重 L(長い板が波打つ荷重 = 1)。3つに区切ると、波打ち始める荷重が約 1.6倍(a = 3b → a = b)
+      const L = t < 7 ? ramp(t, 0.5, 4) : t < 12 ? ramp(t, 7.5, 10) : 1 + ramp(t, 12.5, 16);
+      const start = n === 1 ? 0.85 : 1.6;
+      const amp = (n === 1 ? 0.32 : 0.16) * ramp(L, start, start + 0.3) * fade;
       this.gir.update({ shear: amp, dirAt: () => 1 });
-      this.edgeLoads('shear', 6, fade);
-      this.gir.glow(n > 1 && ph < 2 ? 1 : 0);
-      if (n > 1 && ph < 4) this.put('vst', 0.2, B / 2 + 0.6, 0.4, 1.4);
-      if (t > 14) {
+      this.edgeLoads('shear', 6, 0.5 * L * fade);
+      this.gir.glow(n > 1 && t < 9 ? 1 : 0);
+      if (n > 1 && t < 9) this.put('vst', 0.2, B / 2 + 0.6, 0.4, 1.4);
+      this.setText('k', `荷重 ${L.toFixed(1)}(長い板の座屈 = 1)`);
+      this.put('k', 0, B / 2 + 1.05, 0.3, 0.9);
+      if (t > 17) {
         this.rect(this.outline, -1, -B / 2, 1, B / 2, 0.05);
-        if (t < 17) this.put('panel', 0, 0.1, 0.4, 1.4);
+        if (t < 20) this.put('panel', 0, 0.1, 0.4, 1.4);
         else {
           this.put('a', 0, -B / 2 - 0.5, 0.3, 1.4);
           this.put('b', 0, 0.3, 0.4, 1.4);
@@ -725,16 +733,16 @@ export class Stage8Show extends ShowBase {
         }
       }
       this.caption =
-        t < 6
-          ? '長い腹板を、せん断でずらす。大きく波打つ'
-          : t < 11
-            ? '途中に縦の板(垂直補剛材)を付けて区切ると、しわは小さくなる'
-            : t < 14
-              ? 'さらに細かく区切ると、もっと小さくなる。柱は短いほど(映像2)、板は幅が狭いほど(映像5)座屈しにくいのと同じ'
-              : t < 17
+        t < 7
+          ? '長い腹板をせん断でずらす。荷重 1 で波打つ'
+          : t < 12
+            ? '垂直補剛材で3つに区切って、同じ荷重 1 をかける。今度は波打たない'
+            : t < 17
+              ? '荷重を上げていくと、約 1.6倍でやっと波打つ。柱は短いほど(映像2)、板は幅が狭いほど(映像5)座屈しにくいのと同じ'
+              : t < 20
                 ? '区切られた1つ1つの区画を「パネル」と呼ぶ。周りの補剛材とフランジが、枠になって支える'
                 : 'a = 補剛材の間隔、b = 腹板の高さ(フランジの間)、t = 腹板の厚さ';
-      this.look(0, 0.1, 4.2, 2.3, 22, 10);
+      this.look(0, 0.2, 4.2, 2.4, 22, 10);
     } else if (s === 7) {
       // 座屈しにくさの倍率 k: 同じパネルでも、押され方で違う
       const t = this.cyc(16, c);
@@ -763,34 +771,36 @@ export class Stage8Show extends ShowBase {
         m.scale.y = Math.max(0.01, h);
         m.position.set(X[i], B / 2 + 0.75 + h / 2, -0.3);
         this.put(lab[i], X[i], -B / 2 - 0.45, 0.3, 1.2);
-        if (h > 0.05) this.put(kt[i], X[i] + 0.95, B / 2 + 0.6 + h, 0.3, 1.1);
+        if (h > 0.05) this.put(kt[i], X[i], B / 2 + 0.95 + h, 0.3, 1.0);
       });
       this.caption =
         t < 9.5
           ? '同じ大きさのパネルを、一様な圧縮・曲げ・せん断で押す。波の形が違う'
           : t < 13
-            ? '波打ちにくさの倍率 k(座屈係数)。一様な圧縮 4、曲げ 23.9、せん断 9.34(正方形のパネル)'
+            ? '波打ちにくさの倍率 k(座屈係数)。一様な圧縮 4・曲げ 23.9 は長い板、せん断 9.34 は正方形の板の値'
             : '曲げは、引っ張られる下半分が支えるので強い。座屈する応力は、映像5 の板と同じ式で k だけが変わる';
-      this.look(0, 0.7, 4.9, 2.8, 14, 8);
+      this.look(0, 0.8, 4.9, 2.9, 14, 8);
     } else if (s === 8) {
       // 相関: 曲げだけ 0.9 → せん断を足すと四分円に届いて座屈
       this.girder(2, 1);
       const t = this.cyc(18, c);
       const fade = 1 - ramp(t, 17, 18);
       const x = 0.9 * ramp(t, 1, 5) * fade;
-      const y = 0.44 * ramp(t, 7, 12) * fade;
+      const y = Math.sqrt(1 - 0.81) * ramp(t, 7, 12) * fade;
       const r = x * x + y * y;
-      const amp = 0.3 * ramp(r, 0.85, 1.0);
+      // 点が線(四分円)に届いた所で波打たせる(この近似での座屈の目安)
+      const hit = t >= 12 && fade > 0.5;
+      const amp = 0.3 * ramp(t, 12, 13.5) * fade;
       this.gir.update({ bend: (amp * (x * x)) / Math.max(r, 1e-6), shear: (amp * (y * y)) / Math.max(r, 1e-6), dirAt: () => 1, sBend: 0.6 * x });
       this.edgeLoads('bend', 2, x);
       this.edgeLoads('shear', 2, y);
-      this.pt = { x, y, on: true };
+      this.pt = { x, y, on: true, hit };
       this.caption =
         t < 6
           ? '曲げだけを、座屈する大きさの 9割まで掛ける。まだ波打たない'
           : t < 12
             ? 'そこへ、それだけなら波打たない小さなせん断を足していく'
-            : '2つを合わせると、波打つ。曲げとせん断は、波打ちにくさの余裕を分け合っている';
+            : '点が線に届いた所で波打つ(この近似での座屈の目安)。曲げとせん断は、余裕を分け合っている';
       this.look(0, 0.1, 2.4, 2.0, 22, 10);
     } else if (s === 9) {
       // 道示: 腹板の厚さと、垂直補剛材の間隔・硬さを決めて、波打たないようにする
@@ -880,7 +890,7 @@ export class Stage8Show extends ShowBase {
           ? 'せん断で腹板が波打っても、桁はすぐには壊れない'
           : t < 9.5
             ? 'しわに沿った斜めの帯(オレンジ)が、引っ張られて荷重を運び続ける(張力場)'
-            : '補剛材は押される柱、上下のフランジは弦。桁が、斜めの材をもつトラス橋のように働く';
+            : '補剛材は押される柱、上下のフランジは弦。桁が、斜めの材をもつトラス橋のように働く(模式図)';
       this.look(0, 0, 4.8, 2.6, 18, 10);
     } else if (s === 13) {
       // 実験室
@@ -894,7 +904,7 @@ export class Stage8Show extends ShowBase {
       this.edgeLoads('bend', l.ab * B, Math.min(1.2, l.sigma / 200));
       this.edgeLoads('shear', l.ab * B, Math.min(1.2, l.tau / 100));
       this.gir.glow(0, l.nh ? 1 : 0);
-      this.caption = v.value > 1 ? '間隔の式が 1 を超えた: 波打つおそれがある(絵は大きく誇張)' : '間隔の式は 1 以下: 波打たない側';
+      this.caption = v.value > 1 ? '11.4.3 の間隔の条件を満たさない(絵の波は大きく誇張)' : '11.4.3 の間隔の条件を満たす';
       this.look(0, 0.15, Math.max(2.6, (l.ab * B) / 2 + 1.1), 2.2, 22, 10);
     }
     this.endArrows();

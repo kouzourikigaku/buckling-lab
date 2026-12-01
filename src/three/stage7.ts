@@ -426,7 +426,7 @@ export class Stage7Show extends ShowBase {
     this.gBar.add(back, this.ceil);
     for (const [t, c] of [
       ['σy', '#64748b'],
-      ['σcl(局部座屈に対する許容値)', '#6d28d9'],
+      ['限界の線 σcal', '#6d28d9'],
       ['角の応力', '#1f2a44'],
     ] as const) {
       const s = tag(t, c, 1.0, t.length > 6 ? 3.4 : 1.4);
@@ -564,6 +564,20 @@ export class Stage7Show extends ShowBase {
               ? '設計の式は 0.8σe で割る(オレンジ)。早めに大きく見積もる'
               : '曲がりの倍率は 1/α。α = 1 − σc/(0.8σe)';
       this.look(0.9, 2.4, 3.6, 3.0, 8, 6);
+    } else if (s === 3 && c % 34 < 8) {
+      // 先に柱だけで、曲げる向きを1つずつ見せる(強軸 → 弱軸)。同じ大きさの曲げでも、弱軸の方が大きく曲がる
+      const t = this.cyc(34, c);
+      this.show(true);
+      const qy = ramp(t, 1, 2.5) * (1 - ramp(t, 3.8, 4.4));
+      const qz = ramp(t, 4.6, 6) * (1 - ramp(t, 7.4, 8));
+      this.boxBeamColumn(0, 0.3 * qy, 0.3 * qz, 1, 1);
+      this.caption =
+        t < 1
+          ? '曲げる向きは2つある'
+          : t < 4.4
+            ? '断面の広い向きに曲げる = 強軸まわりの曲げ。曲がりにくい'
+            : '断面の狭い向きに曲げる = 弱軸まわりの曲げ。同じ大きさでも、ずっと曲がりやすい';
+      this.look(0, 2.3, 2.6, 3.3, 30, 14);
     } else if (s === 3 || s === 4 || s === 6) {
       // 3軸のグラフ(2方向の曲げ・増幅・照査①)
       this.gOne.position.set(-2.7, 0.55, 0.2);
@@ -579,7 +593,7 @@ export class Stage7Show extends ShowBase {
       let showRay = false;
       let showSurf = true;
       if (s === 3) {
-        const t = this.cyc(26, c);
+        const t = this.cyc(34, c) - 8;
         amp = 0;
         showSurf = false;
         n = EXB.n * ramp(t, 2, 5);
@@ -618,7 +632,7 @@ export class Stage7Show extends ShowBase {
             ? '黒い点 = いまの軸力と、2方向の曲げ(点線で各軸の値)'
             : t < 12
               ? '3つを同じ割合で増やしていくと、紫の面にぶつかる'
-              : '面までの倍率は、安全率 1/U とほぼ同じ(少し小さい)';
+              : '面に届く倍率は 1/U より少し小さい(荷重を増やすと、曲げの増幅も大きくなるため)';
       }
       this.g3.setSurface(pu, pey, pez, Math.max(amp, 0.001));
       this.g3.showSurface(showSurf, amp);
@@ -666,6 +680,10 @@ export class Stage7Show extends ShowBase {
       const parts = [n, (EX2.cy * g) / ay, (EX2.cz * g) / az];
       const grow = ramp(t, 11, 15);
       this.setBars([parts[0], parts[1] * ramp(grow, 0.3, 0.65), parts[2] * ramp(grow, 0.65, 1)], e.pcl);
+      // 限界の線は、積み上げた後に出す(名前はその後)
+      this.ceil.visible = s === 9 || t > 16;
+      this.barTags[1].visible = s === 9 || t > 18;
+      this.barTags[1].position.x = 1.25;
       this.caption =
         s === 9
           ? ''
@@ -673,9 +691,11 @@ export class Stage7Show extends ShowBase {
             ? '軸力と、強軸・弱軸の2方向の曲げを同時に受ける柱'
             : t < 11
               ? '曲げの圧縮が重なる1つの角に、圧縮が集まる(赤い線)'
-              : t < 17
-                ? '角の応力を積み上げる: 軸力 + 強軸の曲げ/αy + 弱軸の曲げ/αz'
-                : '局部座屈に対する許容値 σcl を超えないこと(照査②)';
+              : t < 16
+                ? '角の応力を積み上げる: 軸力 + 強軸の曲げ(増幅後)+ 弱軸の曲げ(増幅後)'
+                : t < 18
+                  ? 'この角の板が、局部座屈しないで耐えられる限界の線(紫)'
+                  : '限界の線を σcal(局部座屈に対する許容応力度)と呼ぶ。角の応力が超えないこと = 照査②';
       this.look(0.4, 2.3, 2.9, 3.4, 30 + (s === 9 ? Math.sin(c * 0.3) * 10 : 0), 14);
     } else if (s === 8) {
       // 引張のとき: 引っ張ると、曲げの圧縮を打ち消す。曲がりは増えないので α は使わない
