@@ -22,6 +22,8 @@ export const etaFromImp = (lam: number, n: number, eOverFy: number, cr = Math.sq
 
 /** 縁の応力の内訳(σy に対する割合): 平均応力、初期たわみによる曲げ(増幅前・増幅分) */
 export function edgeParts(s: number, lam: number, eta: number) {
+  // 初期たわみがない(η = 0)なら曲げは生じない。σ が σe に届く(弾性座屈)ときの ∞ × 0 を避ける
+  if (eta <= 0) return { axial: s, bend: 0, extra: 0, amp: s * lam * lam < 1 ? 1 / (1 - s * lam * lam) : Infinity };
   const amp = 1 / (1 - s * lam * lam);
   return { axial: s, bend: s * eta, extra: s * eta * (amp - 1), amp };
 }

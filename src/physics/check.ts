@@ -100,24 +100,42 @@ export function check(i: CheckInput): CheckResult {
 }
 
 /**
- * 発生応力(軸力と曲げ)を同じ割合で増やしたとき、U = 1 に達する倍率。
+ * 入力の確認。計算できない・この照査の対象外の入力なら、その理由を返す(問題なければ null)。
+ * 材料・寸法・細長比・σbgy は正、発生応力(圧縮・曲げの大きさ)は 0 以上の有限の値に限る。
+ */
+export function inputProblem(i: CheckInput): string | null {
+  const positive: [number, string][] = [
+    [i.sy, '降伏応力'], [i.E, '弾性係数'], [i.b, '板の幅'], [i.t, '板厚'], [i.k, '座屈係数'],
+    [i.slenderY, '強軸の細長比'], [i.slenderZ, '弱軸の細長比'], [i.sbgy, 'σbgy'],
+  ];
+  for (const [v, name] of positive) if (!Number.isFinite(v) || v <= 0) return `${name}は 0 より大きい数を入れてください。`;
+  const nonNeg: [number, string][] = [[i.sc, '軸方向圧縮応力'], [i.sbcy, '強軸まわりの曲げ'], [i.sbcz, '弱軸まわりの曲げ']];
+  for (const [v, name] of nonNeg) if (!Number.isFinite(v) || v < 0) return `${name}は 0 以上の数を入れてください(引張の軸力は、この計算では扱いません)。`;
+  if (!Number.isFinite(i.nu) || i.nu < 0 || i.nu >= 0.5) return 'ポアソン比は 0 以上 0.5 未満にしてください。';
+  return null;
+}
+
+/**
+ * 発生応力(軸力と曲げ)を同じ割合で増やしたとき、照査①(U)と照査②(u4)の両方が 1 に収まる最大の倍率。
  * α が軸力とともに小さくなるので、1/U とは一致しない(1/U より小さい)。
  */
 export function loadFactor(i: CheckInput): number {
   const at = (g: number) => check({ ...i, sc: i.sc * g, sbcy: i.sbcy * g, sbcz: i.sbcz * g });
+  if (inputProblem(i)) return NaN;
   if (i.sc <= 0 && i.sbcy <= 0 && i.sbcz <= 0) return Infinity;
+  const ok = (r: CheckResult) => r.valid && Number.isFinite(r.U) && Number.isFinite(r.u4) && Math.max(r.U, r.u4) < 1;
   let lo = 0;
   let hi = 1;
   for (let n = 0; n < 60; n++) {
     const r = at(hi);
-    if (!r.valid || r.U >= 1) break;
+    if (!ok(r)) break;
     lo = hi;
     hi *= 2;
   }
   for (let n = 0; n < 60; n++) {
     const mid = (lo + hi) / 2;
     const r = at(mid);
-    if (r.valid && r.U < 1) lo = mid;
+    if (ok(r)) lo = mid;
     else hi = mid;
   }
   return lo;

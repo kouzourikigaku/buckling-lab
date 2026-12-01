@@ -32,9 +32,11 @@ export const panelWidth = (b: number, ribs: number) => b / (ribs + 1);
 /**
  * 波打った後も縁で耐える分(有効幅)を見込んだ、板の強さの目安 σu/σy。
  * Winter の有効幅の式(Eurocode 3 EN 1993-1-5 の、一様圧縮を受ける両縁支持板と同じ形): R ≦ 0.673 で 1、それより大きいと (R − 0.22)/R²。
+ * 式は R = 0.673 のすぐ上でわずかに 1 を超える(1 になる正確な境は 0.6732)ので、1 で頭打ちにする。
+ * 実験で不整などを織り込んだ「耐力のモデル」で、個々の板の実測の最大耐力そのものではない。
  */
 export function plateWinter(R: number): number {
-  return R <= 0.673 ? 1 : (R - 0.22) / (R * R);
+  return R <= 0.673 ? 1 : Math.min(1, (R - 0.22) / (R * R));
 }
 
 /** 実験室の板の状態。load・design・theory・ultimate はどれも降伏に対する割合 */

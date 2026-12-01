@@ -619,9 +619,15 @@ export function FigPerry({ n }: { n: string }) {
           {seg(parts.bend, '#fb923c', `たわみの曲げ ${pct(parts.bend)}`)}
           {seg(parts.extra, C.orange, `増幅分 ${pct(parts.extra)}`)}
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-ink-dim">
-          平均応力 {pct(parts.axial)} + 初期たわみによる曲げ {pct(parts.bend)} + 軸力による増幅分 {pct(parts.extra)} = 100%(増幅の倍率 {Number.isFinite(parts.amp) ? parts.amp.toFixed(2) : '—'})。η = v₀c/r² = {eta.toFixed(3)}。
-        </p>
+        {!imp && lam >= 1 ? (
+          <p className="mt-1 text-xs leading-relaxed text-ink-dim">
+            初期たわみがなく λ ≧ 1 の柱は、縁が降伏するより先に弾性座屈します(平均応力 {pct(parts.axial)} = 1/λ²)。縁の応力を σy にする条件は使いません。
+          </p>
+        ) : (
+          <p className="mt-1 text-xs leading-relaxed text-ink-dim">
+            平均応力 {pct(parts.axial)} + 初期たわみによる曲げ {pct(parts.bend)} + 軸力による増幅分 {pct(parts.extra)} = {pct(parts.axial + parts.bend + parts.extra)}(増幅の倍率 {Number.isFinite(parts.amp) ? parts.amp.toFixed(2) : '—'})。η = v₀c/r² = {eta.toFixed(3)}。式は両端ピンの弾性の柱で、初期たわみを半サイン形としたもの。
+          </p>
+        )}
       </div>
     </Fig>
   );
@@ -880,8 +886,13 @@ export function CurvesPair({ lam, R, n }: { lam?: number; R?: number; n?: string
           { f, color: C.navy, width: 3 },
         ]}
         vlines={edges.map((e) => [e, C.dim, String(e)] as [number, string, string])}
-        dots={mark !== undefined ? [[Math.min(2, mark), f(Math.min(2, mark)), C.red, 7]] : []}
+        dots={mark !== undefined && mark <= 2 ? [[mark, f(mark), C.red, 7]] : []}
       />
+      {mark !== undefined && mark > 2 && (
+        <p className="text-xs font-bold text-yield">
+          いまの入力 {xl.includes('R') ? 'R' : 'λ'} = {mark.toFixed(2)} は表示範囲(0〜2)の外です(低減率 {f(mark).toFixed(3)})。
+        </p>
+      )}
     </div>
   );
   const body = (
