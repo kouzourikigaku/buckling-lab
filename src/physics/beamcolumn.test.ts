@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { alpha, corner2, usage2 } from './beamcolumn.ts';
 import { check } from './check.ts';
 
-test('照査② は、局部座屈の許容値が σy のとき、曲げの許容値が σy の照査①より小さい', () => {
-  // n = 0.3、曲げ 0.2 + 0.1、全体座屈の許容値 0.7
+test('照査② は、局部座屈の限界値が σy のとき、曲げの限界値が σy の照査①より小さい', () => {
+  // n = 0.3、曲げ 0.2 + 0.1、全体座屈の限界値 0.7
   const pey = 4;
   const pez = 1.2;
   const u1 = usage2(0.3, 0.2, 0.1, 0.7, pey, pez);

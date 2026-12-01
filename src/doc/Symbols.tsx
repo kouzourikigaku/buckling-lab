@@ -48,10 +48,10 @@ export default function Symbols() {
           [T('\\lambda'), '細長比パラメータ', T('\\sqrt{\\sigma_y/\\sigma_e}=\\frac{1}{\\pi}\\sqrt{\\sigma_y/E}\\times l/r')],
           [T('\\sigma_{cg}'), '局部座屈を考慮しない全体座屈応力', 'σy × 低減率(λ の区分式)'],
           [T('\\sigma_{c0}'), 'σcg の上限値', '= σy'],
-          [T('\\sigma_{cz}'), '局部座屈を考慮した全体座屈の許容値', T('\\sigma_{cg}\\times\\sigma_{cl}/\\sigma_{c0}')],
+          [T('\\sigma_{cz}'), '局部座屈を考慮した全体座屈の限界値', T('\\sigma_{cg}\\times\\sigma_{cl}/\\sigma_{c0}')],
         ]}
       />
-      <Sub>複合座屈(軸力+曲げ)</Sub>
+      <Sub>軸力と曲げの組合せ</Sub>
       <Table
         head={['記号', '意味', '補足']}
         rows={[
@@ -62,7 +62,7 @@ export default function Symbols() {
           [T('\\sigma_{ey},\;\\sigma_{ez}'), 'y 軸・z 軸のオイラー座屈応力', T('\\pi^2E/(l/r)^2')],
           [T('\\alpha_y,\;\\alpha_z'), '軸力による付加曲げの影響を表す係数', T('1-\\sigma_c/(0.8\\sigma_e)')],
           ['0.8', 'オイラー座屈応力に掛ける係数', '安全側に評価するための係数'],
-          [T('U'), '使用割合の合計(3項の和)', 'U ≦ 1 で OK。安全率 = 1/U'],
+          [T('U'), '使用割合の合計(3項の和)', 'U ≦ 1 で限界内。余裕の倍率 = 1/U'],
         ]}
       />
       <Sub>桁の腹板(曲げ+せん断。映像8)</Sub>

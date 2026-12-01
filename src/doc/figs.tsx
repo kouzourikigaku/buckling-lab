@@ -44,17 +44,17 @@ export function FigFlow({ onJump }: { onJump?: (id: string) => void }) {
           <Node key="1" k="板の寸法・材料" tex="b,\,t,\,k,\,\sigma_y" tone="in" />,
           <Node key="2" k="幅厚比パラメータ" tex="R" />,
           <Node key="3" k="低減率" tex="1.0\ /\ 0.5/R^2" />,
-          <Node key="4" k="局部座屈の許容値" tex="\sigma_{cl}" tone="out" />,
+          <Node key="4" k="局部座屈の限界値" tex="\sigma_{cl}" tone="out" />,
         ])}
         <p className="pl-4 text-xs font-bold text-violet-700">↓ σcl/σy(使える断面の割合)を ② に掛ける</p>
         {row('②', '全体座屈(軸力のみ)', 'ov-global', [
           <Node key="1" k="細長比・材料" tex="l/r,\,\sigma_y" tone="in" />,
           <Node key="2" k="細長比パラメータ" tex="\lambda" />,
           <Node key="3" k="全体座屈応力" tex="\sigma_{cg}" />,
-          <Node key="4" k="全体座屈の許容値" tex="\sigma_{cz}=\sigma_{cg}\tfrac{\sigma_{cl}}{\sigma_y}" tone="out" />,
+          <Node key="4" k="全体座屈の限界値" tex="\sigma_{cz}=\sigma_{cg}\tfrac{\sigma_{cl}}{\sigma_y}" tone="out" />,
         ])}
         <p className="pl-4 text-xs font-bold text-violet-700">↓ σcz を ③ の第1項の分母に使う</p>
-        {row('③', '複合座屈(軸力+曲げ)', 'ov-comb', [
+        {row('③', '軸力と曲げの組合せ', 'ov-comb', [
           <Node key="1" k="発生応力" tex="\sigma_c,\,\sigma_{bc}" tone="in" />,
           <Node key="2" k="付加曲げの係数" tex="\alpha" />,
           <Node key="3" k="使用割合の合計" tex="U" />,
@@ -783,7 +783,7 @@ export function FigInteraction({ n, initial = 3, point }: { n: string; initial?:
     <Fig
       n={n}
       title="軸力と曲げ: 理論の形から、設計式へ"
-      caption="縦は軸力、横は曲げ(どちらも σy に対する割合)。① 増幅を考えない足し算。② (19) の理論の形(初期たわみ L/1000、σy = 235、長方形断面。軸力だけの端点はペリー・ロバートソンの式の値)。③ 設計式 (21): 軸力だけの端点を全体座屈の許容値 σcz に、曲げだけの端点を曲げの許容値に置き換え、σe を 0.8 倍したもの。ここでは局部座屈の低減なし(R ≦ 0.7)とした。"
+      caption="縦は軸力、横は曲げ(どちらも σy に対する割合)。① 増幅を考えない足し算。② (19) の理論の形(初期たわみ L/1000、σy = 235、長方形断面。軸力だけの端点はペリー・ロバートソンの式の値)。③ 設計式 (21): 軸力だけの端点を全体座屈の限界値 σcz に、曲げだけの端点を曲げの限界値に置き換え、σe を 0.8 倍したもの。ここでは局部座屈の低減なし(R ≦ 0.7)とした。"
     >
       <Plot
         aria="軸力と曲げの相関"
@@ -817,7 +817,7 @@ export function FigInteraction({ n, initial = 3, point }: { n: string; initial?:
       <Seg value={step} options={[[1, '① 足し算'], [2, '② 理論の形'], [3, '③ 設計式']]} onChange={setStep} />
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Knob label="柱の細長比パラメータ λ" value={lam} min={0.3} max={1.7} step={0.01} show={lam.toFixed(2)} color={C.violet} onChange={setLam} />
-        <Knob label="曲げの許容値 σb/σy" value={pb} min={0.4} max={1} step={0.01} show={pb.toFixed(2)} color={C.violet} onChange={setPb} />
+        <Knob label="曲げの限界値 σb/σy" value={pb} min={0.4} max={1} step={0.01} show={pb.toFixed(2)} color={C.violet} onChange={setPb} />
       </div>
     </Fig>
   );
@@ -829,7 +829,7 @@ export function FigBars({ n }: { n: string }) {
   const bars: [string, number, string][] = [
     ['降伏応力 σy(天井)', 250, '#64748b'],
     ['全体座屈応力 σcg', 200, C.blue],
-    ['全体座屈の許容値 σcz', 120, C.red],
+    ['全体座屈の限界値 σcz', 120, C.red],
   ];
   const W = 520;
   const H = 210;

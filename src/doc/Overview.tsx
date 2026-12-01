@@ -6,7 +6,7 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <div>
-      <Section id="ov-top" title="座屈の照査は、3段でつながっている" lead="① 局部座屈の許容値 σcl が ② 全体座屈の許容値 σcz に入り、σcz が ③ 複合座屈の照査に入る。">
+      <Section id="ov-top" title="座屈の照査は、3段でつながっている" lead="① 局部座屈の限界値 σcl が ② 全体座屈の限界値 σcz に入り、σcz が ③ 軸力と曲げの組合せの照査に入る。">
         <FigFlow onJump={jump} />
         <P>
           この章は、照査の手順と式だけを、使う順に並べたものです。それぞれの式がなぜその形なのかは「理論から設計式へ」、数字を入れた確かめは「計算してみる」にあります。
@@ -17,7 +17,7 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
         <Step n={1} title="幅厚比パラメータ R を求める">
           <Eq n="1" tex={String.raw`R=\sqrt{\dfrac{\sigma_y}{\sigma_{el}}}=\dfrac{b}{t}\sqrt{\dfrac{12(1-\nu^2)\,\sigma_y}{k\,\pi^2E}}`} note="b: 板の幅(自由突出板では突出幅)、t: 板厚(腐食があれば腐食後)、k: 座屈係数(自由突出板 0.43、両縁支持板 4.0)。" />
         </Step>
-        <Step n={2} title="R から低減率を選び、局部座屈の許容値 σcl を出す">
+        <Step n={2} title="R から低減率を選び、局部座屈の限界値 σcl を出す">
           <Table
             head={['R の範囲', '低減率 σcl/σy']}
             rows={[
@@ -48,7 +48,7 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
             ]}
           />
         </Step>
-        <Step n={3} title="局部座屈の分を掛けて、全体座屈の許容値 σcz にする">
+        <Step n={3} title="局部座屈の分を掛けて、全体座屈の限界値 σcz にする">
           <Eq n="5" strong tex={String.raw`\sigma_{cz}=\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_{c0}}\qquad(\sigma_{c0}=\sigma_y)`} />
         </Step>
         <Step n={4} title="安全率">
@@ -58,21 +58,21 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
         <MovieLink n={4} label="設計曲線" onStage={onStage} />
       </Section>
 
-      <Section id="ov-comb" no="③" title="複合座屈: 軸力と曲げの組合せ" lead="軸力と2方向の曲げを同時に受ける柱(はり柱)は、2つの式で確かめる。① 使用割合の合計 U ≦ 1(柱ごとの座屈)と、② 最も圧縮される角の応力 ≦ 局部座屈の許容値(角の板の座屈)。">
+      <Section id="ov-comb" no="③" title="軸力と曲げの組合せ(はり柱)" lead="軸力と2方向の曲げを同時に受ける柱(はり柱)は、2つの式で確かめる。① 使用割合の合計 U ≦ 1(柱ごとの座屈)と、② 最も圧縮される角の応力 ≦ 局部座屈の限界値(角の板の座屈)。">
         <Eq n="7" strong tex={String.raw`U=\dfrac{\sigma_c}{\sigma_{cz}}+\dfrac{\sigma_{bcy}}{\sigma_{bgy}\,\alpha_y}+\dfrac{\sigma_{bcz}}{\sigma_{b0}\,\alpha_z}\le 1`} />
         <Eq n="8" tex={String.raw`\alpha_y=1-\dfrac{\sigma_c}{0.8\,\sigma_{ey}},\quad \alpha_z=1-\dfrac{\sigma_c}{0.8\,\sigma_{ez}},\quad \sigma_e=\dfrac{\pi^2E}{(l/r)^2}`} />
         <Table
           head={['項', '意味', '分母']}
           rows={[
-            ['第1項', '軸力の使用割合', '全体座屈の許容値 σcz(② の答え)'],
-            ['第2項', '強軸 y まわりの曲げの使用割合', '横倒れ座屈の許容値 σbgy × αy'],
+            ['第1項', '軸力の使用割合', '全体座屈の限界値 σcz(② の答え)'],
+            ['第2項', '強軸 y まわりの曲げの使用割合', '横倒れ座屈の限界値 σbgy × αy'],
             ['第3項', '弱軸 z まわりの曲げの使用割合', '曲げの基準値 σb0(= σy)× αz'],
           ]}
         />
         <Eq n="9" tex={String.raw`\text{安全率}=\dfrac{1}{U}`} />
-        <Step n="②" title="最も圧縮される角の応力が、局部座屈の許容値を超えない">
+        <Step n="②" title="最も圧縮される角の応力が、局部座屈の限界値を超えない">
           2方向の曲げの圧縮が重なる1つの角に、圧縮が集まります。その角の板が局部座屈しないことを、応力の和で確かめます。曲げの項は ① と同じく α で割り、増幅後の値にします。
-          <Eq n="10" strong tex={String.raw`\sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cl}`} note="右辺は局部座屈の許容値(① の σcl。出典の記号では σcal、局部座屈に対する許容応力度)。局部座屈の応力そのものではない。" />
+          <Eq n="10" strong tex={String.raw`\sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cl}`} note="右辺は局部座屈の限界値(① の σcl。出典の記号では σcal、局部座屈に対する許容応力度)。局部座屈の応力そのものではない。" />
         </Step>
         <Table
           head={['', '何の照査か', '細長い柱', '板の薄い柱']}

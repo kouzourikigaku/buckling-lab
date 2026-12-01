@@ -314,7 +314,7 @@ export class Stage6Show extends ShowBase {
           ? '箱形の柱。薄い板を4枚、溶接して作る'
           : t < 16
             ? '柱ごと曲がる全体座屈と、板が波打つ局部座屈'
-            : '①局部座屈 → ②全体座屈 → ③複合座屈 の順に照査する';
+            : '①局部座屈 → ②全体座屈 → ③軸力と曲げの組合せ の順に照査する';
       this.look(0, 2.3, 2.6, 3.4, 28 + Math.sin(c * 0.3) * 10, 12);
     } else if (s === 1) {
       this.show(this.gOne);
@@ -330,7 +330,7 @@ export class Stage6Show extends ShowBase {
           : t < 9
             ? '全体座屈: 柱が、柱ごと弓なりに曲がる(断面の狭い向きへ)'
             : t < 14
-              ? '曲がりの内側は圧縮が増えて降伏(赤)、外側は引張(オレンジ)'
+              ? '大きく曲がると、内側は圧縮が増えて降伏(赤)。外側は圧縮が減り、ここでは引張(オレンジ)に変わる'
               : '断面の形は変わらない。決め手は、柱の細長さ';
       this.look(0.4, 2.3, 2.9, 3.4, 20, 8);
     } else if (s === 2) {
@@ -441,7 +441,7 @@ export class Stage6Show extends ShowBase {
       const load = p * (1 - 0.6 * thin);
       this.box.update({ Dx, Al, m: 8, mode: 'panel', load, sig: { avg: 0.75 * load, el: thin > 0 ? 0.75 * 0.35 * (1 - 0.6 * thin) : undefined, bx: KB * Dx } });
     } else {
-      // 計算へ(3D の場面10): 箱形の柱をゆっくり回して見せる。③複合座屈は映像7
+      // 計算へ(3D の場面10): 箱形の柱をゆっくり回して見せる。③軸力と曲げの組合せは映像7
       this.show(this.gOne);
       this.box.update(still);
       this.caption = '①②の数字は計算ツールで。③ 軸力と曲げの組合せは映像7';

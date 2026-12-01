@@ -20,7 +20,7 @@ function dotMesh(color: string, r = 0.085) {
 
 /**
  * 照査② の例(板が薄く、柱が太短い)。cy = σbcy/σy、cz = σbcz/σy(α で割る前)。
- * 強軸の曲げの許容値は σy(箱形は横倒れで下げない。道示 H24 II 3.2.1)として、①の曲げの項にも同じ値を使う
+ * 強軸の曲げの限界値は σy(箱形は横倒れで下げない。道示 H24 II 3.2.1)として、①の曲げの項にも同じ値を使う
  */
 export const EX2 = { lamY: 0.35, lamZ: 0.5, R: 1.0, n: 0.15, cy: 0.25, cz: 0.05 };
 export function ex2Values(e = EX2) {
@@ -128,7 +128,7 @@ class Graph3 {
     if (key === this.surfKey) return;
     this.surfKey = key;
     const al = (n: number, pe: number) => 1 - (amp * n) / (0.8 * pe);
-    // 軸力の上限: 許容値か、どちらかの α が 0 になる所
+    // 軸力の上限: 限界値か、どちらかの α が 0 になる所
     const nTop = Math.min(pu, (0.8 * Math.min(pey, pez)) / Math.max(amp, 1e-6)) * 0.999;
     const NI = 40;
     const NJ = 16;
@@ -609,7 +609,7 @@ export class Stage7Show extends ShowBase {
                 ? '断面の広い向きへ曲げる力 = 強軸まわりの曲げ。グラフの横'
                 : t < 18
                   ? '狭い向きへ曲げる力 = 弱軸まわりの曲げ。グラフの奥行き'
-                  : '3つの使用割合の和 = 1 の面。内側なら OK(増幅を考えない場合)';
+                  : '3つの使用割合の和 = 1 の面(照査①だけ)。内側なら①は限界内(増幅を考えない場合)';
       } else if (s === 4) {
         const t = this.cyc(26, c);
         amp = ramp(t, 12, 16);
@@ -653,8 +653,8 @@ export class Stage7Show extends ShowBase {
           : t < 13
             ? '圧縮されたフランジが横へはらみ、はりがねじれて倒れる = 横倒れ座屈'
             : t < 18
-              ? 'だから強軸の曲げの許容値 σbagy は、横倒れを考えて下げる'
-              : '弱軸まわりの曲げでは横倒れしない。ねじれに強い箱形断面も、許容値を下げない';
+              ? 'だから強軸の曲げの限界値 σbagy は、横倒れを考えて下げる'
+              : '弱軸まわりの曲げでは横倒れしない。ねじれに強い箱形断面も、限界値を下げない';
       this.look(0, 1.2, 4.6, 2.6, 40 + Math.sin(c * 0.25) * 8, 30);
     } else if (s === 7 || s === 9) {
       // 照査②: 2方向の曲げで、1つの角に圧縮が集まる。角の応力 ≦ σcl
@@ -727,7 +727,7 @@ export class Stage7Show extends ShowBase {
       this.g3.setSurface(v.pu, v.pey, v.pez, 1);
       this.g3.showSurface(true, 1);
       this.g3.tags[0].visible = false;
-      // 3軸のグラフの曲げは、曲げの許容値(σy とする)に対する割合 = cy・cz
+      // 3軸のグラフの曲げは、曲げの限界値(σy とする)に対する割合 = cy・cz
       this.boxBeamColumn(l.n, l.cy, l.cz, v.ay, v.az);
       this.g3.setPoint(true, v.ok, l.n, l.cy, l.cz, v.pu, v.pey, v.pez);
       this.caption = '';

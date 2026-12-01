@@ -33,7 +33,7 @@ export interface CheckInput {
   sc: number;
   sbcy: number;
   sbcz: number;
-  /** 横倒れ座屈の許容値 σbgy(局部座屈を考慮しない値)。曲げの基準値 σb0 は σy とする */
+  /** 横倒れ座屈の限界値 σbgy(局部座屈を考慮しない値)。曲げの基準値 σb0 は σy とする */
   sbgy: number;
 }
 
@@ -63,7 +63,7 @@ export interface CheckResult {
    */
   corner: number;
   u4: number;
-  /** 安全率 = 許容値 ÷ 発生応力(軸力だけの照査)と、1/U(組合せ) */
+  /** 余裕の倍率 = 限界値 ÷ 発生応力(軸力だけの照査)と、1/U(組合せ) */
   sfLocal: number;
   sfGlobal: number;
   sfCombined: number;

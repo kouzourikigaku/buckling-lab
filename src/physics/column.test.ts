@@ -174,7 +174,7 @@ test('板: 有効幅を見込んだ強さは、理論値と降伏の間にあり
   assert.equal(p.plateState(1.0, 0.5), 'ultimate');
 });
 
-test('複合座屈(映像用の無次元の形): check.ts と同じ式で、限界の線・安全率がつじつまが合う', async () => {
+test('軸力と曲げの組合せ(映像用の無次元の形): check.ts と同じ式で、限界の線・安全率がつじつまが合う', async () => {
   const b = await import('./beamcolumn.ts');
   const c = await import('./check.ts');
   // α = 1 − σc/(0.8σe): 軸力が 0.8σe の半分なら 0.5
@@ -193,7 +193,7 @@ test('複合座屈(映像用の無次元の形): check.ts と同じ式で、限�
     const sf = b.safety(n, m, pu, pe);
     assert.ok(sf >= 1 ? g <= sf + 1e-9 && g >= 1 : g >= sf - 1e-9 && g <= 1, `g=${g} 1/U=${sf}`);
   }
-  // 曲げがなければ、安全率 = 許容値 ÷ 発生応力
+  // 曲げがなければ、余裕の倍率 = 限界値 ÷ 発生応力
   assert.ok(Math.abs(b.safety(0.2, 0, 0.336, 1.5625) - 0.336 / 0.2) < 1e-9);
   // check.ts の式(1方向の曲げ)と同じ値になる
   const sy = 235;
