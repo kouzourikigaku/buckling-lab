@@ -81,7 +81,13 @@ export default function App() {
       openDoc(d.tab, d.id);
     };
     window.addEventListener('open-formulas', on);
-    return () => window.removeEventListener('open-formulas', on);
+    // まとめの「次の映像へ」
+    const onStage = (e: Event) => openStage((e as CustomEvent<number>).detail);
+    window.addEventListener('open-stage', onStage);
+    return () => {
+      window.removeEventListener('open-formulas', on);
+      window.removeEventListener('open-stage', onStage);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // 映像の場面が進んだら、進み具合を記録する(映像ごとに、いちばん先まで見た割合)。

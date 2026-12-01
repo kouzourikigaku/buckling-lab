@@ -111,6 +111,7 @@ export default function Stage4() {
 
   return (
     <StoryShell
+      lesson={4}
       scene={scene}
       total={SCENES.length}
       text={SCENES[scene]}

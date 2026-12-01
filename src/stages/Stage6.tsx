@@ -74,6 +74,7 @@ export default function Stage6() {
 
   return (
     <StoryShell
+      lesson={6}
       scene={scene}
       total={SCENES.length}
       text={SCENES[scene]}

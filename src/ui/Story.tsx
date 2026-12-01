@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from 'react';
 import type { ShowBase } from '../three/kit.ts';
 import { Rich, Term } from './glossary.tsx';
 import { FitTex } from './Tex.tsx';
+import { LESSONS, LessonGoals, LessonWrap, openStageNo } from './lessons.tsx';
 
 /**
  * 映像の視点の調整(全映像で共通・保存される)。右上の「視点」を押すと、平行移動・寄り/引き・元に戻すのボタンが出る。
@@ -105,6 +106,11 @@ export function updateClip(root: Element | null, clip: Clip) {
   if (track) {
     track.style.opacity = '1';
     track.style.pointerEvents = 'auto';
+    const now = String(Math.round((clip.done && !clip.loop ? 1 : clip.p) * 100));
+    if (track.getAttribute('aria-valuenow') !== now) {
+      track.setAttribute('aria-valuenow', now);
+      track.setAttribute('aria-valuetext', `この場面の再生位置 ${now}%${PAUSED ? '(一時停止中)' : ''}`);
+    }
   }
   const w = `${(clip.done && !clip.loop ? 1 : clip.p) * 100}%`;
   if (bar) {
@@ -173,8 +179,22 @@ export function seekScene(p: number) {
  */
 export function SceneDots(props: { total: number; scene: number; onScene: (n: number) => void; lab?: string }) {
   const { total, scene } = props;
+  const labName = props.lab === '計' ? '計算' : '実験室';
   return (
-    <div className="flex flex-wrap items-center justify-center gap-0.5 sm:gap-1">
+    <>
+    <select
+      value={scene}
+      onChange={(e) => props.onScene(Number(e.target.value))}
+      aria-label="場面を選ぶ"
+      className="num h-11 max-w-full rounded-lg border border-studio-600 bg-studio-900 px-2 text-sm font-bold sm:hidden"
+    >
+      {Array.from({ length: total }, (_, i) => (
+        <option key={i} value={i}>
+          {props.lab && i === total - 1 ? `${labName}(${i + 1} / ${total})` : `場面 ${i + 1} / ${total}`}
+        </option>
+      ))}
+    </select>
+    <div className="hidden flex-wrap items-center justify-center gap-1 sm:flex">
       {Array.from({ length: total }, (_, i) => {
         const isLab = !!props.lab && i === total - 1;
         const cls =
@@ -190,13 +210,14 @@ export function SceneDots(props: { total: number; scene: number; onScene: (n: nu
             onClick={() => props.onScene(i)}
             aria-current={i === scene ? 'step' : undefined}
             aria-label={isLab ? (props.lab === '計' ? '計算へ' : '実験室へ') : `場面 ${i + 1} へ`}
-            className={`num flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold leading-none sm:h-6 sm:w-6 sm:text-[11px] ${cls}`}
+            className={`num flex h-8 w-8 items-center justify-center rounded-full border text-[12px] font-bold leading-none ${cls}`}
           >
             {isLab ? props.lab : i + 1}
           </button>
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -215,9 +236,28 @@ export function ClipBar() {
     <div
       data-clip-track
       role="slider"
-      aria-label="この場面の再生位置(つまみを押すと一時停止・再生)"
-      className="absolute inset-x-0 bottom-0 z-[7] h-9 cursor-pointer touch-none transition-opacity"
+      tabIndex={0}
+      aria-label="この場面の再生位置(スペースキーで一時停止・再生、左右の矢印キーで移動)"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={0}
+      className="absolute inset-x-0 bottom-0 z-[7] h-9 cursor-pointer touch-none transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-comp"
       style={{ opacity: 0, pointerEvents: 'none' }}
+      onKeyDown={(e) => {
+        const now = Number(e.currentTarget.getAttribute('aria-valuenow') ?? 0) / 100;
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          setPaused(!isPaused());
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          setPaused(true);
+          seekScene(Math.max(0, Math.min(1, now + (e.key === 'ArrowLeft' ? -0.1 : 0.1))));
+        } else if (e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          setPaused(true);
+          seekScene(e.key === 'Home' ? 0 : 1);
+        }
+      }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         const knob = e.currentTarget.querySelector<HTMLElement>('[data-clip-knob]');
@@ -382,6 +422,8 @@ export function StoryShell(props: {
   note?: string;
   /** 最後の場面へ進むボタンの文(既定は「実験室へ ▶」) */
   labLabel?: string;
+  /** 映像の番号(到達目標・まとめ・次の映像を出す) */
+  lesson?: number;
 }) {
   const { scene, total, text } = props;
   const isLab = scene === total - 1;
@@ -396,7 +438,7 @@ export function StoryShell(props: {
     window.dispatchEvent(new CustomEvent('scene-change', { detail: { scene, total } }));
   }, [scene, total]);
   return (
-    <div className="mt-1 pb-20 lg:pb-0" data-shell>
+    <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell>
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3">
         <div data-vbox className="relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950">
           <canvas ref={props.canvasRef} className="block h-[48dvh] min-h-[320px] w-full lg:h-[72dvh]" />
@@ -412,6 +454,7 @@ export function StoryShell(props: {
           <p key={`b${scene}`} className="telop rounded-xl bg-studio-800/70 px-3 py-2 text-[14px] leading-relaxed text-ink sm:px-4 sm:py-3 sm:text-base">
             <Rich text={text.body} />
           </p>
+          {scene === 0 && props.lesson && <LessonGoals no={props.lesson} />}
           {isLab && props.lab && (
             <button
               onClick={() => labRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
@@ -434,7 +477,7 @@ export function StoryShell(props: {
               <span className="text-ink-dim"> … 読んだら「映像に戻る」でこの場面へ</span>
             </p>
           )}
-          <div className="fixed inset-x-0 bottom-0 z-20 mt-auto flex items-center gap-2 border-t border-studio-700 bg-studio-950/95 px-3 py-2 backdrop-blur lg:sticky lg:z-10 lg:border-t-0 lg:mx-0 lg:px-0 lg:pt-2 lg:pb-0">
+          <div className="fixed inset-x-0 bottom-0 z-20 mt-auto flex items-center gap-2 border-t border-studio-700 bg-studio-950/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur lg:sticky lg:z-10 lg:border-t-0 lg:mx-0 lg:px-0 lg:pt-2 lg:pb-0">
             <button
               onClick={() => props.onScene(scene - 1)}
               disabled={scene === 0}
@@ -444,14 +487,20 @@ export function StoryShell(props: {
             </button>
             <div className="flex min-w-0 flex-1 flex-col items-center gap-1" aria-label={`場面 ${scene + 1} / ${total}(${Math.round(frac * 100)}%)`}>
               <SceneDots total={total} scene={scene} onScene={props.onScene} lab={props.lab === undefined ? undefined : props.labLabel?.startsWith('計算') ? '計' : '実'} />
-              <span className="num text-[11px] font-bold leading-none text-ink-dim">
+              <span className="num hidden text-[11px] font-bold leading-none text-ink-dim sm:inline">
                 {scene + 1} / {total} ・ {Math.round(frac * 100)}%
               </span>
             </div>
             {isLab ? (
-              <button onClick={() => props.onScene(0)} className="h-12 whitespace-nowrap rounded-xl border border-studio-600 px-4 text-sm font-bold">
-                最初から見る
-              </button>
+              props.lesson && LESSONS[props.lesson + 1] ? (
+                <button onClick={() => openStageNo(props.lesson! + 1)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-4 text-base font-bold text-studio-950">
+                  映像{props.lesson + 1}へ ▶
+                </button>
+              ) : (
+                <button onClick={() => props.onScene(0)} className="h-12 whitespace-nowrap rounded-xl border border-studio-600 px-4 text-sm font-bold">
+                  最初から見る
+                </button>
+              )
             ) : (
               <button data-next onClick={() => props.onScene(scene + 1)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-6 text-base font-bold text-studio-950">
                 {scene === total - 2 ? (props.labLabel ?? '実験室へ ▶') : '次へ ▶'}
@@ -465,6 +514,7 @@ export function StoryShell(props: {
           {props.lab}
         </div>
       )}
+      {isLab && props.lesson && <LessonWrap no={props.lesson} onRestart={() => props.onScene(0)} />}
       {props.note && (
         <details className="mt-4 px-1 text-xs leading-relaxed text-ink-dim">
           <summary className="cursor-pointer py-1 text-sm font-bold">計算の前提を見る</summary>
