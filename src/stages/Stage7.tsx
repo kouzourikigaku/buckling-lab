@@ -186,6 +186,9 @@ function Side({ scene }: { scene: number }) {
         <p className="text-xs leading-relaxed">
           <Tex>{'\\sigma_{cal}'}</Tex> … 局部座屈に対する許容応力度(映像5・6 の <Tex>{'\\sigma_{cl}'}</Tex>。局部座屈の応力そのものではない)。出典: {SRC}(式3.2.7-5)。
         </p>
+        <p className="mt-1 text-xs leading-relaxed text-ink-dim">
+          照査① の曲げの許容値 <Tex>{'\sigma_{bagy}'}</Tex>・<Tex>{'\sigma_{bao}'}</Tex> は、局部座屈を考慮しない値(同基準 表3.1.8-5)。曲げで押される板の局部座屈は、この ② で確かめる、と読んでいます。① の曲げの許容値を <Tex>{'\sigma_{cal}'}</Tex> で頭打ちにすると、② は ① より厳しくなることがなく、② を別に置く意味がなくなるためです(座屈ラボの読み方)。
+        </p>
         <table className="mt-2 w-full text-xs">
           <thead>
             <tr className="text-ink-dim">
