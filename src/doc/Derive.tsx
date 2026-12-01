@@ -113,21 +113,21 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
               </Step>
       <Step n={4} title="式を整理して、解の形を見つける">
         両辺を EI で割り、k² = P/EI とおくと y″ + k²y = 0。これを y″ = −k²y と読むと、「曲がり具合は、ずれ y に比例して逆向き」。ずれが大きい所ほど強く元に戻る向きに曲がる形は、波(sin・cos)です。
-        <Eq tex={String.raw`y=A\sin kx+B\cos kx`} note="確かめ: (sin kx)″ = −k² sin kx。2回微分すると −k² 倍の自分に戻る。" />
+        <Eq tex={String.raw`y=C_1\sin kx+C_2\cos kx`} note="C₁・C₂ は両端の条件で決まる定数(積分定数)。確かめ: (sin kx)″ = −k² sin kx。2回微分すると −k² 倍の自分に戻る。" />
       </Step>
       <Step n={5} title="両端の条件(両端ピン)を入れる">
         両端は横に動けないので、x = 0 と x = l で y = 0。
-        <Eq tex={String.raw`x=0:\;B=0\qquad x=l:\;A\sin kl=0`} />
+        <Eq tex={String.raw`x=0:\;C_2=0\qquad x=l:\;C_1\sin kl=0`} />
       </Step>
       <Step id="d1-pe" n={6} title="分かれ道">
-        A = 0 なら、まっすぐのまま(どんな荷重でも成り立つ)。A ≠ 0 で成り立つのは sin kl = 0、つまり kl = nπ(n = 1, 2, 3…)のときだけ。これが「曲がったまま釣り合える」荷重です。曲がりの大きさ A は決まらず、形だけが決まります。いちばん小さい n = 1 をとると、
+        C₁ = 0 なら、まっすぐのまま(どんな荷重でも成り立つ)。C₁ ≠ 0 で成り立つのは sin kl = 0、つまり kl = nπ(n = 1, 2, 3…)のときだけ。これが「曲がったまま釣り合える」荷重です。曲がりの大きさ C₁ は決まらず、形だけが決まります。いちばん小さい n = 1 をとると、
         <Eq tex={String.raw`kl=\pi\;\to\;k^2=\dfrac{\pi^2}{l^2}\;\to\;\dfrac{P}{EI}=\dfrac{\pi^2}{l^2}`} />
                   <Eq n="2" strong tex={String.raw`P_e=\dfrac{\pi^2EI}{l^2}`} note="オイラーの座屈荷重" />
                 n = 2 は半波が2つの形で、荷重は4倍。π は、座屈の形がサインカーブであることから来ています。
         <P id="d1-k">
-          <b>曲がり具合 1/ρ は、ずれ y に比例する</b>: 形 y = A sin(πx/l) を2回微分すると y″ = −(π/l)² × y。だから 1/ρ = −y″ = (π/l)² × y です。曲がりを大きくしても(A が増えても)形は同じまま膨らむので、どの高さでも曲がり具合はずれと同じ割合で増えます。係数 (π/l)² の π は、形がサインカーブであることから来ています。
+          <b>曲がり具合 1/ρ は、ずれ y に比例する</b>: 形 y = C₁ sin(πx/l) を2回微分すると y″ = −(π/l)² × y。だから 1/ρ = −y″ = (π/l)² × y です。曲がりを大きくしても(C₁ が増えても)形は同じまま膨らむので、どの高さでも曲がり具合はずれと同じ割合で増えます。係数 (π/l)² の π は、形がサインカーブであることから来ています。
         </P>
-        <Eq tex={String.raw`y=A\sin\dfrac{\pi x}{l}\;\to\;\dfrac{1}{\rho}=-y''=\left(\dfrac{\pi}{l}\right)^2y`} />
+        <Eq tex={String.raw`y=C_1\sin\dfrac{\pi x}{l}\;\to\;\dfrac{1}{\rho}=-y''=\left(\dfrac{\pi}{l}\right)^2y`} />
         <Eq tex={String.raw`\text{戻す力 }EI\times\dfrac{1}{\rho}=\dfrac{\pi^2EI}{l^2}\times y`} />
         <P>
           <b>言葉で言い直すと</b>: 曲げる側は P × y、戻す側は EI × 1/ρ = EI(π/l)² × y(サインカーブでは、曲がり具合 1/ρ がずれ y に比例し、その係数が (π/l)²)。どちらにも y が掛かっているので、y では勝負がつかない。比べるのは y の前の係数で、P は外力なので上げられ、EI(π/l)² は材料・断面・長さで決まって動かない。P が EI(π/l)² = π²EI/l² に追いついた所が座屈荷重です(映像2 の綱引き)。

@@ -661,7 +661,7 @@ export class Stage8Show extends ShowBase {
         t < 2.5
           ? '腹板の上に、小さな四角を描いておく'
           : t < 6.5
-            ? 'せん断は、四角の上の辺と下の辺を逆向きにずらす。四角はひし形になる'
+            ? 'せん断は、四角の上の辺と下の辺を逆向きにずらす。四角は斜めにゆがむ(平行四辺形)'
             : '斜めの一方(オレンジ)は伸び、もう一方(青)は縮む。せん断は、斜めの引張と斜めの圧縮の組み合わせ';
       this.look(0, 0.1, 2.9, 2.0, 18, 8);
     } else if (s === 4) {
@@ -898,13 +898,13 @@ export class Stage8Show extends ShowBase {
       const v = lab8Values(l);
       this.girder(l.ab * B, 1, l.nh ? H_POS[l.nh] : []);
       const tot = Math.max(1e-6, v.xs + v.xt);
-      const amp = 0.32 * ramp(v.value, 0.6, 1.3);
+      const amp = 0.32 * ramp(v.value, 1, 1.6); // 条件を超えた度合いの模式表示(座屈の発生の予測ではない)
       const sy = ALLOW[l.grade].sa * 1.7;
       this.gir.update({ bend: (amp * v.xs) / tot, shear: (amp * v.xt) / tot, dirAt: () => 1, sBend: l.sigma / sy });
       this.edgeLoads('bend', l.ab * B, Math.min(1.2, l.sigma / 200));
       this.edgeLoads('shear', l.ab * B, Math.min(1.2, l.tau / 100));
       this.gir.glow(0, l.nh ? 1 : 0);
-      this.caption = v.value > 1 ? '11.4.3 の間隔の条件を満たさない(絵の波は大きく誇張)' : '11.4.3 の間隔の条件を満たす';
+      this.caption = v.value > 1 ? '11.4.3 の間隔の条件を満たさない(波は条件を超えた度合いを示す模式。座屈の予測ではない)' : '11.4.3 の間隔の条件を満たす(波は出さない)';
       this.look(0, 0.15, Math.max(2.6, (l.ab * B) / 2 + 1.1), 2.2, 22, 10);
     }
     this.endArrows();

@@ -26,7 +26,10 @@ export const sigmaCrBend = (b: number, t: number, k = K_BEND) => k * C_PLATE * (
 /** せん断の座屈応力 τcr(N/mm²) */
 export const tauCr = (a: number, b: number, t: number) => kShear(a, b) * C_PLATE * (t / b) ** 2;
 
-/** 一般論の相関: (σ/σcr)² + (τ/τcr)²。1 以下なら座屈しない(弾性・安全率なし) */
+/**
+ * 弾性座屈の相関の近似: (σ/σcr)² + (τ/τcr)²。σ は純曲げ型(±σ の直線分布)の圧縮縁の応力、σcr は k = 23.9(長いパネル)、
+ * 周辺単純支持のパネル。1 以下は、この近似で座屈しない目安(弾性・安全率なし)。一様な圧縮とせん断の組合せなど、ほかの応力分布には使わない
+ */
 export const interaction = (s: number, sCr: number, tau: number, tCr: number) => (s / sCr) ** 2 + (tau / tCr) ** 2;
 
 // ---- 道路橋示方書(平成24年版)II 11.4.3(2): 垂直補剛材の間隔 ----

@@ -37,9 +37,9 @@ const SCENES: SceneText[] = [
     body: '支点の近くを、縦に薄く切った板の束と考えます。左は支点が押し上げ、右は荷重が押し下げます。つながっていなければ、隣どうしが上下にずれてしまいます(トランプの束をずらすように)。実際の桁は腹板でつながっていて、どの切れ目でも、左の片には下向き、右の片には上向きの力が働き合って、ずれを止めています。この逆向きの対がせん断力、腹板の断面 1mm² あたりの大きさがせん断応力 τ(タウ)です。中央に荷重を載せたこの桁では、左の支点から荷重の直前まで、せん断力の大きさは同じです。',
   },
   {
-    kicker: 'ひし形',
+    kicker: 'ゆがみ',
     head: 'ずらすと、斜めに伸びて、斜めに縮む',
-    body: '腹板の上に小さな四角を描き、上の辺と下の辺を逆向きにずらします。四角はひし形になり、斜めの一方は伸び、もう一方は縮みます。つまり、せん断を受けた板の中には、斜めの引張と斜めの圧縮が隠れています。向きは 45°、大きさはどちらも τ です。',
+    body: '腹板の上に小さな四角を描き、上の辺と下の辺を逆向きにずらします。四角は斜めにゆがみ(平行四辺形)、斜めの一方は伸び、もう一方は縮みます。つまり、せん断を受けた板の中には、斜めの引張と斜めの圧縮が隠れています。せん断だけを取り出して見ると(純せん断)、向きは 45°、大きさはどちらも τ です。',
   },
   {
     kicker: 'せん断の座屈',
@@ -239,7 +239,7 @@ function Side({ scene, dotRef, arcRef }: { scene: number; dotRef: Ref<SVGCircleE
   if (scene === 3)
     return (
       <Box title="せん断 = 斜めの引張 + 斜めの圧縮">
-        <svg viewBox="0 0 240 110" className="mx-auto mt-1 block w-full max-w-[300px]" role="img" aria-label="四角がひし形になる図">
+        <svg viewBox="0 0 240 110" className="mx-auto mt-1 block w-full max-w-[300px]" role="img" aria-label="四角が斜めにゆがんだ形になる図">
           <rect x="20" y="25" width="60" height="60" fill="none" stroke="#1f2a44" strokeWidth="1.5" />
           <text x="50" y="104" fontSize="10" textAnchor="middle" fill="#44536e">ずらす前</text>
           <path d="M110 55 L132 55" stroke="#6d28d9" strokeWidth="2" markerEnd="url(#ar8)" />

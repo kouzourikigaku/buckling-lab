@@ -22,7 +22,7 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
             head={['R の範囲', '低減率 σcl/σy']}
             rows={[
               ['R ≦ 0.7', '1.0(低減なし)'],
-              ['R > 0.7', '0.5 / R²'],
+              ['R > 0.7', '0.5 / R²(R = 0.7 のすぐ上で 1 を超える分は 1 とする)'],
             ]}
           />
           <Eq n="2" strong tex={String.raw`\sigma_{cl}=\sigma_y\times\text{低減率}`} />
