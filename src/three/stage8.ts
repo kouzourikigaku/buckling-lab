@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { spacingCheck } from '../physics/web.ts';
+import { ALLOW, H_POS, spacingCheck } from '../physics/web.ts';
+import type { Grade } from '../physics/web.ts';
 import { writeStressColor } from './common.ts';
 import { SurfGrid } from './stage5.ts';
 import { ShowBase, arrow, label, placeArrow, ramp } from './kit.ts';
@@ -212,6 +213,7 @@ class Girder {
 
 /** 実験室の入力 */
 export interface Lab8 {
+  grade: Grade;
   bt: number;
   ab: number;
   nh: 0 | 1 | 2;
@@ -227,8 +229,10 @@ export function lab8Values(l: Lab8) {
   return { b, t, a, ...spacingCheck(l.sigma, l.tau, a, b, t, l.nh) };
 }
 
+export const LAB8_0: Lab8 = { grade: 'SM490Y', bt: 120, ab: 1, nh: 0, sigma: 150, tau: 60 };
+
 export class Stage8Show extends ShowBase {
-  lab: Lab8 = { bt: 150, ab: 1, nh: 0, sigma: 120, tau: 60 };
+  lab: Lab8 = LAB8_0;
   /** 相関の場面の点(σ/σcr, τ/τcr)。横の欄のグラフが毎フレーム読む */
   pt = { x: 0, y: 0, on: false };
   private gir = new Girder(12);
@@ -552,6 +556,126 @@ export class Stage8Show extends ShowBase {
                 ? 'k = 5.34 + 4(b/a)²(a ≧ b)。b はフランジの間、a は補剛材の間隔'
                 : '補剛材の間隔 a を狭めると k が上がり、しわは小さくなる';
       this.look(0, 0.2, 3.6, 2.3, 22, 10);
+    } else if (s === 5) {
+      // 相関: 曲げだけ 0.9 → せん断を足すと四分円に届いて座屈
+      this.girder(2, 1);
+      const t = this.cyc(18, c);
+      const fade = 1 - ramp(t, 17, 18);
+      const x = 0.9 * ramp(t, 1, 5) * fade;
+      const y = 0.44 * ramp(t, 7, 12) * fade;
+      const r = x * x + y * y;
+      const amp = 0.3 * ramp(r, 0.85, 1.0);
+      this.gir.update({ bend: amp * (x * x) / Math.max(r, 1e-6), shear: amp * (y * y) / Math.max(r, 1e-6), dirAt: () => 1, sBend: 0.6 * x });
+      this.edgeLoads('bend', 2, x);
+      this.edgeLoads('shear', 2, y);
+      this.pt = { x, y, on: true };
+      this.caption =
+        t < 6
+          ? '曲げだけで σ = 0.9 σcr。単独なら、まだ座屈しない'
+          : t < 12
+            ? 'そこへ、単独なら座屈しない小さなせん断を足していく'
+            : '(σ/σcr)² + (τ/τcr)² = 1 の四分円に届いたところで座屈する';
+      this.look(0, 0.1, 2.4, 2.0, 22, 10);
+    } else if (s === 6) {
+      // 道示①: 垂直補剛材の間隔(a)と腹板の厚さ(t)を決める
+      this.girder(8, 4);
+      const t = this.cyc(15, c);
+      this.gir.update({ sBend: 0.45, bend: 0, shear: 0 });
+      this.gir.glow(t < 5 ? 0.6 + 0.4 * Math.sin(c * 4) : t > 10 ? 1 : 0);
+      if (t > 5) {
+        this.rect(this.outline, -2, -B / 2, 0, B / 2, 0.05);
+        this.put('a', -1, -B / 2 - 0.5, 0.3, 1.5);
+        this.put('b', -1, 0.3, 0.3, 1.5);
+        this.put('t', -1, -0.4, 0.4, 1.5);
+      }
+      if (t > 10) this.put('vst', 2, B / 2 + 0.5, 0.4, 1.5);
+      this.caption =
+        t < 5
+          ? '道示は、腹板の厚さ t と、垂直補剛材の間隔 a を決める規定で座屈を防ぐ'
+          : t < 10
+            ? '間隔の式は、パネルの縁の圧縮応力 σ とせん断応力 τ の相関の形(右の欄)'
+            : '補剛材は、枠として動かないだけの硬さ(必要剛比 γv)が要る';
+      this.look(-0.5, 0, 4.6, 2.4, 24, 12);
+    } else if (s === 7) {
+      // 道示②: 水平補剛材(圧縮側)
+      const t = this.cyc(16, c);
+      const hs = t < 5.5 ? [] : t < 10.5 ? H_POS[1] : H_POS[2];
+      this.girder(4, 2, hs);
+      const fade = 1 - ramp(t, 15, 16);
+      const ph = t < 5.5 ? t : t < 10.5 ? t - 5.5 : t - 10.5;
+      this.gir.update({ bend: 0.34 * ramp(ph, 1, 3.5) * fade, sBend: 0.7 });
+      this.gir.glow(0, hs.length ? 1 : 0);
+      this.edgeLoads('bend', 4, 1);
+      if (hs.length) {
+        this.setText('k', hs.length === 1 ? '0.20b' : '0.14b と 0.36b');
+        this.put('k', 0, B / 2 + 0.6);
+        this.put('hst', 1.4, B / 2 - hs[hs.length - 1] * B - 0.35, -0.3, 1.2);
+      }
+      this.caption =
+        t < 5.5
+          ? '水平補剛材なし: 圧縮側の大きな区画が波打つ'
+          : t < 10.5
+            ? '圧縮フランジから 0.20b に1段: 波は小さな区画に閉じこめられ、小さくなる'
+            : '2段なら 0.14b と 0.36b。曲げに対して、さらに強くなる';
+      this.look(0, 0.15, 3.6, 2.2, 24, 10);
+    } else if (s === 8) {
+      // 合成応力度: 断面の1点で、曲げの応力とせん断の応力が重なる
+      this.girder(8, 4);
+      const t = this.cyc(12, c);
+      const p = ramp(t, 1, 4);
+      this.gir.update({ sBend: (x) => 0.75 * p * (1 - Math.abs(x + 4) / 8) });
+      const px = -2.6;
+      const py = B / 2 - 0.3;
+      this.point.visible = true;
+      this.point.position.set(px, py, 0.05);
+      if (t > 4) {
+        this.arr(px - 1.0, py, 0.25, 0.75, 0, BLUE);
+        this.arr(px + 1.0, py, 0.25, -0.75, 0, BLUE);
+        this.arr(px + 0.35, py - 0.45, 0.25, 0, 0.7, '#6d28d9');
+        this.arr(px - 0.35, py + 0.25, 0.25, 0, -0.7, '#6d28d9');
+        this.put('pt', px, py + 0.75, 0.3, 1.3);
+      }
+      this.caption =
+        t < 4
+          ? '中間支点の近くのように、曲げもせん断も大きい断面がある'
+          : t < 8
+            ? '照査するのは断面の1点。曲げの応力 σb と、せん断の応力 τb が重なる'
+            : '鋼が降伏しないかを見る強度の照査。パネルが波打つかどうかではない';
+      this.look(-1.5, 0, 4.2, 2.4, 22, 10);
+    } else if (s === 9) {
+      // 座屈のあと: 斜めの引張の帯 + 補剛材(圧縮の柱)+ フランジ = トラス
+      this.girder(8, 4);
+      const t = this.cyc(15, c);
+      const fade = 1 - ramp(t, 14, 15);
+      const p = ramp(t, 0.5, 3) * fade;
+      const sag = (x: number) => 0.15 * p * Math.cos((Math.PI * x) / 8);
+      this.gir.update({ shear: 0.26 * ramp(t, 2, 5) * fade, dirAt: left, sBend: (x) => 0.5 * p * (1 - Math.abs(x) / 4), sag });
+      this.tensionBands(ramp(t, 5.5, 8.5) * fade, left);
+      this.gir.glow(ramp(t, 8.5, 10) * fade);
+      this.supportsAt(8, sag);
+      this.arr(0, B / 2 + TF + 1.4, 0, 0, -1.1 * Math.max(0.1, p), INK);
+      if (t > 7 && t < 14) this.put('band', -3, B / 2 + 0.55, 0.3, 1.4);
+      this.caption =
+        t < 5.5
+          ? 'せん断で腹板が波打っても、桁はすぐには壊れない'
+          : t < 9
+            ? 'しわに沿った斜めの帯が、引張で荷重を運ぶ(張力場)'
+            : '補剛材は押される柱、フランジは弦。桁がトラスのように働く';
+      this.look(0, 0, 4.8, 2.6, 18, 10);
+    } else if (s === 10) {
+      // 実験室
+      const l = this.lab;
+      const v = lab8Values(l);
+      this.girder(l.ab * B, 1, l.nh ? H_POS[l.nh] : []);
+      const tot = Math.max(1e-6, v.xs + v.xt);
+      const amp = 0.32 * ramp(v.value, 0.6, 1.3);
+      const sy = ALLOW[l.grade].sa * 1.7;
+      this.gir.update({ bend: (amp * v.xs) / tot, shear: (amp * v.xt) / tot, dirAt: () => 1, sBend: l.sigma / sy });
+      this.edgeLoads('bend', l.ab * B, Math.min(1.2, l.sigma / 200));
+      this.edgeLoads('shear', l.ab * B, Math.min(1.2, l.tau / 100));
+      this.gir.glow(0, l.nh ? 1 : 0);
+      this.caption = v.value > 1 ? '間隔の式が 1 を超えた: 波打つおそれがある' : '間隔の式は 1 以下';
+      this.look(0, 0.15, Math.max(2.6, (l.ab * B) / 2 + 1.1), 2.2, 22, 10);
     }
     this.endArrows();
   }
