@@ -46,7 +46,7 @@ export default function QandA({ go, onStage }: { go: (t: string) => void; onStag
         <Eq tex={String.raw`\text{① 掛ける側(耐力の天井): }\sigma_{cl}=\sigma_y\times\text{低減率}`} />
         <Eq tex={String.raw`\text{② パラメータの中: }R=\sqrt{\sigma_y/\sigma_{el}},\;\lambda=\sqrt{\sigma_y/\sigma_e}`} />
         <Sub>補足 「降伏の進み方は σy で決まる」とは</Sub>
-        <P>座屈は「曲がりへの抵抗」を失う現象です。抵抗を奪うのが降伏で、降伏がいつ始まるかを決めるのが σy です。</P>
+        <P>弾性座屈では、材料が弾性のままでも、軸力による不安定化(押す力 × ずれ)が曲がりへの抵抗に追いつきます。非弾性座屈では、それに加えて、降伏による踏ん張りの低下が効きます。その降伏がいつ始まるかを決めるのが σy です。</P>
         <Eq tex={String.raw`\text{縁の応力}=\text{平均応力}+\text{残留応力}+\text{曲げによる付加応力}`} />
         <P>この縁の応力が σy に達した瞬間に降伏が始まります。つまり、降伏が始まるときの平均応力 = σy − 残留応力 − 付加応力。</P>
         <Table

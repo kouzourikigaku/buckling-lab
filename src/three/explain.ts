@@ -338,7 +338,7 @@ export class ExplainScene {
         this.caption = '引く → 伸びて、引き戻す = 引張(オレンジ)';
       } else {
         d = 0.68 * (ramp(t, 11.5, 13.5) - ramp(t, 16.2, 17));
-        this.caption = d > 0.62 ? '限界。これ以上は押し返せない = 降伏(赤)' : 'もっと強く押すと…';
+        this.caption = d > 0.62 ? '降伏(赤)。押し返す力は保つが、これ以上は増やせない' : 'もっと強く押すと…';
       }
       topY = L0 - d;
       const s = Math.max(-1, Math.min(1, d / 0.64));
@@ -391,9 +391,9 @@ export class ExplainScene {
       const pivot = 0.5 * GAP * lost; // 残ったバネの中心へ回転の中心が移る
       if (t < 2.5) this.caption = '柱が曲がろうとすると、断面は傾こうとする';
       else if (t < 7) this.caption = '片側は縮み、反対側は伸びる。端のバネほど大きく';
-      else if (t < 10.5) this.caption = 'バネは傾きを戻す向きに力を出す。これが「踏ん張り」';
+      else if (t < 10.5) this.caption = 'バネは傾きを戻す向きに、力を上乗せする(矢印)。これが「踏ん張り」';
       else if (t < 14) this.caption = '端のバネは力が大きいうえに、中心から遠くテコもよく効く';
-      else this.caption = '端の1本が限界に達すると、踏ん張りは約4割減。大きく傾く';
+      else this.caption = '端の1本が降伏すると、力は保っても、もう上乗せできない。踏ん張りは約4割減り、大きく傾く';
       const show = ramp(t, 7, 8);
       for (let i = 0; i < N; i++) {
         const len = L0 + tilt * (X[i] - pivot);

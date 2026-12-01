@@ -134,8 +134,8 @@ class Column3D {
     const tags: [string, string][] = [
       ['曲げる力', '#ea580c'],
       ['戻す力', '#0284c7'],
-      ['いまの上限', '#0369a1'],
-      ['柱が持つ本来の戻す力(上限)', '#1e3a8a'],
+      ['いまの上限の目安', '#0369a1'],
+      ['本来の上限(理想の柱)', '#1e3a8a'],
     ];
     for (const [t, c] of tags) {
       const sp = label(t, c, t.length > 12 ? 2.6 : t.length > 4 ? 1.6 : 1);

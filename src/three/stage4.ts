@@ -452,7 +452,7 @@ export class Stage4Show extends ShowBase {
                     ? `${k + 1} 本目: 残留応力 ${Math.round(rs * 100)}%・初期たわみ L/${rn} → 強さ ${Math.round(this.repPaths[k].Pu * 100)}%`
                     : c < tAll + 4
                       ? 'ほかの長さでも同じ。不整の大小で、点は帯(灰色)に散らばる'
-                      : '設計曲線(水色)は、この帯の下側を通るように引かれている';
+                      : '基準の設計曲線(水色)を重ねると、帯のほぼ下側を通る(曲線は多くの試験・解析から決められたもの)';
             } else {
               cloud = 1;
               rep.fill(1);

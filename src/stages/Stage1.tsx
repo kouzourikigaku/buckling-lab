@@ -173,12 +173,12 @@ export default function Stage1() {
                 <dd className="num text-lg font-bold">{M.toFixed(M < 10 ? 1 : 0)} kN·m</dd>
               </div>
               <div className="flex items-baseline justify-between">
-                <dt>縁の応力(降伏に対する割合)</dt>
+                <dt>縁のひずみ(降伏するときのひずみに対する割合)</dt>
                 <dd className={`num text-lg font-bold ${edge >= 1 ? 'text-yield' : ''}`}>{Math.round(Math.min(edge, 9.99) * 100)}%</dd>
               </div>
             </dl>
             <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-              鋼(E = 2.0×10⁵ N/mm²、σy = 355 N/mm²)の長方形断面。M = EI/R は、縁が降伏するまで(100% まで)成り立つ式です。それを超えると赤い部分はもう力を増やせないので、抵抗する力は頭打ちになります(長方形では、縁が降伏したときの 1.5 倍まで)。
+              鋼(E = 2.0×10⁵ N/mm²、σy = 355 N/mm²)の長方形断面。M = EI/R は、縁が降伏するまで(100% まで)成り立つ式です。それを超えると、縁の応力は σy のまま、ひずみだけが増えます(上の 100% を超える数字は、ひずみの割合)。赤い部分は力を保ったまま、もう力を増やせないので、抵抗する力は頭打ちに近づきます(長方形では、縁が降伏したときの 1.5 倍まで)。
             </p>
           </Card>
         </div>

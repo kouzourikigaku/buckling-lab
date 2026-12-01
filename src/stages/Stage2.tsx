@@ -63,7 +63,7 @@ function LeOverlay({ phase }: { phase: number }) {
         <div className={`${card} border-rose-300 ${phase >= 2 ? 'hidden sm:block' : ''}`}>
           <p className="text-[11px] font-bold" style={{ color: '#e11d48' }}>実際は、l の代わりに有効座屈長 le</p>
           <FitTex className="text-[16px] sm:text-xl">{String.raw`${LE} = K \times ${L}`}</FitTex>
-          <p className="text-[10px] leading-tight text-ink-dim">le = 曲がった形のサインカーブ半分の長さ(赤い線)。K は端の固定のしかたで決まる係数(有効座屈長係数)</p>
+          <p className="text-[10px] leading-tight text-ink-dim">le = 同じ力で座屈する両端ピンの柱の長さ。赤い線は、曲がった形の中でサインカーブ半分にあたる部分の目安。K は端の支え方で決まる係数(有効座屈長係数)</p>
         </div>
       )}
       {phase >= 2 && (
@@ -214,7 +214,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '支え方',
     head: '支え方で、強さは16倍も変わる',
-    body: '綱引きの式 π²EI/l² は、両端ピンの柱で導いたものです。端を固定すると曲がる形が変わり、サインカーブ半分の長さ(赤い線)が変わります。これが有効座屈長 le = K × l で、実際は式の l の代わりに le を使います。両端ピンに比べて、両端固定(le = 0.5 l)は4倍、片持ち(le = 2 l)は4分の1です。',
+    body: '綱引きの式 π²EI/l² は、両端ピンの柱で導いたものです。端を固定すると曲がる形が変わります。その柱と同じ力で座屈する両端ピンの柱の長さが、有効座屈長 le = K × l。実際は式の l の代わりに le を使います。曲がった形の中の、サインカーブ半分にあたる部分(赤い線)の長さと読める場合もありますが、片持ちの le = 2l のように、部材より長くなることもあります。両端ピンに比べて、両端固定(le = 0.5 l)は4倍、片持ち(le = 2 l)は4分の1です。',
   },
   {
     kicker: '実験室',
@@ -339,7 +339,7 @@ export default function Stage2() {
             <dl className="space-y-2 text-sm">
               <div className="flex items-baseline justify-between">
                 <dt>
-                  有効座屈長 <Tex>{'l_e'}</Tex>(サインカーブ半分の長さ)
+                  有効座屈長 <Tex>{'l_e'}</Tex>(同じ力で座屈する両端ピンの柱の長さ)
                 </dt>
                 <dd className="num text-lg font-bold">
                   {info.le.toFixed(info.le === 1 || info.le === 2 ? 1 : 2)} L = {le.toFixed(2)} m
