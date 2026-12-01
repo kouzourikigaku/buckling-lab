@@ -126,6 +126,12 @@ class Girder {
     this.hMat.emissiveIntensity = 0.7 * h;
   }
 
+  /** 腹板を紫に光らせる(役目を指すとき) */
+  webGlow(v: number) {
+    this.webMat.emissive.set(MARK);
+    this.webMat.emissiveIntensity = 0.45 * v;
+  }
+
   /** パネル(垂直補剛材の間)と、水平補剛材で分けた区画 */
   private cell(x: number, y: number) {
     const xs = this.xs.length >= 2 ? this.xs : [-this.L / 2, this.L / 2];
@@ -244,6 +250,16 @@ export class Stage8Show extends ShowBase {
   private bands: THREE.Mesh[] = [];
   private supports: THREE.Mesh[] = [];
   private point: THREE.Mesh;
+  /** k を比べる場面の、残り2枚のパネルと棒 */
+  private kGir = [new Girder(2), new Girder(2)];
+  private kBars: THREE.Mesh[] = [];
+  /** せん断(ずれ)の場面の、縦に切った薄切り */
+  private slices = new THREE.Group();
+  /** ひし形の場面の対角線(伸びる・縮む) */
+  private diagT: THREE.Mesh;
+  private diagC: THREE.Mesh;
+  /** 強度の照査の場面の、鋼の小さな塊 */
+  private cube: THREE.Mesh;
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
@@ -271,6 +287,25 @@ export class Stage8Show extends ShowBase {
     mk('flat', '引張側は波打たない', ORANGE, 0.7, 2.4);
     mk('band', '斜めの引張の帯', ORANGE, 0.75, 2);
     mk('pt', '照査する点', MARK, 0.75, 1.6);
+    mk('ftop', '上のフランジ: 縮む', BLUE, 0.75, 2);
+    mk('fbot', '下のフランジ: 伸びる', ORANGE, 0.75, 2.1);
+    mk('webrole', '腹板: 上下をつなぎ、ずれを止める', MARK, 0.75, 3.4);
+    mk('zure', '隣どうしが、上下にずれる', MARK, 0.75, 2.6);
+    mk('sforce', 'ずらす力 = せん断力', MARK, 0.75, 2.4);
+    mk('up', '支える力', INK, 0.7, 1.4);
+    mk('nobi', '伸びる(引張)', ORANGE, 0.75, 1.6);
+    mk('chiji', '縮む(圧縮)', BLUE, 0.75, 1.6);
+    mk('buckleC', '縮む向きに、細い柱のように波打つ', BLUE, 0.7, 3.4);
+    mk('line', 'しわは、伸びる向きに並ぶ', ORANGE, 0.7, 2.8);
+    mk('kA', 'k = 4', MARK, 0.9, 1.1);
+    mk('kB', 'k = 23.9', MARK, 0.9, 1.3);
+    mk('kC', 'k = 9.34', MARK, 0.9, 1.3);
+    mk('lA', '一様な圧縮', BLUE, 0.7, 1.4);
+    mk('lB', '曲げ', INK, 0.7, 0.8);
+    mk('lC', 'せん断', '#6d28d9', 0.7, 1);
+    mk('bk', '板が波打つか(座屈)', MARK, 0.8, 2.2);
+    mk('st', '鋼が耐えるか(強度)', '#e11d48', 0.8, 2.2);
+    mk('strut', '補剛材: 押される柱', BLUE, 0.7, 2.2);
     const loop = (color: string) => {
       const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color, depthTest: false }));
       l.renderOrder = 5;
@@ -287,12 +322,48 @@ export class Stage8Show extends ShowBase {
     }
     this.point = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), new THREE.MeshStandardMaterial({ color: MARK, emissive: MARK, emissiveIntensity: 0.7 }));
     this.scene.add(this.point);
+    // k を比べる場面
+    for (const g of this.kGir) {
+      g.setStiff([-1, 1]);
+      this.scene.add(g.group);
+    }
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1, 0.3), new THREE.MeshStandardMaterial({ color: MARK, emissive: MARK, emissiveIntensity: 0.35 }));
+      this.kBars.push(m);
+      this.scene.add(m);
+    }
+    // せん断の場面: I形の薄切り 8枚
+    const sm = new THREE.MeshStandardMaterial({ color: '#9aa7ba', metalness: 0.4, roughness: 0.5 });
+    for (let i = 0; i < 8; i++) {
+      const g = new THREE.Group();
+      const web = new THREE.Mesh(new THREE.BoxGeometry(0.46, B, 0.06), sm);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.46, TF, BF), sm);
+      top.position.y = B / 2 + TF / 2;
+      const bot = top.clone();
+      bot.position.y = -B / 2 - TF / 2;
+      g.add(web, top, bot);
+      g.position.x = -1.75 + i * 0.5;
+      this.slices.add(g);
+    }
+    this.scene.add(this.slices);
+    // ひし形の場面の対角線
+    const bar = (color: string) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.08, 0.02), new THREE.MeshBasicMaterial({ color, depthTest: false }));
+      m.renderOrder = 6;
+      this.scene.add(m);
+      return m;
+    };
+    this.diagT = bar(ORANGE);
+    this.diagC = bar(BLUE);
+    this.cube = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: '#9aa7ba', metalness: 0.4, roughness: 0.5 }));
+    this.scene.add(this.cube);
     this.setScene(0);
   }
 
   /** 狭い画面(スマホの縦)では、横に長い桁を斜めから寄って見る */
   protected look(cx: number, cy: number, hw: number, hh: number, az = 10, el = 8) {
-    if (this.aspect < 1.2 && hw > 3.5) super.look(cx, cy - 0.2, hw * 0.85, hh, az + 16, el + 4);
+    if (this.aspect < 1.2 && hw > 3.5) super.look(cx, cy - 0.1, hw * 0.85, hh * 1.12, az + 16, el + 4);
+    else if (this.aspect < 1.2) super.look(cx, cy + 0.15, hw, hh * 1.15, az, el);
     else super.look(cx, cy, hw, hh, az, el);
   }
 
@@ -343,15 +414,15 @@ export class Stage8Show extends ShowBase {
   }
 
   /** 1枚のパネル(幅 a)の左右の縁に、力の分布の矢印。kind: 一様な圧縮・曲げ・せん断 */
-  private edgeLoads(kind: 'comp' | 'bend' | 'shear', a: number, amt: number) {
+  private edgeLoads(kind: 'comp' | 'bend' | 'shear', a: number, amt: number, ox = 0) {
     if (amt < 0.02) return;
     const n = 7;
     for (const side of [-1, 1]) {
-      const xe = (side * a) / 2;
+      const xe = ox + (side * a) / 2;
       if (kind === 'shear') {
         // 右の縁は下向き、左は上向き、上の縁は左向き、下は右向き(「\」の向きに引張)
         this.arr(xe + side * 0.4, side > 0 ? 0.7 : -0.7, 0, 0, -side * 1.4 * amt, '#6d28d9');
-        this.arr(side > 0 ? 0.6 : -0.6, side * (B / 2 + 0.32), 0, -side * 1.2 * amt, 0, '#6d28d9');
+        this.arr(ox + (side > 0 ? 0.6 : -0.6), side * (B / 2 + 0.32), 0, -side * 1.2 * amt, 0, '#6d28d9');
         continue;
       }
       for (let i = 0; i < n; i++) {
@@ -366,8 +437,7 @@ export class Stage8Show extends ShowBase {
   }
 
   /** パネルの中の 45° の小さな四角と、主応力の矢印(dir = +1: 「\」が引張) */
-  private element(cx: number, cy: number, amt: number, dir = 1) {
-    const r = 0.32;
+  private element(cx: number, cy: number, amt: number, dir = 1, r = 0.32) {
     const p = this.elem.geometry.attributes.position as THREE.BufferAttribute;
     p.setXYZ(0, cx - r, cy, 0.3);
     p.setXYZ(1, cx, cy + r, 0.3);
@@ -375,7 +445,7 @@ export class Stage8Show extends ShowBase {
     p.setXYZ(3, cx, cy - r, 0.3);
     p.needsUpdate = true;
     this.elem.visible = true;
-    const L = 0.6 * amt;
+    const L = 0.6 * amt * Math.sqrt(Math.max(1, r / 0.32));
     const d = Math.SQRT1_2;
     // 引張: 「\」(dir = 1)の向き、外向き
     const tx = d;
@@ -419,6 +489,22 @@ export class Stage8Show extends ShowBase {
     this.point.visible = false;
     this.pt.on = false;
     this.gir.glow(0, 0);
+    this.gir.webGlow(0);
+    this.gir.group.visible = true;
+    this.gir.group.position.x = 0;
+    for (const g of this.kGir) g.group.visible = false;
+    for (const m of this.kBars) m.visible = false;
+    this.slices.visible = false;
+    this.diagT.visible = false;
+    this.diagC.visible = false;
+    this.cube.visible = false;
+  }
+  /** 細い板を (x0, y0) から (x1, y1) へ渡す(対角線) */
+  private span(m: THREE.Mesh, x0: number, y0: number, x1: number, y1: number, z = 0.12) {
+    m.visible = true;
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
+    m.scale.x = Math.hypot(x1 - x0, y1 - y0);
+    m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
   }
   private endArrows() {
     for (let i = this.nArrow; i < this.arrows.length; i++) this.arrows[i].visible = false;
@@ -443,15 +529,17 @@ export class Stage8Show extends ShowBase {
     const c = this.clock;
     this.reset();
     const left = (x: number) => (x < 0 ? 1 : -1);
+    const PURPLE = '#6d28d9';
     if (s === 0) {
       // 現象: 桁の中央を押す → 中ほどは上が波打ち(曲げ)、支点の近くは斜めのしわ(せん断)
       this.girder(12, 6);
-      const t = this.cyc(16, c);
-      const p = ramp(t, 1, 5) * (1 - ramp(t, 15, 16));
+      const t = this.cyc(18, c);
+      const fade = 1 - ramp(t, 17, 18);
+      const p = ramp(t, 1, 5) * fade;
       const sag = (x: number) => 0.25 * p * Math.cos((Math.PI * x) / 12);
       this.gir.update({
-        bend: (x) => (Math.abs(x) < 2 ? 0.3 * ramp(t, 5, 8) * (1 - ramp(t, 15, 16)) : 0),
-        shear: (x) => (Math.abs(x) > 4 ? 0.26 * ramp(t, 9, 12) * (1 - ramp(t, 15, 16)) : 0),
+        bend: (x) => (Math.abs(x) < 2 ? 0.3 * ramp(t, 6, 9) * fade : 0),
+        shear: (x) => (Math.abs(x) > 4 ? 0.26 * ramp(t, 11, 14) * fade : 0),
         dirAt: left,
         sBend: (x) => 0.85 * p * (1 - Math.abs(x) / 6),
         sag,
@@ -464,105 +552,227 @@ export class Stage8Show extends ShowBase {
         this.put('web', -3.8, 0.1, 0.45, 2);
       }
       this.caption =
-        t < 5
-          ? 'I形の桁(プレートガーダー)の中央を押す。上のフランジは圧縮、下は引張'
-          : t < 9
-            ? '曲げが大きい中ほどでは、腹板の上(圧縮側)が波打つ'
-            : '支点の近くでは、せん断で腹板に斜めのしわが寄る';
+        t < 6
+          ? '橋の桁(I形)の中央を押す。桁は下へたわむ'
+          : t < 11
+            ? '中ほどでは、腹板の上の方が波打つ'
+            : '支点の近くでは、腹板に斜めのしわが寄る。2つの波打ち方の理由を、順に見ていく';
       this.look(0, 0, 6.6, 2.6, 18, 10);
     } else if (s === 1) {
-      // パネル: フランジと補剛材で囲まれた区画
+      // 役割分担: フランジは曲げ(上が縮む・下が伸びる)、腹板は上下をつなぎ、ずれを止める
+      this.girder(8, 1);
       const t = this.cyc(16, c);
-      this.girder(8, 4, t > 11 ? [0.2] : []);
-      this.gir.update({});
-      this.gir.glow(t > 1 && t < 4 ? 1 : 0, t > 11 ? 1 : 0);
-      this.put('flange', -3, B / 2 + 0.5, 0.3, 1.5);
-      this.put('vst', 2, B / 2 + 0.5, 0.4, 1.5);
-      if (t > 4) {
-        this.rect(this.outline, -2, t > 11 ? B / 2 - 0.2 * B : -B / 2, 0, B / 2, 0.05);
-        if (t < 8) this.put('panel', -1, 0.1, 0.3, 1.4);
+      const p = ramp(t, 0.5, 3);
+      const sag = (x: number) => 0.2 * p * Math.cos((Math.PI * x) / 8);
+      this.gir.update({ sBend: (x) => 0.8 * p * (1 - Math.abs(x) / 4), sag });
+      this.supportsAt(8, sag);
+      this.arr(0, B / 2 + TF + 1.4, 0, 0, -1.1 * Math.max(0.1, p), INK);
+      if (t > 3) {
+        const q = ramp(t, 3, 4.5);
+        this.arr(-2.9, B / 2 + 0.45, 0, 0.9 * q, 0, BLUE);
+        this.arr(2.9, B / 2 + 0.45, 0, -0.9 * q, 0, BLUE);
+        this.arr(-1.6, -B / 2 - 0.5 - sag(-1.6), 0, -0.9 * q, 0, ORANGE);
+        this.arr(1.6, -B / 2 - 0.5 - sag(1.6), 0, 0.9 * q, 0, ORANGE);
+        this.put('ftop', -2.4, B / 2 + 0.95, 0.3, 1.3);
+        this.put('fbot', 2.4, -B / 2 - 1.0, 0.3, 1.3);
       }
-      if (t > 8) {
-        this.put('a', -1, -B / 2 - 0.5, 0.3, 1.5);
-        this.put('b', -1, 0.3, 0.3, 1.5);
-        this.put('t', -1, -0.4, 0.4, 1.5);
+      if (t > 9) {
+        this.gir.webGlow(0.6 + 0.4 * Math.sin(c * 4));
+        this.put('webrole', 0, 0.1, 0.4, 1.3);
       }
-      if (t > 11) this.put('hst', 1.2, B / 2 - 0.2 * B - 0.4, -0.3, 1.5);
+      this.caption =
+        t < 3
+          ? '中央を押すと、桁は下へたわむ'
+          : t < 9
+            ? '上のフランジは縮み、下のフランジは伸びる。曲げは、主に上下のフランジが受け持つ(映像1 のテコ)'
+            : '真ん中の腹板は、上下のフランジをつないでいる。腹板の役目は、桁が縦に「ずれる」のを止めること';
+      this.look(0, 0, 4.8, 2.7, 18, 10);
+    } else if (s === 2) {
+      // せん断とは: 桁を縦に薄く切ると、隣どうしが上下にずれようとする
+      this.gir.group.visible = false;
+      this.slices.visible = true;
+      const t = this.cyc(18, c);
+      const fade = 1 - ramp(t, 17, 18);
+      const p = ramp(t, 1.5, 3.5) * fade;
+      const slide = ramp(t, 4, 7) * (1 - ramp(t, 10, 12)) * fade;
+      const Y0 = 0.6;
+      this.slices.children.forEach((g, i) => {
+        g.position.y = Y0 - 0.11 * i * slide;
+        const m = ((g as THREE.Group).children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        m.emissive.set(MARK);
+        m.emissiveIntensity = 0;
+      });
+      // 支点(左)は上へ、荷重(右)は下へ
+      this.supports[0].visible = true;
+      this.supports[0].position.set(-1.75, Y0 - B / 2 - TF - 0.18, 0);
+      this.arr(-1.75, Y0 - B / 2 - TF - 0.4 - 0.9 * Math.max(0.1, p), 0.6, 0, 0.9 * Math.max(0.1, p), INK);
+      this.put('up', -2.8, Y0 - B / 2 - 0.75, 0.6, 1.2);
+      this.arr(1.75, Y0 + B / 2 + TF + 0.95 - 0.77 * slide, 0, 0, -0.8 * Math.max(0.1, p), INK);
+      this.put('load', 2.5, Y0 + B / 2 + 0.55 - 0.77 * slide, 0.3, 1.3);
+      if (t > 4 && t < 11) this.put('zure', -0.6, Y0 + B / 2 + 0.6, 0.6, 1.3);
+      if (t > 11) {
+        // 1か所の切れ目で、隣どうしを逆向きに押し合う力
+        const q = ramp(t, 11, 12.5);
+        this.arr(-0.12, Y0 - 0.5, 0.35, 0, 1.0 * q, PURPLE);
+        this.arr(0.12, Y0 + 0.5, 0.35, 0, -1.0 * q, PURPLE);
+        this.put('sforce', -0.6, Y0 + B / 2 + 0.6, 0.4, 1.3);
+      }
       this.caption =
         t < 4
-          ? '腹板には、ところどころに縦の板(垂直補剛材)が付いている'
-          : t < 8
-            ? '上下のフランジと垂直補剛材で囲まれた区画が「パネル」。周りが枠になって支える'
-            : t < 11
-              ? 'a = 補剛材の間隔、b = 上下のフランジの間(腹板の高さ)、t = 腹板の厚さ'
-              : '圧縮側に水平補剛材を付けると、パネルはさらに小さく区切られる';
-      this.look(-0.5, 0, 4.6, 2.4, 24, 12);
-    } else if (s === 2) {
-      // 一様な圧縮(k = 4)
-      this.girder(4, 1);
-      const t = this.cyc(12, c);
-      const p = ramp(t, 0.5, 3) * (1 - ramp(t, 11, 12));
-      this.gir.update({ comp: 0.28 * ramp(t, 3, 7) * (1 - ramp(t, 11, 12)), sComp: 0.55 * p });
-      this.edgeLoads('comp', 4, p);
-      if (t > 7) {
-        this.setText('k', 'k = 4(一様な圧縮)');
-        this.put('k', 0, B / 2 + 0.6);
-      }
-      this.caption = t < 3 ? 'まず映像5 の板と同じ、一様な圧縮で押す' : t < 7 ? '幅 b の正方形くらいの波が並んで、面の外へふくらむ' : '座屈応力 σcr = k × π²E/{12(1 − ν²)} × (t/b)²。一様な圧縮では k = 4';
-      this.look(0, 0.1, 3.4, 2.1, 24, 10);
+          ? '左の支点の近くを、縦に薄く切った板の束と考える。左は支点が押し上げ、右は荷重が押し下げる'
+          : t < 11
+            ? 'つながっていなければ、隣どうしが上下にずれてしまう(トランプの束をずらすように)'
+            : '実際は腹板でつながっていて、切れ目ごとに逆向きの力で押し合い、ずれを止める。この「ずらそうとする力」がせん断';
+      this.look(0, 0.4, 3.0, 2.5, 22, 10);
     } else if (s === 3) {
-      // 曲げ(k = 23.9)
+      // ずらされた四角はひし形になる: 斜めの一方は伸び、もう一方は縮む
       this.girder(4, 1);
-      const t = this.cyc(13, c);
-      const p = ramp(t, 0.5, 3) * (1 - ramp(t, 12, 13));
-      this.gir.update({ bend: 0.32 * ramp(t, 4, 8) * (1 - ramp(t, 12, 13)), sBend: 0.7 * p });
+      this.gir.update({});
+      const t = this.cyc(15, c);
+      const fade = 1 - ramp(t, 14, 15);
+      const g = 0.38 * ramp(t, 2.5, 6) * fade;
+      const h = 0.62;
+      const X = (x: number, y: number) => x - g * y;
+      const p = this.elem.geometry.attributes.position as THREE.BufferAttribute;
+      p.setXYZ(0, X(-h, h), h, 0.12);
+      p.setXYZ(1, X(h, h), h, 0.12);
+      p.setXYZ(2, X(h, -h), -h, 0.12);
+      p.setXYZ(3, X(-h, -h), -h, 0.12);
+      p.needsUpdate = true;
+      this.elem.visible = true;
+      if (t > 1) {
+        const q = ramp(t, 1, 2.5) * fade;
+        this.arr(0.45, h + 0.22, 0.12, -0.9 * q, 0, PURPLE);
+        this.arr(-0.45, -h - 0.22, 0.12, 0.9 * q, 0, PURPLE);
+        this.arr(h + 0.25 - g * 0.6, 0.45, 0.12, 0, -0.9 * q, PURPLE);
+        this.arr(-h - 0.25 + g * 0.6, -0.45, 0.12, 0, 0.9 * q, PURPLE);
+      }
+      if (t > 6.5) {
+        this.span(this.diagT, X(-h, h), h, X(h, -h), -h);
+        this.span(this.diagC, X(h, h), h, X(-h, -h), -h);
+        this.put('nobi', 1.5, -0.95, 0.4, 1.2);
+        this.put('chiji', 1.45, 0.95, 0.4, 1.2);
+      }
+      this.caption =
+        t < 2.5
+          ? '腹板の上に、小さな四角を描いておく'
+          : t < 6.5
+            ? 'せん断は、四角の上の辺と下の辺を逆向きにずらす。四角はひし形になる'
+            : '斜めの一方(オレンジ)は伸び、もう一方(青)は縮む。せん断は、斜めの引張と斜めの圧縮の組み合わせ';
+      this.look(0, 0.1, 2.9, 2.0, 18, 8);
+    } else if (s === 4) {
+      // 縮む斜めの向きは、細い柱を押すのと同じ → 波打つ。しわは伸びる向きに並ぶ
+      this.girder(4, 1);
+      const t = this.cyc(17, c);
+      const fade = 1 - ramp(t, 16, 17);
+      const grow = ramp(t, 5, 9) * fade;
+      this.gir.update({ shear: 0.3 * grow, dirAt: () => 1 });
+      this.edgeLoads('shear', 4, ramp(t, 0.3, 1.5) * fade);
+      if (t < 9) {
+        this.span(this.diagC, -0.8, -0.8, 0.8, 0.8, 0.35);
+        this.span(this.diagT, -0.8, 0.8, 0.8, -0.8, 0.33);
+        this.element(0, 0, ramp(t, 1, 2.5), 1, 0.75);
+        this.elem.visible = false;
+      }
+      if (t > 3 && t < 10) this.put('buckleC', 0.2, B / 2 + 0.75, 0.4, 1.2);
+      if (t > 10) this.put('line', 0.2, B / 2 + 0.75, 0.4, 1.2);
+      this.caption =
+        t < 3
+          ? '腹板の中では、斜めに引っ張られ(オレンジ)、斜めに押されている(青)'
+          : t < 10
+            ? '押される向きは、細い柱を押すのと同じ(映像2)。薄い腹板は、ある所で横へ逃げて波打つ'
+            : '引っ張られる向きはまっすぐ保たれるので、しわは引っ張られる向きに並ぶ。これがせん断座屈';
+      this.look(0, 0.25, 3.6, 2.3, 22, 10);
+    } else if (s === 5) {
+      // 曲げの座屈: 上は押され、下は引かれる → 上だけ波打つ
+      this.girder(4, 1);
+      const t = this.cyc(14, c);
+      const fade = 1 - ramp(t, 13, 14);
+      const p = ramp(t, 0.5, 3) * fade;
+      this.gir.update({ bend: 0.32 * ramp(t, 5, 9) * fade, sBend: 0.7 * p });
       this.edgeLoads('bend', 4, p);
       if (t > 3) {
         this.put('comp', -3.4, B / 2 - 0.1);
         this.put('tens', -3.4, -B / 2 + 0.1);
       }
-      if (t > 8) {
-        this.setText('k', 'k = 23.9(曲げ)');
-        this.put('k', 0, B / 2 + 0.6);
-        this.put('flat', 0, -B / 2 + 0.35, 0.4);
-      }
+      if (t > 9) this.put('flat', 0, -B / 2 + 0.35, 0.4);
       this.caption =
-        t < 4
-          ? '曲げでは、上の縁が圧縮、下の縁が引張。応力は高さの向きに直線で変わる'
-          : t < 8
-            ? '波打つのは圧縮側だけ。引張側は板を引き伸ばして、波を抑える'
-            : 'k = 23.9(一様な圧縮の約6倍)。それでも腹板は薄いので、大事な照査になる';
+        t < 5
+          ? '曲げでは、腹板の上の方は押され(青)、下の方は引っ張られる(オレンジ)。フランジと同じ向き'
+          : t < 9
+            ? '押される上の方は、映像5 の板と同じように波打つ'
+            : '引っ張られる下の方は、板をまっすぐに保つ。だから波は上の方だけ';
       this.look(0, 0.1, 3.6, 2.1, 24, 10);
-    } else if (s === 4) {
-      // せん断(斜めのしわ)と、補剛材の間隔
-      const t = this.cyc(20, c);
-      const n = t < 13 ? 1 : t < 16.5 ? 2 : 4;
-      this.girder(4, n);
-      const p = ramp(t, 0.5, 3) * (1 - ramp(t, 19, 20));
-      const grow = ramp(t, 6, 9) * (1 - ramp(t, 19, 20));
-      // 間隔を狭めると座屈しにくくなる(同じ力でしわが小さい)
-      const amp = n === 1 ? 0.28 : n === 2 ? 0.17 : 0.08;
-      this.gir.update({ shear: amp * grow, dirAt: () => 1 });
-      this.edgeLoads('shear', 4, p);
-      if (t > 3 && t < 8) this.element(0, 0, ramp(t, 3, 4.5));
-      const ab = 4 / n / B;
-      const k = ab >= 1 ? 5.34 + 4 / (ab * ab) : 4 + 5.34 / (ab * ab);
-      if (t > 9) {
-        this.setText('k', `a/b = ${ab.toFixed(1)}: k = ${k.toFixed(1)}`);
-        this.put('k', 0, B / 2 + 0.95);
+    } else if (s === 6) {
+      // 区切ると強い: 補剛材で区切ってパネルにする
+      const t = this.cyc(21, c);
+      const n = t < 6 ? 1 : t < 11 ? 2 : 3;
+      this.girder(6, n);
+      const ph = n === 1 ? t : n === 2 ? t - 6 : t - 11;
+      const fade = 1 - ramp(t, 20, 21);
+      const amp = (n === 1 ? 0.34 : n === 2 ? 0.2 : 0.1) * ramp(ph, 0.5, 2.5) * fade;
+      this.gir.update({ shear: amp, dirAt: () => 1 });
+      this.edgeLoads('shear', 6, fade);
+      this.gir.glow(n > 1 && ph < 2 ? 1 : 0);
+      if (n > 1 && ph < 4) this.put('vst', 0.2, B / 2 + 0.6, 0.4, 1.4);
+      if (t > 14) {
+        this.rect(this.outline, -1, -B / 2, 1, B / 2, 0.05);
+        if (t < 17) this.put('panel', 0, 0.1, 0.4, 1.4);
+        else {
+          this.put('a', 0, -B / 2 - 0.5, 0.3, 1.4);
+          this.put('b', 0, 0.3, 0.4, 1.4);
+          this.put('t', 0, -0.35, 0.4, 1.4);
+        }
       }
       this.caption =
-        t < 3
-          ? 'せん断: 縁に沿って、ずらす向きの力が働く'
-          : t < 6
-            ? '45°の向きに見ると、一方は引張、もう一方は圧縮'
-            : t < 9
-              ? '圧縮の向きに波打ち、斜めのしわが寄る(せん断座屈。τcr で表す)'
-              : t < 13
-                ? 'k = 5.34 + 4(b/a)²(a ≧ b)。b はフランジの間、a は補剛材の間隔'
-                : '補剛材の間隔 a を狭めると k が上がり、しわは小さくなる';
-      this.look(0, 0.2, 3.6, 2.3, 22, 10);
-    } else if (s === 5) {
+        t < 6
+          ? '長い腹板を、せん断でずらす。大きく波打つ'
+          : t < 11
+            ? '途中に縦の板(垂直補剛材)を付けて区切ると、しわは小さくなる'
+            : t < 14
+              ? 'さらに細かく区切ると、もっと小さくなる。柱は短いほど(映像2)、板は幅が狭いほど(映像5)座屈しにくいのと同じ'
+              : t < 17
+                ? '区切られた1つ1つの区画を「パネル」と呼ぶ。周りの補剛材とフランジが、枠になって支える'
+                : 'a = 補剛材の間隔、b = 腹板の高さ(フランジの間)、t = 腹板の厚さ';
+      this.look(0, 0.1, 4.2, 2.3, 22, 10);
+    } else if (s === 7) {
+      // 座屈しにくさの倍率 k: 同じパネルでも、押され方で違う
+      const t = this.cyc(16, c);
+      const fade = 1 - ramp(t, 15, 16);
+      const X = [-3.1, 0, 3.1];
+      this.gir.build(2);
+      this.gir.setStiff([-1, 1]);
+      this.gir.group.position.x = X[0];
+      this.gir.update({ comp: 0.2 * ramp(t, 1, 3) * fade, sComp: 0.5 * fade });
+      this.kGir[0].group.visible = true;
+      this.kGir[0].group.position.x = X[1];
+      this.kGir[0].update({ bend: 0.24 * ramp(t, 4, 6) * fade, sBend: 0.6 * fade });
+      this.kGir[1].group.visible = true;
+      this.kGir[1].group.position.x = X[2];
+      this.kGir[1].update({ shear: 0.22 * ramp(t, 7, 9) * fade, dirAt: () => 1 });
+      this.edgeLoads('comp', 2, 0.45 * fade, X[0]);
+      this.edgeLoads('bend', 2, 0.45 * fade, X[1]);
+      this.edgeLoads('shear', 2, 0.5 * fade, X[2]);
+      const ks = [4, 23.9, 9.34];
+      const lab = ['lA', 'lB', 'lC'];
+      const kt = ['kA', 'kB', 'kC'];
+      ks.forEach((k, i) => {
+        const h = 0.06 * k * ramp(t, 9.5 + i * 0.6, 11 + i * 0.6) * fade;
+        const m = this.kBars[i];
+        m.visible = h > 0.01;
+        m.scale.y = Math.max(0.01, h);
+        m.position.set(X[i], B / 2 + 0.75 + h / 2, -0.3);
+        this.put(lab[i], X[i], -B / 2 - 0.45, 0.3, 1.2);
+        if (h > 0.05) this.put(kt[i], X[i] + 0.95, B / 2 + 0.6 + h, 0.3, 1.1);
+      });
+      this.caption =
+        t < 9.5
+          ? '同じ大きさのパネルを、一様な圧縮・曲げ・せん断で押す。波の形が違う'
+          : t < 13
+            ? '波打ちにくさの倍率 k(座屈係数)。一様な圧縮 4、曲げ 23.9、せん断 9.34(正方形のパネル)'
+            : '曲げは、引っ張られる下半分が支えるので強い。座屈する応力は、映像5 の板と同じ式で k だけが変わる';
+      this.look(0, 0.7, 4.9, 2.8, 14, 8);
+    } else if (s === 8) {
       // 相関: 曲げだけ 0.9 → せん断を足すと四分円に届いて座屈
       this.girder(2, 1);
       const t = this.cyc(18, c);
@@ -571,22 +781,22 @@ export class Stage8Show extends ShowBase {
       const y = 0.44 * ramp(t, 7, 12) * fade;
       const r = x * x + y * y;
       const amp = 0.3 * ramp(r, 0.85, 1.0);
-      this.gir.update({ bend: amp * (x * x) / Math.max(r, 1e-6), shear: amp * (y * y) / Math.max(r, 1e-6), dirAt: () => 1, sBend: 0.6 * x });
+      this.gir.update({ bend: (amp * (x * x)) / Math.max(r, 1e-6), shear: (amp * (y * y)) / Math.max(r, 1e-6), dirAt: () => 1, sBend: 0.6 * x });
       this.edgeLoads('bend', 2, x);
       this.edgeLoads('shear', 2, y);
       this.pt = { x, y, on: true };
       this.caption =
         t < 6
-          ? '曲げだけで σ = 0.9 σcr。単独なら、まだ座屈しない'
+          ? '曲げだけを、座屈する大きさの 9割まで掛ける。まだ波打たない'
           : t < 12
-            ? 'そこへ、単独なら座屈しない小さなせん断を足していく'
-            : '(σ/σcr)² + (τ/τcr)² = 1 の四分円に届いたところで座屈する';
+            ? 'そこへ、それだけなら波打たない小さなせん断を足していく'
+            : '2つを合わせると、波打つ。曲げとせん断は、波打ちにくさの余裕を分け合っている';
       this.look(0, 0.1, 2.4, 2.0, 22, 10);
-    } else if (s === 6) {
-      // 道示①: 垂直補剛材の間隔(a)と腹板の厚さ(t)を決める
+    } else if (s === 9) {
+      // 道示: 腹板の厚さと、垂直補剛材の間隔・硬さを決めて、波打たないようにする
       this.girder(8, 4);
       const t = this.cyc(15, c);
-      this.gir.update({ sBend: 0.45, bend: 0, shear: 0 });
+      this.gir.update({ sBend: 0.45 });
       this.gir.glow(t < 5 ? 0.6 + 0.4 * Math.sin(c * 4) : t > 10 ? 1 : 0);
       if (t > 5) {
         this.rect(this.outline, -2, -B / 2, 0, B / 2, 0.05);
@@ -597,13 +807,13 @@ export class Stage8Show extends ShowBase {
       if (t > 10) this.put('vst', 2, B / 2 + 0.5, 0.4, 1.5);
       this.caption =
         t < 5
-          ? '道示は、腹板の厚さ t と、垂直補剛材の間隔 a を決める規定で座屈を防ぐ'
+          ? '道路橋示方書(平成24年版)は、腹板を波打たせないように、寸法の決まりを置いている'
           : t < 10
-            ? '間隔の式は、パネルの縁の圧縮応力 σ とせん断応力 τ の相関の形(右の欄)'
-            : '補剛材は、枠として動かないだけの硬さ(必要剛比 γv)が要る';
+            ? '腹板の厚さ t の下限と、補剛材の間隔 a の上限。間隔の式は、前の場面の「余裕の分け合い」の形'
+            : '補剛材は、枠として動かないだけの硬さも要る';
       this.look(-0.5, 0, 4.6, 2.4, 24, 12);
-    } else if (s === 7) {
-      // 道示②: 水平補剛材(圧縮側)
+    } else if (s === 10) {
+      // 水平補剛材(圧縮側)
       const t = this.cyc(16, c);
       const hs = t < 5.5 ? [] : t < 10.5 ? H_POS[1] : H_POS[2];
       this.girder(4, 2, hs);
@@ -613,62 +823,66 @@ export class Stage8Show extends ShowBase {
       this.gir.glow(0, hs.length ? 1 : 0);
       this.edgeLoads('bend', 4, 1);
       if (hs.length) {
-        this.setText('k', hs.length === 1 ? '0.20b' : '0.14b と 0.36b');
+        this.setText('k', hs.length === 1 ? '上から 0.20b' : '上から 0.14b と 0.36b');
         this.put('k', 0, B / 2 + 0.6);
         this.put('hst', 1.4, B / 2 - hs[hs.length - 1] * B - 0.35, -0.3, 1.2);
       }
       this.caption =
         t < 5.5
-          ? '水平補剛材なし: 圧縮側の大きな区画が波打つ'
+          ? '曲げで波打つのは、押される上の方だけ'
           : t < 10.5
-            ? '圧縮フランジから 0.20b に1段: 波は小さな区画に閉じこめられ、小さくなる'
-            : '2段なら 0.14b と 0.36b。曲げに対して、さらに強くなる';
+            ? 'そこで、上の方に横の板(水平補剛材)を付けて区切る。波は小さな区画に閉じこめられ、小さくなる'
+            : '2段なら、さらに強い。そのぶん腹板を薄くできる';
       this.look(0, 0.15, 3.6, 2.2, 24, 10);
-    } else if (s === 8) {
-      // 合成応力度: 断面の1点で、曲げの応力とせん断の応力が重なる
-      this.girder(8, 4);
-      const t = this.cyc(12, c);
-      const p = ramp(t, 1, 4);
-      this.gir.update({ sBend: (x) => 0.75 * p * (1 - Math.abs(x + 4) / 8) });
-      const px = -2.6;
-      const py = B / 2 - 0.3;
-      this.point.visible = true;
-      this.point.position.set(px, py, 0.05);
-      if (t > 4) {
-        this.arr(px - 1.0, py, 0.25, 0.75, 0, BLUE);
-        this.arr(px + 1.0, py, 0.25, -0.75, 0, BLUE);
-        this.arr(px + 0.35, py - 0.45, 0.25, 0, 0.7, '#6d28d9');
-        this.arr(px - 0.35, py + 0.25, 0.25, 0, -0.7, '#6d28d9');
-        this.put('pt', px, py + 0.75, 0.3, 1.3);
-      }
-      this.caption =
-        t < 4
-          ? '中間支点の近くのように、曲げもせん断も大きい断面がある'
-          : t < 8
-            ? '照査するのは断面の1点。曲げの応力 σb と、せん断の応力 τb が重なる'
-            : '鋼が降伏しないかを見る強度の照査。パネルが波打つかどうかではない';
-      this.look(-1.5, 0, 4.2, 2.4, 22, 10);
-    } else if (s === 9) {
-      // 座屈のあと: 斜めの引張の帯 + 補剛材(圧縮の柱)+ フランジ = トラス
-      this.girder(8, 4);
+    } else if (s === 11) {
+      // 座屈と強度は別: 左 = 板が波打つか、右 = 鋼が耐えるか
       const t = this.cyc(15, c);
       const fade = 1 - ramp(t, 14, 15);
+      this.girder(3, 1);
+      this.gir.group.position.x = -2.2;
+      this.gir.update({ bend: 0.18 * ramp(t, 1, 4) * fade, shear: 0.18 * ramp(t, 1, 4) * fade, dirAt: () => 1, sBend: 0.4 * fade });
+      this.put('bk', -2.2, B / 2 + 0.7, 0.3, 1.2);
+      this.cube.visible = true;
+      this.cube.position.set(2.3, 0, 0);
+      const r = ramp(t, 6, 10) * fade;
+      (this.cube.material as THREE.MeshStandardMaterial).color.set('#9aa7ba').lerp(new THREE.Color('#e11d48'), r);
+      if (t > 5) {
+        const q = ramp(t, 5, 6) * fade;
+        this.arr(2.3 - 0.75, 0, 0, -0.8 * q, 0, ORANGE);
+        this.arr(2.3 + 0.75, 0, 0, 0.8 * q, 0, ORANGE);
+        this.arr(2.3 + 0.75, 0.45, 0.2, 0, -0.8 * q, PURPLE);
+        this.arr(2.3 - 0.75, -0.45, 0.2, 0, 0.8 * q, PURPLE);
+        this.put('st', 2.3, B / 2 + 0.7, 0.3, 1.2);
+      }
+      this.caption =
+        t < 5
+          ? '座屈の照査: 薄い板が形を保てずに波打たないか。厚さと区切り方で決まる'
+          : t < 10
+            ? '強度の照査: 鋼そのものが、引張とずらす力を同時に受けても耐えるか。鋼の種類で決まる'
+            : '道示の合成応力度(11.2.5)は右の強度の話。似た形の式でも、腹板の座屈の照査とは別';
+      this.look(0, 0.3, 4.2, 2.3, 14, 8);
+    } else if (s === 12) {
+      // 座屈のあと: 斜めの引張の帯 + 補剛材(圧縮の柱)+ フランジ = トラス
+      this.girder(8, 4);
+      const t = this.cyc(16, c);
+      const fade = 1 - ramp(t, 15, 16);
       const p = ramp(t, 0.5, 3) * fade;
       const sag = (x: number) => 0.15 * p * Math.cos((Math.PI * x) / 8);
       this.gir.update({ shear: 0.26 * ramp(t, 2, 5) * fade, dirAt: left, sBend: (x) => 0.5 * p * (1 - Math.abs(x) / 4), sag });
       this.tensionBands(ramp(t, 5.5, 8.5) * fade, left);
-      this.gir.glow(ramp(t, 8.5, 10) * fade);
+      this.gir.glow(ramp(t, 9, 10.5) * fade);
       this.supportsAt(8, sag);
       this.arr(0, B / 2 + TF + 1.4, 0, 0, -1.1 * Math.max(0.1, p), INK);
-      if (t > 7 && t < 14) this.put('band', -3, B / 2 + 0.55, 0.3, 1.4);
+      if (t > 6 && t < 15) this.put('band', -3, B / 2 + 0.55, 0.3, 1.4);
+      if (t > 9.5 && t < 15) this.put('strut', 2, B / 2 + 0.55, 0.3, 1.4);
       this.caption =
         t < 5.5
           ? 'せん断で腹板が波打っても、桁はすぐには壊れない'
-          : t < 9
-            ? 'しわに沿った斜めの帯が、引張で荷重を運ぶ(張力場)'
-            : '補剛材は押される柱、フランジは弦。桁がトラスのように働く';
+          : t < 9.5
+            ? 'しわに沿った斜めの帯(オレンジ)が、引っ張られて荷重を運び続ける(張力場)'
+            : '補剛材は押される柱、上下のフランジは弦。桁が、斜めの材をもつトラス橋のように働く';
       this.look(0, 0, 4.8, 2.6, 18, 10);
-    } else if (s === 10) {
+    } else if (s === 13) {
       // 実験室
       const l = this.lab;
       const v = lab8Values(l);
@@ -680,7 +894,7 @@ export class Stage8Show extends ShowBase {
       this.edgeLoads('bend', l.ab * B, Math.min(1.2, l.sigma / 200));
       this.edgeLoads('shear', l.ab * B, Math.min(1.2, l.tau / 100));
       this.gir.glow(0, l.nh ? 1 : 0);
-      this.caption = v.value > 1 ? '間隔の式が 1 を超えた: 波打つおそれがある' : '間隔の式は 1 以下';
+      this.caption = v.value > 1 ? '間隔の式が 1 を超えた: 波打つおそれがある(絵は大きく誇張)' : '間隔の式は 1 以下: 波打たない側';
       this.look(0, 0.15, Math.max(2.6, (l.ab * B) / 2 + 1.1), 2.2, 22, 10);
     }
     this.endArrows();

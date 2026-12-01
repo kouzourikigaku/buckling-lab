@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ALLOW, C_PLATE, GRADE_COL, GRADES, K_BEND, MIN_THICK, NO_VSTIFF, SPACING, combinedCheck, impliedSafety, kShear, sigmaCrBend, tauCr } from '../physics/web.ts';
+import { ALLOW, C_PLATE, GRADE_COL, GRADES, K_BEND, MIN_THICK, NO_VSTIFF, SPACING, combinedCheck, impliedSafety, sigmaCrBend, tauCr } from '../physics/web.ts';
 import type { Grade } from '../physics/web.ts';
 import { LAB8_0, Stage8Show, lab8Values } from '../three/stage8.ts';
 import type { Lab8 } from '../three/stage8.ts';
@@ -23,58 +23,73 @@ const SRC = '道路橋示方書(平成24年版)II';
 const SCENES: SceneText[] = [
   {
     kicker: '現象',
-    head: '桁の腹板が、波打つ',
-    body: '映像7 までは柱でした。この映像は、橋の桁(けた)です。I形の桁は、上下のフランジが曲げを受け持ち、真ん中の腹板(ウェブ)がせん断を受け持ちます。腹板は高さが大きく、軽くするために薄く作るので、波打つ(座屈する)ことがあります。曲げの大きい中ほどでは上の方が、せん断の大きい支点の近くでは斜めに。',
+    head: '橋の桁の腹板が、波打つ',
+    body: '映像7 までは柱でした。この映像は、橋を支える桁(けた)です。I形の桁の中央を押すと、真ん中の薄い板(腹板)が波打つことがあります。曲げの大きい中ほどでは上の方が、支点の近くでは斜めにしわが寄ります。なぜ2通りの波打ち方があるのか。桁の中で、板がどんな力を受けているかから見ていきます。',
   },
   {
-    kicker: 'パネルとは',
-    head: 'フランジと補剛材で囲まれた区画',
-    body: '腹板には、ところどころに縦の板(垂直補剛材)を付けます。上下のフランジと垂直補剛材で囲まれた区画を「パネル」と呼び、周りが枠になって支えます。圧縮側に水平補剛材を付ければ、パネルはさらに小さく区切られます。腹板の座屈は、このパネルごとに考えます。これが、この映像でいう「パネル座屈」です。',
+    kicker: '役割分担',
+    head: '曲げはフランジ、ずれは腹板',
+    body: '桁を押すと、下へたわみます。たわんだ桁の上のフランジは縮み、下のフランジは伸びます。曲げは主に、上下のフランジが受け持ちます(映像1 のテコと同じ)。では、真ん中の腹板は何をしているのか。上下のフランジをつなぎ、桁が縦に「ずれる」のを止めています。',
   },
   {
-    kicker: '同じ式',
-    head: '式は映像5 の板と同じ。k が変わる',
-    body: 'パネルも板なので、座屈応力は映像5 と同じ式 σcr = k × π²E/{12(1 − ν²)} × (t/b)² で表せます。(t/b)² が効くので、薄いほど急に弱くなります。変わるのは座屈係数 k だけ。一様な圧縮では k = 4 でした。曲げとせん断では、力の分布が違うので k が変わります。',
+    kicker: 'せん断とは',
+    head: 'せん断 = ずらそうとする力',
+    body: '支点の近くを、縦に薄く切った板の束と考えます。左は支点が押し上げ、右は荷重が押し下げます。つながっていなければ、隣どうしが上下にずれてしまいます(トランプの束をずらすように)。実際の桁は腹板でつながっていて、切れ目ごとに逆向きの力で押し合い、ずれを止めています。このずらそうとする力がせん断力、腹板の断面 1mm² あたりの大きさがせん断応力 τ(タウ)です。支点の近くほど大きくなります。',
   },
   {
-    kicker: '曲げの座屈',
-    head: '引張側が抑えるので、k = 23.9',
-    body: '曲げでは、応力は上の縁の圧縮から下の縁の引張まで直線で変わります。波打つのは圧縮側だけで、引張側は板を引き伸ばして波を抑えます。そのため k = 23.9 と、一様な圧縮の約6倍になります。それでも腹板は高さに比べてとても薄いので、曲げの座屈は大事な照査です。',
+    kicker: 'ひし形',
+    head: 'ずらすと、斜めに伸びて、斜めに縮む',
+    body: '腹板の上に小さな四角を描き、上の辺と下の辺を逆向きにずらします。四角はひし形になり、斜めの一方は伸び、もう一方は縮みます。つまり、せん断を受けた板の中には、斜めの引張と斜めの圧縮が隠れています。向きは 45°、大きさはどちらも τ です。',
   },
   {
     kicker: 'せん断の座屈',
-    head: '斜めのしわ。補剛材の間隔で k が変わる',
-    body: 'せん断は、板をずらす向きの力です。45°の向きに見ると、一方は引張、もう一方は圧縮になっています。その圧縮で波打ち、斜めのしわが寄ります(せん断座屈。座屈応力は τcr で表す)。k はパネルの縦横の比で変わり、補剛材の間隔 a を狭めるほど大きくなります。',
+    head: '縮む斜めの向きに、波打つ',
+    body: '斜めに押される向きは、細い柱を押すのと同じです(映像2)。腹板は薄いので、押す力がある大きさを超えると、横へ逃げて波打ちます。引っ張られる向きはまっすぐに保たれるので、しわは引っ張られる向きに並びます。これがせん断座屈。支点の近くの斜めのしわの正体です。波打ち始めるせん断応力を τcr と書きます。',
   },
   {
-    kicker: '相関',
-    head: '曲げとせん断が重なると、余裕が減る',
-    body: '実際の桁では、曲げとせん断が同時に働きます。それぞれ単独なら座屈しない大きさでも、重なると座屈することがあります。一般には (σ/σcr)² + (τ/τcr)² ≦ 1 の形(四分円)で、両方をまとめて確かめます。',
+    kicker: '曲げの座屈',
+    head: '押される上の方だけが、波打つ',
+    body: '今度は曲げです。腹板の上の方はフランジと同じく押され、下の方は引っ張られます。押される上の方は、映像5 の板と同じように波打ちます。引っ張られる下の方は板をまっすぐに保つので、波は上の方だけ。中ほどの腹板の上が波打ったのは、これです。波打ち始める上の縁の圧縮応力を σcr と書きます。',
   },
   {
-    kicker: '道示 ①',
-    head: '垂直補剛材の間隔の式は、同じ四分円',
-    body: '道路橋示方書(平成24年版)は、腹板の座屈を、腹板の厚さと補剛材の間隔・剛さの規定(II 11.4)で防ぎます。垂直補剛材の間隔の式は、曲げとせん断の相関の形をしています。数字を座屈の式に直すと、k = 23.9・5.34・4 を約 1.25 で割った値と読めます。',
+    kicker: '区切ると強い',
+    head: '補剛材で区切ると、波打ちにくい',
+    body: '長い腹板は、大きく波打ちます。途中に縦の板(垂直補剛材)を付けて区切ると、しわは小さくなります。柱は短いほど(映像2)、板は幅が狭いほど(映像5)座屈しにくいのと同じです。補剛材とフランジで囲まれた1つ1つの区画を「パネル」と呼びます。この映像の「パネル座屈」は、このパネルが波打つことです。',
   },
   {
-    kicker: '道示 ②',
-    head: '水平補剛材は、圧縮側の 0.2b に',
-    body: '曲げで波打つのは圧縮側なので、水平補剛材は圧縮フランジの近くに付けます(1段なら 0.20b、2段なら 0.14b と 0.36b)。曲げに対して強くなり、腹板を薄くできます。間隔の式の σ の分母は 345 → 900 → 3000、最小の腹板厚は b/152 → b/256 → b/310(SM400 の例)と変わります。',
+    kicker: '倍率 k',
+    head: '波打ちにくさは、倍率 k で比べる',
+    body: '同じ大きさのパネルでも、押され方で波打ちにくさが違います。その倍率が座屈係数 k です。一様な圧縮(映像5)の 4 に対して、曲げは 23.9。引っ張られる下半分が支えてくれるので、約6倍強い。せん断は正方形のパネルで 9.34 で、補剛材の間隔を狭めるほど大きくなります。座屈する応力は映像5 と同じ式で、k だけが変わります。',
   },
   {
-    kicker: '合成応力度',
-    head: '11.2.5 は強度の照査。座屈とは別',
-    body: '道路橋示方書には (σb/σa)² + (τb/τa)² ≦ 1.2 という、似た形の式もあります(II 11.2.5 合成応力度の照査)。これは、断面の1点で、曲げの応力とせん断の応力が重なっても鋼が降伏しないかを見る強度の照査です。座屈の照査ではありません。比べる相手が許容応力度 σa・τa で、右辺が 1.2 です。',
+    kicker: '重なると',
+    head: '曲げとせん断は、余裕を分け合う',
+    body: '実際の桁では、曲げとせん断が同時に働きます。曲げは、それだけなら波打つ大きさの 9割。せん断も、それだけなら波打たない大きさ。それでも2つを合わせると波打ちます。2つは、波打ちにくさの余裕を分け合っているのです(映像7 の使用割合と同じ考え方)。どこまで分け合えるかは、右の四分円の内側が目安です。',
+  },
+  {
+    kicker: '道示の決め方',
+    head: '厚さと補剛材の決まりで、波打たせない',
+    body: '道路橋示方書(平成24年版)は、腹板が波打たないように、寸法の決まりを置いています。腹板の厚さの下限、補剛材の間隔の上限、補剛材の硬さです。間隔の式の数字を調べると、前の場面の四分円を、波打つ応力に約 1.25倍の余裕を見て使った形になっています(座屈ラボの読み方)。',
+  },
+  {
+    kicker: '水平補剛材',
+    head: '曲げには、上の方に横の板',
+    body: '曲げで波打つのは、押される上の方だけでした。そこで、上の方に横の板(水平補剛材)を付けて区切ります。位置は、1段なら上から 0.20b、2段なら 0.14b と 0.36b(b は腹板の高さ)。曲げに対してずっと強くなり、そのぶん腹板を薄くできます。',
+  },
+  {
+    kicker: '座屈と強度',
+    head: '「波打たないか」と「鋼が耐えるか」は別',
+    body: '座屈の照査は、薄い板が形を保てずに波打たないかを見ます。厚さと区切り方で決まります。これとは別に、鋼そのものが、曲げの応力とせん断の応力を同時に受けても耐えるかを見る照査があります(道示 II 11.2.5 合成応力度)。式の形は似ていますが、見ているものが違うので、両方を確かめます。',
   },
   {
     kicker: '座屈のあと',
-    head: '斜めの引張で、まだ耐える(張力場)',
-    body: 'せん断で波打った腹板は、すぐには壊れません。しわに沿った斜めの帯が引張で耐え、補剛材が柱として押され、トラスのように荷重を運び続けます(張力場)。道路橋示方書(平成24年版)の腹板の規定は、波打たないことを確かめる形で、この余力を見込みません。AISC(米国)や Eurocode 3(欧州)は見込みます。映像5 の「薄い板の余力」と同じ話です。',
+    head: '波打っても、斜めの引張で耐える',
+    body: 'せん断で波打った腹板は、すぐには壊れません。しわに沿った斜めの帯が引っ張られて荷重を運び、補剛材は押される柱、上下のフランジは弦になって、桁がトラス橋のように働きます。これを張力場と呼びます。道路橋示方書(平成24年版)の腹板の決まりは、この余力を当てにしない形です(米国の AISC や欧州の Eurocode 3 は、条件つきで当てにします)。映像5 の「薄い板の余力」と同じ話です。',
   },
   {
     kicker: '実験室',
     head: '腹板の厚さと補剛材を決める',
-    body: '腹板の薄さ、補剛材の間隔、水平補剛材の段数、曲げとせん断の応力を動かして、垂直補剛材の間隔の式(道示 II 11.4.3)と、最小の腹板厚(II 11.4.2)を確かめてください。',
+    body: '腹板の薄さ、補剛材の間隔、水平補剛材の段数、曲げとせん断の大きさを動かして、道示の間隔の式(II 11.4.3)と最小の厚さ(II 11.4.2)を確かめてください。間隔の式の値が 1 を超えると、パネルが波打つおそれがあります。',
   },
 ];
 
@@ -88,7 +103,7 @@ function Box({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** 座屈係数の表(場面2〜4) */
-function KTable({ hi }: { hi: 'comp' | 'bend' | 'shear' }) {
+function KTable({ hi }: { hi?: 'comp' | 'bend' | 'shear' }) {
   const row = (k: typeof hi, name: string, kk: string, s: string) => (
     <tr className={k === hi ? 'font-bold text-gold' : ''}>
       <td className="pr-2">{name}</td>
@@ -178,69 +193,164 @@ const safety = impliedSafety();
 function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> }) {
   if (scene === 0)
     return (
-      <Box title="桁の板の役目">
+      <Box title="この映像で見ること">
         <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
-          <li>
-            <Term id="flange">フランジ</Term> … 曲げを受け持つ。上は圧縮、下は引張(中央を押したとき)
-          </li>
-          <li>
-            <Term id="web">腹板</Term> … 上下のフランジをつなぎ、せん断を受け持つ。曲げの応力も、上の圧縮から下の引張まで直線で受ける
-          </li>
-          <li>腹板は高さが大きく、薄い(例: 高さ 2000mm に厚さ 10〜15mm)。そのため座屈が問題になる</li>
+          <li>① 桁の中で、フランジと腹板は何を受け持つか(曲げと、ずれ = せん断)</li>
+          <li>② せん断を受けた腹板は、なぜ斜めに波打つか</li>
+          <li>③ 曲げを受けた腹板は、なぜ上の方だけ波打つか</li>
+          <li>④ 補剛材で区切ると、なぜ強くなるか。道路橋示方書はどう決めているか</li>
         </ul>
+        <p className="mt-1 text-xs text-ink-dim">
+          <Term id="web">腹板</Term>は高さが大きく、薄い板です(例: 高さ 2000mm に厚さ 10〜15mm)。厚さは高さの 100分の1 にもならないので、波打ちが問題になります。
+        </p>
       </Box>
     );
   if (scene === 1)
     return (
-      <Box title={`パネルの寸法(記号は ${SRC} 11.4 に合わせる)`}>
+      <Box title="桁の板の役目">
         <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
           <li>
-            <Tex>{'a'}</Tex> … 垂直補剛材の間隔。<Tex>{'b'}</Tex> … 上下のフランジの純間隔(腹板の板幅)。<Tex>{'t'}</Tex> … 腹板の厚さ
+            <Term id="flange">フランジ</Term> … 曲げを受け持つ。中央を押すと、上は縮み(圧縮)、下は伸びる(引張)。中立軸から遠いほど曲げに効く(映像1)
           </li>
-          <li>補剛材の役目: パネルを区切って座屈を防ぐ/腹板の形を保つ/支点や荷重の集まる所で荷重を受ける(その補剛材は柱として設計する。II 11.5)</li>
-          <li>水平補剛材は、垂直補剛材と反対の側に付けることが多い(絵もそうしています)</li>
+          <li>
+            <Term id="web">腹板</Term> … 上下のフランジをつなぎ、桁が縦にずれるのを止める(せん断)。曲げでも、上の方は押され、下の方は引っ張られる
+          </li>
         </ul>
-        <p className="mt-1 text-xs text-ink-dim">
-          映像5 の<Term id="rib">リブ</Term>で区切った区画も「パネル」と呼びますが、この映像では桁の腹板のパネルのことです。
-        </p>
       </Box>
     );
-  if (scene >= 2 && scene <= 4)
+  if (scene === 2)
     return (
-      <Box title="パネルの座屈応力(周辺を単純支持とした弾性座屈)">
-        <FitTex block className="text-base">{String.raw`\sigma_{cr}=k\,\dfrac{\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`}</FitTex>
-        {scene === 4 && (
-          <FitTex block className="text-base">{String.raw`\tau_{cr}=k_\tau\,\dfrac{\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2,\quad k_\tau=\begin{cases}5.34+4\,(b/a)^2 & (a\ge b)\\ 4+5.34\,(b/a)^2 & (a<b)\end{cases}`}</FitTex>
-        )}
-        <p className="text-xs leading-relaxed">
-          <Tex>{'\\pi^2E/\\{12(1-\\nu^2)\\}'}</Tex> = {Math.round(C_PLATE).toLocaleString()} N/mm²(<Tex>{'E'}</Tex> = 200,000、<Tex>{'\\nu'}</Tex> = 0.3)。例の腹板は <Tex>{'b'}</Tex> = {EXW.b}mm、<Tex>{'t'}</Tex> = {EXW.t}mm(<Tex>{'b/t'}</Tex> ≒ {Math.round(EXW.b / EXW.t)})。単位は N/mm²。
-        </p>
-        <KTable hi={scene === 2 ? 'comp' : scene === 3 ? 'bend' : 'shear'} />
-        {scene === 3 && <p className="mt-1 text-xs leading-relaxed">曲げの σcr は、圧縮の縁の応力で表します。k = {K_BEND} は、パネルが長いとき(波の長さが約 0.7b)の値です。</p>}
-        {scene === 4 && (
-          <div className="mt-1 text-xs leading-relaxed">
-            <p>
-              a/b = 2 → <Tex>{'k_\\tau'}</Tex> = {kShear(2, 1).toFixed(2)}、1 → {kShear(1, 1).toFixed(2)}、0.5 → {kShear(0.5, 1).toFixed(1)}。
-            </p>
-            <p className="text-ink-dim">教科書では、短い辺で測って τcr = (5.34 + 4(短い辺/長い辺)²) × … × (t/短い辺)² と書くことが多い。a &lt; b の式は、これを道示と同じ b の形に直したものです。</p>
-          </div>
-        )}
+      <Box title="せん断(ずれ)とは">
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>はさみは英語で shears。紙を刃で上下逆向きに押して「ずらして」切る。この、ずらそうとする力がせん断</li>
+          <li>桁では、支点が押し上げる力と荷重が押し下げる力の間で、断面ごとに上下逆向きの力が働く(せん断力)</li>
+          <li>
+            腹板が受けるせん断応力の目安: <Tex>{'\\tau=S/A_w'}</Tex>(S = せん断力、<Tex>{'A_w'}</Tex> = 腹板の断面積。道示 II 11.2.3)
+          </li>
+          <li>中央に荷重を載せた桁では、支点から荷重までの間で同じ大きさ。曲げ(中ほどで最大)とは逆に、支点の近くで目立つ</li>
+        </ul>
+      </Box>
+    );
+  if (scene === 3)
+    return (
+      <Box title="せん断 = 斜めの引張 + 斜めの圧縮">
+        <svg viewBox="0 0 240 110" className="mx-auto mt-1 block w-full max-w-[300px]" role="img" aria-label="四角がひし形になる図">
+          <rect x="20" y="25" width="60" height="60" fill="none" stroke="#1f2a44" strokeWidth="1.5" />
+          <text x="50" y="104" fontSize="10" textAnchor="middle" fill="#44536e">ずらす前</text>
+          <path d="M110 55 L132 55" stroke="#6d28d9" strokeWidth="2" markerEnd="url(#ar8)" />
+          <defs>
+            <marker id="ar8" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9" />
+            </marker>
+          </defs>
+          <polygon points="148,25 208,25 232,85 172,85" fill="none" stroke="#1f2a44" strokeWidth="1.5" />
+          <line x1="148" y1="25" x2="232" y2="85" stroke="#ea580c" strokeWidth="3" />
+          <line x1="208" y1="25" x2="172" y2="85" stroke="#1d4ed8" strokeWidth="3" />
+          <text x="190" y="104" fontSize="10" textAnchor="middle" fill="#44536e">ずらした後(誇張)</text>
+        </svg>
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>
+            <span style={{ color: '#ea580c' }}>オレンジの対角線は伸びる</span> = 斜めに引っ張られている
+          </li>
+          <li>
+            <span style={{ color: '#1d4ed8' }}>青の対角線は縮む</span> = 斜めに押されている
+          </li>
+          <li>向きは 45°、大きさはどちらも τ。向きを変えて見ると、せん断は引張と圧縮の組み合わせになる(主応力)</li>
+        </ul>
+      </Box>
+    );
+  if (scene === 4)
+    return (
+      <Box title="斜めのしわができるまで">
+        <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-xs leading-relaxed">
+          <li>せん断で、腹板は斜めに押され、斜めに引っ張られる(前の場面)</li>
+          <li>押される向きは、細い柱を押すのと同じ。薄いと、ある大きさで横へ逃げる(映像2 の座屈)</li>
+          <li>引っ張られる向きはまっすぐ保たれる。だから、しわは引っ張られる向きに並ぶ</li>
+        </ol>
+        <p className="mt-1 text-xs text-ink-dim">波打ち始めるせん断応力 τcr は、腹板が薄いほど、補剛材の間隔が広いほど小さい(場面7・8)。</p>
       </Box>
     );
   if (scene === 5)
     return (
-      <Box title="曲げとせん断の相関(一般論。弾性座屈、安全率なし)">
-        <FitTex block className="text-base">{String.raw`\left(\dfrac{\sigma}{\sigma_{cr}}\right)^2+\left(\dfrac{\tau}{\tau_{cr}}\right)^2\le 1`}</FitTex>
-        <Quarter xl="σ/σcr(曲げ)" yl="τ/τcr(せん断)" dotRef={dotRef} curveLabel="座屈" />
-        <p className="text-xs leading-relaxed">
-          <Tex>{'\\sigma_{cr}'}</Tex> … 曲げだけのときの座屈応力(k = 23.9)。<Tex>{'\\tau_{cr}'}</Tex> … せん断だけのときの座屈応力。曲げ 0.9 とせん断 0.44 は、それぞれ単独なら座屈しないが、合わせると円に届く(0.9² + 0.44² ≒ 1)。
+      <Box title="曲げを受けた腹板の応力">
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>上の縁がいちばん強く押され、高さの中ほどで 0、下の縁はいちばん強く引っ張られる(直線の分布)</li>
+          <li>押される上の方は、映像5 の板と同じように波打とうとする</li>
+          <li>引っ張られる下の方は、板をまっすぐに保とうとする。だから波は上に寄る</li>
+        </ul>
+        <p className="mt-1 text-xs text-ink-dim">
+          σcr は、上の縁の圧縮応力で表します。映像5 の板(全体を同じ強さで押す)より、ずっと大きな応力まで波打ちません(場面8)。
         </p>
-        <p className="mt-1 text-xs text-ink-dim">この形は、周辺を支えた長方形の板の計算・実験によく合う目安として、多くの教科書・基準で使われます。</p>
       </Box>
     );
   if (scene === 6)
     return (
-      <Box title={`垂直補剛材の間隔(${SRC} 11.4.3(2)、水平補剛材なし)`}>
+      <Box title={`パネルと補剛材(記号は ${SRC} 11.4 に合わせる)`}>
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>
+            <Tex>{'a'}</Tex> … 垂直補剛材の間隔。<Tex>{'b'}</Tex> … 上下のフランジの間(腹板の高さ)。<Tex>{'t'}</Tex> … 腹板の厚さ
+          </li>
+          <li>
+            区切ると強くなる例(せん断、波打ち始める応力の比): a = 3b のとき 1 に対して、a = 1.5b で約 1.2倍、a = b で約 1.6倍、a = 0.5b で約 4.4倍
+          </li>
+          <li>補剛材の役目は、ほかに、腹板の形を保つこと、支点や荷重の集まる所で荷重を受けること(その補剛材は柱として設計する。II 11.5)</li>
+        </ul>
+        <p className="mt-1 text-xs text-ink-dim">
+          映像5 の<Term id="rib">リブ</Term>で区切った区画も「パネル」と呼びます。考え方は同じです(質問と回答 Q13)。
+        </p>
+      </Box>
+    );
+  if (scene === 7)
+    return (
+      <Box title="パネルが波打ち始める応力(周辺を単純支持とした計算)">
+        <FitTex block className="text-base">{String.raw`\sigma_{cr}=k\,\dfrac{\pi^2E}{12(1-\nu^2)}\left(\dfrac{t}{b}\right)^2`}</FitTex>
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>
+            <Tex>{'(t/b)^2'}</Tex> … 厚さ ÷ 高さ の2乗。厚さが半分なら 4分の1(映像5 と同じ)
+          </li>
+          <li>
+            <Tex>{'k'}</Tex> … 押され方と支え方で決まる倍率。せん断は <Tex>{'k_\\tau=5.34+4\\,(b/a)^2'}</Tex>(a ≧ b。a &lt; b では <Tex>{'4+5.34\\,(b/a)^2'}</Tex>)で、せん断の応力 τcr に使う
+          </li>
+          <li>
+            <Tex>{'\\pi^2E/\\{12(1-\\nu^2)\\}'}</Tex> = {Math.round(C_PLATE).toLocaleString()} N/mm²(鋼。<Tex>{'E'}</Tex> = 200,000、<Tex>{'\\nu'}</Tex> = 0.3)
+          </li>
+        </ul>
+        <p className="mt-1 text-xs">
+          例の腹板(高さ <Tex>{'b'}</Tex> = {EXW.b}mm、厚さ <Tex>{'t'}</Tex> = {EXW.t}mm)で計算すると(N/mm²):
+        </p>
+        <KTable />
+        <p className="mt-1 text-xs text-ink-dim">
+          曲げの k = {K_BEND} は、パネルが長いとき(波の長さが高さの約 0.7倍)の値。道示の記号に合わせて b を腹板の高さにしています。教科書では、せん断を短い辺で測って書くことが多い。
+        </p>
+      </Box>
+    );
+  if (scene === 8)
+    return (
+      <Box title="曲げとせん断の相関(一般論。弾性座屈、安全率なし)">
+        <FitTex block className="text-base">{String.raw`\left(\dfrac{\sigma}{\sigma_{cr}}\right)^2+\left(\dfrac{\tau}{\tau_{cr}}\right)^2\le 1`}</FitTex>
+        <Quarter xl="σ/σcr(曲げ)" yl="τ/τcr(せん断)" dotRef={dotRef} curveLabel="座屈" />
+        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+          <li>
+            横 = 曲げの割合(いまの <Tex>{'\\sigma'}</Tex> ÷ 曲げだけで波打つ <Tex>{'\\sigma_{cr}'}</Tex>)、縦 = せん断の割合(<Tex>{'\\tau'}</Tex> ÷ <Tex>{'\\tau_{cr}'}</Tex>)
+          </li>
+          <li>点が円の内側なら波打たない。曲げ 0.9 とせん断 0.44 は、それぞれ 1 より小さいが、合わせると円に届く(0.9² + 0.44² ≒ 1)</li>
+          <li>映像7 の使用割合は足し算(三角)だった。こちらは2乗の足し算なので、円になる。片方が小さいうちは、もう片方の余裕はあまり減らない</li>
+        </ul>
+        <p className="mt-1 text-xs text-ink-dim">この形は、周辺を支えた長方形の板の計算・実験によく合う目安として、多くの教科書・基準で使われます。</p>
+      </Box>
+    );
+  if (scene === 9)
+    return (
+      <Box title={`腹板の決まり(${SRC} 11.4)`}>
+        <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-xs leading-relaxed">
+          <li>腹板の厚さの下限: 高さ b の何分の1以上(下の表)。薄すぎる腹板は使わない</li>
+          <li>垂直補剛材の間隔の上限: 曲げとせん断の「余裕の分け合い」の式で決める(下の式)</li>
+          <li>補剛材の硬さ: 枠として動かないだけの硬さ(必要剛比)。曲がる枠では区切った意味がない</li>
+        </ol>
+        <Quarter xl="曲げの割合" yl="せん断の割合" curveLabel="= 1" />
+        <p className="text-xs leading-relaxed">間隔の式も、場面9 と同じ四分円の形。ただし割合を、波打つ応力そのものでなく、それを約 1.25 で割った値で測る(余裕を見る)。</p>
+        <details className="mt-2 border-t border-studio-700 pt-2 text-xs">
+          <summary className="cursor-pointer font-bold">式と、四分円と読める理由を見る</summary>
         <FitTex block className="text-base">{String.raw`\left(\dfrac{b}{100t}\right)^4\left[\left(\dfrac{\sigma}{345}\right)^2+\left\{\dfrac{\tau}{77+58\,(b/a)^2}\right\}^2\right]\le 1\quad(a/b>1)`}</FitTex>
         <FitTex block className="text-base">{String.raw`\left(\dfrac{b}{100t}\right)^4\left[\left(\dfrac{\sigma}{345}\right)^2+\left\{\dfrac{\tau}{58+77\,(b/a)^2}\right\}^2\right]\le 1\quad(a/b\le 1)`}</FitTex>
         <p className="text-xs leading-relaxed">
@@ -257,7 +367,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
           </ul>
           <p className="mt-1">つまり、四分円の相関を、座屈応力を約 1.25 で割った値で確かめる式と読めます。</p>
         </div>
-        <Quarter xl="(b/100t)² σ/345" yl="(b/100t)² τ/(77+…)" curveLabel="= 1" />
+        </details>
         <table className="mt-1 w-full text-xs">
           <thead>
             <tr className="text-ink-dim">
@@ -281,7 +391,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
         </p>
       </Box>
     );
-  if (scene === 7)
+  if (scene === 10)
     return (
       <Box title={`水平補剛材(${SRC} 11.4.2・11.4.3・11.4.6・11.4.7)`}>
         <table className="mt-1 w-full text-xs">
@@ -315,7 +425,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
         </ul>
       </Box>
     );
-  if (scene === 8) {
+  if (scene === 11) {
     const g = ALLOW.SM490Y;
     return (
       <Box title={`合成応力度の照査(${SRC} 11.2.5)`}>
@@ -354,7 +464,7 @@ function Side({ scene, dotRef }: { scene: number; dotRef: Ref<SVGCircleElement> 
       </Box>
     );
   }
-  if (scene === 9)
+  if (scene === 12)
     return (
       <Box title="座屈のあとの余力(張力場)の扱い">
         <ul className="mt-1 space-y-1 text-xs leading-relaxed">
@@ -421,7 +531,7 @@ export default function Stage8() {
       side={
         <>
           <Side scene={scene} dotRef={dotRef} />
-          {(scene === 0 || scene === 2 || scene === 3 || scene === 7 || scene === 8) && <StressLegend note={scene === 2 ? '腹板の色 = 一様な圧縮。' : '腹板とフランジの色 = 曲げの応力。上が圧縮、下が引張。'} />}
+          {(scene === 0 || scene === 1 || scene === 5 || scene === 7 || scene === 10) && <StressLegend note={scene === 7 ? '左のパネルの色 = 一様な圧縮、真ん中 = 曲げ。せん断のパネルは色を付けていない。' : '腹板とフランジの色 = 曲げの応力。上が圧縮、下が引張。'} />}
         </>
       }
       lab={
