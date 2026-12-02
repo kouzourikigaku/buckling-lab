@@ -731,7 +731,7 @@ export default function Stage8() {
               ))}
             </div>
           </div>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <div className="mt-2 grid gap-3 @md:grid-cols-2">
             <LabSlider label="腹板の薄さ b/t" term="bt" hint={`b = 2000mm として t = ${v.t.toFixed(1)}mm`} value={lab.bt} min={80} max={320} step={2} show={String(lab.bt)} color="#6d28d9" onChange={(x) => change({ bt: x })} />
             <LabSlider label="補剛材の間隔 a/b" value={lab.ab} min={0.4} max={1.5} step={0.05} show={lab.ab.toFixed(2)} color="#1f2a44" onChange={(x) => change({ ab: x })} />
             <LabSlider label="縁の圧縮応力 σ" hint="N/mm²(腹板の上の縁)" value={lab.sigma} min={0} max={260} step={5} show={String(lab.sigma)} color="#1d4ed8" onChange={(x) => change({ sigma: x })} />

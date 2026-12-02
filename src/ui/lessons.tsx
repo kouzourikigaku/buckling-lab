@@ -123,6 +123,15 @@ export const LESSON_COUNT = Object.keys(LESSONS).length;
 /** 次の映像を開く(App が受け取る) */
 export const openStageNo = (n: number) => window.dispatchEvent(new CustomEvent('open-stage', { detail: n }));
 
+/** 次の章の名前。最後の映像の次は、補足「式と Q&A」の最初の章 */
+export const nextChapterName = (no: number) => (LESSONS[no + 1] ? `映像${no + 1}「${LESSONS[no + 1].title}」` : '補足「式と Q&A」');
+
+/** 次の章を開く(次の映像。最後の映像の次は補足の最初の章) */
+export function openNextChapter(no: number) {
+  if (LESSONS[no + 1]) openStageNo(no + 1);
+  else window.dispatchEvent(new CustomEvent('open-formulas', { detail: { tab: '3つの照査' } }));
+}
+
 /** 最初の場面に出す「この映像で分かること」 */
 export function LessonGoals({ no }: { no: number }) {
   const l = LESSONS[no];
@@ -162,7 +171,6 @@ function Quiz({ q, a, i }: { q: string; a: string; i: number }) {
 export function LessonWrap({ no, onRestart }: { no: number; onRestart: () => void }) {
   const l = LESSONS[no];
   if (!l) return null;
-  const next = LESSONS[no + 1];
   return (
     <section className="mt-4 rounded-2xl border-2 border-studio-600 bg-studio-900 p-3 sm:p-4" aria-label={`映像${no} のまとめ`}>
       <h3 className="text-base font-bold">映像{no} のまとめ</h3>
@@ -178,11 +186,10 @@ export function LessonWrap({ no, onRestart }: { no: number; onRestart: () => voi
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        {next && (
-          <button onClick={() => openStageNo(no + 1)} className="h-12 rounded-xl bg-comp px-5 text-base font-bold text-studio-950">
-            次の映像{no + 1}「{next.title}」へ ▶
-          </button>
-        )}
+        <button onClick={() => openNextChapter(no)} className="min-h-12 rounded-xl bg-comp px-5 py-1.5 text-left text-studio-950">
+          <span className="block text-base font-bold leading-tight">次の章へ ▶</span>
+          <span className="block text-xs font-bold leading-tight opacity-80">{nextChapterName(no)}</span>
+        </button>
         <button onClick={onRestart} className="h-12 rounded-xl border border-studio-600 px-4 text-sm font-bold">
           この映像を最初から見る
         </button>

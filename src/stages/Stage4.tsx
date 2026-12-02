@@ -134,7 +134,7 @@ export default function Stage4() {
         </>
       }
       lab={
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 @3xl:grid-cols-2">
           <Card title="細長さを選ぶ">
             <LabSlider
               label="細長比パラメータ λ̄"

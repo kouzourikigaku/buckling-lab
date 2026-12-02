@@ -4,7 +4,7 @@ import type { ReactNode, RefObject } from 'react';
 import type { ShowBase } from '../three/kit.ts';
 import { Rich, Term } from './glossary.tsx';
 import { FitTex } from './Tex.tsx';
-import { LESSONS, LessonGoals, LessonWrap, openStageNo } from './lessons.tsx';
+import { LESSONS, LessonGoals, LessonWrap, openNextChapter } from './lessons.tsx';
 
 /**
  * 映像の視点の調整(全映像で共通・保存される)。右上の「視点」を押すと、平行移動・寄り/引き・元に戻すのボタンが出る。
@@ -427,7 +427,7 @@ export function StoryShell(props: {
 }) {
   const { scene, total, text } = props;
   const isLab = scene === total - 1;
-  const labRef = useRef<HTMLDivElement>(null);
+  const labHere = isLab && !!props.lab;
   const frac = (scene + 1) / total;
   // 場面の札を押したら、その場面を最初から再生する(ShowBase の時計を 0 に戻す)
   const replay = () => window.dispatchEvent(new CustomEvent('replay-scene'));
@@ -439,9 +439,10 @@ export function StoryShell(props: {
   }, [scene, total]);
   return (
     <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell>
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3">
-        <div data-vbox className="relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950">
-          <canvas ref={props.canvasRef} className="block h-[48dvh] min-h-[320px] w-full lg:h-[72dvh]" />
+      {/* 実験室では操作を映像のすぐ横に置く: PC は右の欄(広め)、スマホは映像を上に留めて、その下で操作を送る */}
+      <div className={`grid gap-2 lg:gap-3 ${labHere ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}`}>
+        <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${labHere ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
+          <canvas ref={props.canvasRef} className={`block w-full lg:h-[72dvh] ${labHere ? 'h-[38dvh] min-h-[230px]' : 'h-[48dvh] min-h-[320px]'}`} />
           <ClipBar />
           {/* 上: 場面の番号と題、その下に説明文。カードはこの下(--hdr)から置く */}
           <VideoHeader scene={scene} total={total} kicker={text.kicker} head={text.head} capRef={props.capRef} onReplay={replay} />
@@ -455,14 +456,7 @@ export function StoryShell(props: {
             <Rich text={text.body} />
           </p>
           {scene === 0 && props.lesson && <LessonGoals no={props.lesson} />}
-          {isLab && props.lab && (
-            <button
-              onClick={() => labRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="h-12 rounded-xl bg-gold px-4 text-base font-bold text-white"
-            >
-              {props.labLabel ? '▼ 下のボタンから、式と計算へ' : '▼ 下のスライダーで実験する'}
-            </button>
-          )}
+          {labHere && <div className="@container">{props.lab}</div>}
           {props.side}
           {props.hint && (
             <p className="px-1 text-[11px] text-ink-dim">
@@ -492,9 +486,9 @@ export function StoryShell(props: {
               </span>
             </div>
             {isLab ? (
-              props.lesson && LESSONS[props.lesson + 1] ? (
-                <button onClick={() => openStageNo(props.lesson! + 1)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-4 text-base font-bold text-studio-950">
-                  映像{props.lesson + 1}へ ▶
+              props.lesson && LESSONS[props.lesson] ? (
+                <button onClick={() => openNextChapter(props.lesson!)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-4 text-base font-bold text-studio-950">
+                  次の章へ ▶
                 </button>
               ) : (
                 <button onClick={() => props.onScene(0)} className="h-12 whitespace-nowrap rounded-xl border border-studio-600 px-4 text-sm font-bold">
@@ -509,11 +503,6 @@ export function StoryShell(props: {
           </div>
         </div>
       </div>
-      {isLab && props.lab && (
-        <div ref={labRef} className="mt-3 scroll-mt-3">
-          {props.lab}
-        </div>
-      )}
       {isLab && props.lesson && <LessonWrap no={props.lesson} onRestart={() => props.onScene(0)} />}
       {props.note && (
         <details className="mt-4 px-1 text-xs leading-relaxed text-ink-dim">

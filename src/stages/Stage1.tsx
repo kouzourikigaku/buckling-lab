@@ -138,7 +138,7 @@ export default function Stage1() {
         ) : undefined
       }
       lab={
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 @3xl:grid-cols-2">
           <Card title="断面と曲げ具合">
             <LabSlider label="高さ h" term="I" hint="曲げる向きの寸法。3乗で効く" value={lab.h} min={50} max={300} step={10} show={`${lab.h} mm`} color="#6d28d9" onChange={(v) => change({ h: v })} />
             <LabSlider label="幅 b" hint="1乗で効く" value={lab.b} min={50} max={300} step={10} show={`${lab.b} mm`} color="#0284c7" onChange={(v) => change({ b: v })} />

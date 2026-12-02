@@ -7,7 +7,7 @@ import { Section3D } from '../three/section.ts';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 import { ClipBar, SceneDots, VideoHeader, ViewControls, isPaused, setPaused, updateClip } from '../ui/Story.tsx';
 import { Rich, Term } from '../ui/glossary.tsx';
-import { LessonGoals, LessonWrap, openStageNo } from '../ui/lessons.tsx';
+import { LessonGoals, LessonWrap, openNextChapter } from '../ui/lessons.tsx';
 
 const E_OVER_FY = 200000 / 355; // E = 2.0×10^5 N/mm²、σy = 355 N/mm²(SM490Y 相当)
 const IMP_CHOICES = [0, 5000, 2000, 1000, 500, 250]; // 初期たわみ L/n(0 は無し)
@@ -423,10 +423,10 @@ export default function Stage3() {
 
   return (
     <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell>
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3">
-        {/* 3D の舞台。見出しのテロップは映像に重ねる */}
-        <div data-vbox className="relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950">
-          <canvas ref={mainRef} className="block h-[42dvh] min-h-[300px] w-full lg:h-[72dvh]" />
+      <div className={`grid gap-2 lg:gap-3 ${isLab ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}`}>
+        {/* 3D の舞台。見出しのテロップは映像に重ねる。実験室ではスマホで上に留める */}
+        <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${isLab ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
+          <canvas ref={mainRef} className={`block w-full lg:h-[72dvh] ${isLab ? 'h-[36dvh] min-h-[230px]' : 'h-[42dvh] min-h-[300px]'}`} />
           <ClipBar />
           <ViewControls />
           <ColumnLabel refEl={labelRefs[0]} name="理想の柱" term="ideal" load={hud.pI} buckled={hud.cI} color="#16a34a" />
@@ -444,6 +444,120 @@ export default function Stage3() {
           {scene === 0 && (
             <div className="lg:order-2">
               <LessonGoals no={3} />
+            </div>
+          )}
+
+          {/* 実験室の操作は映像のすぐ横に(PC は右の欄の先頭、スマホは留めた映像の下) */}
+          {isLab && (
+            <div className="space-y-3 lg:order-1">
+              <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      if (hud.s >= loadMax - 1e-6) live.current.load = 0;
+                      setPlaying((p) => !p);
+                    }}
+                    className="h-11 min-w-20 whitespace-nowrap rounded-lg bg-comp px-3 text-base font-bold text-studio-950"
+                  >
+                    {playing ? '一時停止' : hud.s >= loadMax - 1e-6 ? 'もう一度' : '押す ▶'}
+                  </button>
+                  <ToggleBtn on={slow} onClick={() => setSlow((v) => !v)} label="スロー" />
+                  <button onClick={() => setLoad(Math.max(0, live.current.load - 0.005))} className="h-11 w-11 rounded-lg border border-studio-600 text-lg" aria-label="1コマ戻す">
+                    ◀
+                  </button>
+                  <button onClick={() => setLoad(Math.min(loadMax, live.current.load + 0.005))} className="h-11 w-11 rounded-lg border border-studio-600 text-lg" aria-label="1コマ進める">
+                    ▶
+                  </button>
+                  <span className="ml-auto" />
+                  <ToggleBtn on={stressOn} onClick={() => setStressOn((v) => !v)} label="応力の色" />
+                </div>
+                <label className="mt-2 block">
+                  <span className="flex items-baseline justify-between text-sm text-ink-dim">
+                    <span>押す力(降伏荷重に対する割合)</span>
+                    <span className="num text-xl font-bold text-ink">{pct(hud.s)}</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={loadMax}
+                    step={0.001}
+                    value={Math.min(hud.s, loadMax)}
+                    onChange={(e) => setLoad(Number(e.target.value))}
+                    style={{ ['--thumb' as string]: '#0284c7' }}
+                    aria-label="押す力"
+                  />
+                </label>
+              </div>
+              <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
+                <h3 className="text-base font-bold">条件を変える</h3>
+                <Slider
+                  label="細長比パラメータ"
+                  term="lambda"
+                  symbol="\bar{\lambda}"
+                  hint="「降伏」と「座屈」の勝負指標。1 より大きいと座屈が先。大きいほど細長い柱"
+                  value={params.lambda}
+                  min={0.2}
+                  max={2}
+                  step={0.05}
+                  show={params.lambda.toFixed(2)}
+                  color="#6d28d9"
+                  onChange={(v) => changeParam({ lambda: v })}
+                />
+                <Slider
+                  label="残留応力"
+                  term="resid"
+                  symbol="\sigma_{rc}"
+                  hint="溶接で閉じ込められた力。押す前から先端にかかっている圧縮"
+                  value={params.resid}
+                  min={0}
+                  max={0.4}
+                  step={0.05}
+                  show={`${pct(params.resid)} σy`}
+                  color="#e11d48"
+                  onChange={(v) => changeParam({ resid: v })}
+                />
+                <Slider
+                  label="初期たわみ"
+                  term="imp"
+                  symbol="v_0"
+                  hint="作ったときからある、わずかな曲がり"
+                  value={params.impIdx}
+                  min={0}
+                  max={IMP_CHOICES.length - 1}
+                  step={1}
+                  show={IMP_CHOICES[params.impIdx] ? `L/${IMP_CHOICES[params.impIdx]}` : 'なし'}
+                  color="#ea580c"
+                  onChange={(v) => changeParam({ impIdx: v })}
+                />
+                <p className="mt-2 text-xs text-ink-dim">
+                  柱の長さ <span className="num text-ink">{(real.Lmm / 1000).toFixed(1)} m</span>(断面 H-300×300×10×16)
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
+                <h3 className="text-base font-bold">この条件での限界</h3>
+                <dl className="mt-2 space-y-2">
+                  <ResultRow label="理想の柱(理論値)" value={ideal.Pu} color="#16a34a" />
+                  <ResultRow label="現実の柱" value={real.Pu} color="#1f2a44" />
+                </dl>
+                <p className="mt-3 text-base">
+                  現実の柱は理論値の <strong className="num text-2xl text-gold">{pct(real.Pu / ideal.Pu)}</strong>
+                </p>
+                <p className="mt-2 text-sm text-ink-dim">
+                  参考: 道路橋示方書(平成24年版まで)の設計曲線は{' '}
+                  <span className="num text-ink">{pct(dohshiOld(params.lambda))}</span>
+                  。設計曲線は、多くの実験・解析の下側に引いた線です。
+                </p>
+              </div>
+              <LoadGraph ideal={ideal} real={real} s={hud.s} />
+              <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
+                <h3 className="text-base font-bold">ドミノ倒しの式</h3>
+                <FitTex block className="mt-2 text-lg">{String.raw`P_{cr} \approx \dfrac{\pi^2 E\, I_e}{L^2}`}</FitTex>
+                <p className="text-sm text-ink-dim">
+                  降伏した(赤い)部分は力を保ったまま、それ以上の曲がりには踏ん張れない。残った健全な部分の <Tex>{'I_e'}</Tex>
+                  (断面の踏ん張りやすさ)だけでこれ以上の曲がりに抵抗するので、赤が広がるほど限界の目安が下がる(中央の断面で見た目安)。
+                </p>
+              </div>
             </div>
           )}
 
@@ -545,8 +659,8 @@ export default function Stage3() {
               </span>
             </div>
             {isLab ? (
-              <button onClick={() => openStageNo(4)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-4 text-base font-bold text-studio-950">
-                映像4へ ▶
+              <button onClick={() => openNextChapter(3)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-4 text-base font-bold text-studio-950">
+                次の章へ ▶
               </button>
             ) : (
               <button
@@ -561,124 +675,6 @@ export default function Stage3() {
         </div>
       </div>
 
-      {isLab && (
-        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    if (hud.s >= loadMax - 1e-6) live.current.load = 0;
-                    setPlaying((p) => !p);
-                  }}
-                  className="h-11 min-w-20 whitespace-nowrap rounded-lg bg-comp px-3 text-base font-bold text-studio-950"
-                >
-                  {playing ? '一時停止' : hud.s >= loadMax - 1e-6 ? 'もう一度' : '押す ▶'}
-                </button>
-                <ToggleBtn on={slow} onClick={() => setSlow((v) => !v)} label="スロー" />
-                <button onClick={() => setLoad(Math.max(0, live.current.load - 0.005))} className="h-11 w-11 rounded-lg border border-studio-600 text-lg" aria-label="1コマ戻す">
-                  ◀
-                </button>
-                <button onClick={() => setLoad(Math.min(loadMax, live.current.load + 0.005))} className="h-11 w-11 rounded-lg border border-studio-600 text-lg" aria-label="1コマ進める">
-                  ▶
-                </button>
-                <span className="ml-auto" />
-                <ToggleBtn on={stressOn} onClick={() => setStressOn((v) => !v)} label="応力の色" />
-              </div>
-              <label className="mt-2 block">
-                <span className="flex items-baseline justify-between text-sm text-ink-dim">
-                  <span>押す力(降伏荷重に対する割合)</span>
-                  <span className="num text-xl font-bold text-ink">{pct(hud.s)}</span>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={loadMax}
-                  step={0.001}
-                  value={Math.min(hud.s, loadMax)}
-                  onChange={(e) => setLoad(Number(e.target.value))}
-                  style={{ ['--thumb' as string]: '#0284c7' }}
-                  aria-label="押す力"
-                />
-              </label>
-            </div>
-            <LoadGraph ideal={ideal} real={real} s={hud.s} />
-          </div>
-
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
-              <h3 className="text-base font-bold">条件を変える</h3>
-              <Slider
-                label="細長比パラメータ"
-                term="lambda"
-                symbol="\bar{\lambda}"
-                hint="「降伏」と「座屈」の勝負指標。1 より大きいと座屈が先。大きいほど細長い柱"
-                value={params.lambda}
-                min={0.2}
-                max={2}
-                step={0.05}
-                show={params.lambda.toFixed(2)}
-                color="#6d28d9"
-                onChange={(v) => changeParam({ lambda: v })}
-              />
-              <Slider
-                label="残留応力"
-                term="resid"
-                symbol="\sigma_{rc}"
-                hint="溶接で閉じ込められた力。押す前から先端にかかっている圧縮"
-                value={params.resid}
-                min={0}
-                max={0.4}
-                step={0.05}
-                show={`${pct(params.resid)} σy`}
-                color="#e11d48"
-                onChange={(v) => changeParam({ resid: v })}
-              />
-              <Slider
-                label="初期たわみ"
-                term="imp"
-                symbol="v_0"
-                hint="作ったときからある、わずかな曲がり"
-                value={params.impIdx}
-                min={0}
-                max={IMP_CHOICES.length - 1}
-                step={1}
-                show={IMP_CHOICES[params.impIdx] ? `L/${IMP_CHOICES[params.impIdx]}` : 'なし'}
-                color="#ea580c"
-                onChange={(v) => changeParam({ impIdx: v })}
-              />
-              <p className="mt-2 text-xs text-ink-dim">
-                柱の長さ <span className="num text-ink">{(real.Lmm / 1000).toFixed(1)} m</span>(断面 H-300×300×10×16)
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
-              <h3 className="text-base font-bold">この条件での限界</h3>
-              <dl className="mt-2 space-y-2">
-                <ResultRow label="理想の柱(理論値)" value={ideal.Pu} color="#16a34a" />
-                <ResultRow label="現実の柱" value={real.Pu} color="#1f2a44" />
-              </dl>
-              <p className="mt-3 text-base">
-                現実の柱は理論値の <strong className="num text-2xl text-gold">{pct(real.Pu / ideal.Pu)}</strong>
-              </p>
-              <p className="mt-2 text-sm text-ink-dim">
-                参考: 道路橋示方書(平成24年版まで)の設計曲線は{' '}
-                <span className="num text-ink">{pct(dohshiOld(params.lambda))}</span>
-                。設計曲線は、多くの実験・解析の下側に引いた線です。
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
-              <h3 className="text-base font-bold">ドミノ倒しの式</h3>
-              <FitTex block className="mt-2 text-lg">{String.raw`P_{cr} \approx \dfrac{\pi^2 E\, I_e}{L^2}`}</FitTex>
-              <p className="text-sm text-ink-dim">
-                降伏した(赤い)部分は力を保ったまま、それ以上の曲がりには踏ん張れない。残った健全な部分の <Tex>{'I_e'}</Tex>
-                (断面の踏ん張りやすさ)だけでこれ以上の曲がりに抵抗するので、赤が広がるほど限界の目安が下がる(中央の断面で見た目安)。
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
       {isLab && <LessonWrap no={3} onRestart={() => go(0)} />}
 
       <details className="mt-4 px-1 text-xs leading-relaxed text-ink-dim">

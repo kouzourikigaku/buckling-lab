@@ -304,7 +304,7 @@ export default function Stage2() {
         </>
       }
       lab={
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 @3xl:grid-cols-2">
           <Card title="支え方と長さ">
             <div className="grid grid-cols-2 gap-2">
               {(['cf', 'pp', 'fp', 'ff'] as Support[]).map((k) => (
