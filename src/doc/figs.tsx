@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { solveColumn } from '../physics/column.ts';
-import { dohshiOld, eurocode, withProduct, withSubstitution } from '../physics/curves.ts';
+import { dohshiOld, eurocode, ltbLam, ltbRatio, withProduct, withSubstitution } from '../physics/curves.ts';
 import { plateStrength, plateWinter } from '../physics/plate.ts';
 import { edgeParts, edgeYieldMoment, etaFromImp, idealColumn, idealPlate, perry } from '../physics/theory.ts';
 import { FitTex } from '../ui/Tex.tsx';
@@ -895,6 +895,60 @@ export function FigSubVsProd({ n, q = 0.5 }: { n: string; q?: number }) {
         ]}
       />
       <Legend items={[[C.blue, 'σcg/σy(局部座屈を考えない)', '6 5'], [C.green, '置き換え: σy を σcl に替える(λ も)'], [C.violet, '掛け算(道示): σcg/σy × σcl/σy']]} />
+    </Fig>
+  );
+}
+
+/* ================= 図: 横倒れ座屈の低減(l/b で読む) ================= */
+
+/** SM400(σy = 235)・K = 2 の横倒れの限界値 σbag/σy を、l/b で描く。弾性の横倒れ座屈(1/λb²)と、道示の表の式も重ねる */
+export function FigLTB({ n, compact = false }: { n: string; compact?: boolean }) {
+  const sy = 235;
+  const lam = (lb: number) => ltbLam(lb, 2, sy);
+  const lbSqrt2 = Math.SQRT2 / lam(1);
+  const body = (
+    <>
+      <Plot
+        aria="横倒れ座屈の低減"
+        x={[0, 36]}
+        y={[0, 1.15]}
+        xTicks={[0, 4.5, 10, 20, 30]}
+        yTicks={[0, 0.25, 0.5, 0.75, 1]}
+        xLabel="l/b(横に止めた点の間隔 ÷ 圧縮フランジの幅)"
+        yLabel="σbag/σy"
+        xHint={['← 倒れにくい', '倒れやすい →']}
+        yHint="曲げの限界値 →"
+        yFmt={(v) => v.toFixed(2)}
+        height={compact ? 230 : undefined}
+        series={[
+          { f: (lb) => 1 / lam(lb) ** 2, from: 1.05 / lam(1), color: C.orange, dash: '6 5', width: 2 },
+          { f: (lb) => ltbRatio(lam(lb)), to: 30, color: C.navy, width: 3 },
+          { f: (lb) => (lb <= 4.5 ? 140 : 140 - 2.4 * (lb - 4.5)) * (1.7 / sy), to: 30, color: C.violet, width: 2, dash: '3 3' },
+        ]}
+        vlines={[
+          [4.58, C.dim, 'λb = 0.2'],
+          [30, C.dim, '上限 30'],
+        ]}
+        dots={[[lbSqrt2, 0.5, C.orange, 4]]}
+        notes={compact ? [] : [[lbSqrt2 - 0.8, 0.4, 'λb = √2 で弾性の線と同じ 0.5', C.orange, 'end']]}
+      />
+      <Legend
+        items={[
+          [C.orange, '弾性の横倒れ座屈 σcr/σy = 1/λb²', '6 5'],
+          [C.navy, '設計の線 1 − 0.412(λb − 0.2)'],
+          [C.violet, '道示の表(SM400)× 1.7/σy', '3 3'],
+        ]}
+      />
+    </>
+  );
+  if (compact) return body;
+  return (
+    <Fig
+      n={n}
+      title="横倒れ座屈の低減(SM400、K = 2、安全率なし)"
+      caption={`横軸を l/b にした。SM400(σy = 235 N/mm²)・K = 2 では λb ≒ ${lam(1).toFixed(4)} × l/b。l/b ≦ 4.5 は下げない。道示の表の式 140 − 2.4(l/b − 4.5)(N/mm²)を、安全率 1.7 を掛けて σy で割ると、設計の線とほぼ重なる(表は数値を丸めてある)。l/b は 30 までで、弾性の横倒れ座屈の領域(λb > √2)は使わない。出典: 土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」pp.40–42。`}
+    >
+      {body}
     </Fig>
   );
 }

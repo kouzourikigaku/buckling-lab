@@ -6,7 +6,9 @@ import { EX2, Stage7Show, ex2Values, lab7Values } from '../three/stage7.ts';
 import type { Lab7 } from '../three/stage7.ts';
 import { Card, DeriveLink, LabSlider, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
-import { FitTex, Tex } from '../ui/Tex.tsx';
+import { FitTex, SymScope, Tex } from '../ui/Tex.tsx';
+import { OVER_LTB } from '../ui/symbols.ts';
+import { FigLTB } from '../doc/figs.tsx';
 import { Term } from '../ui/glossary.tsx';
 
 const exb = exbValues();
@@ -168,18 +170,39 @@ function Side({ scene }: { scene: number }) {
     );
   if (scene === 5)
     return (
-      <Box title="強軸まわりの曲げの限界値">
-        <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
-          <li>
-            <Tex>{'\\sigma_{bagy}'}</Tex> … 強軸まわりの許容曲げ圧縮応力度。圧縮フランジの固定点の間隔 ÷ フランジの幅が大きいほど下がる(横倒れしやすい)
-          </li>
-          <li>
-            <Tex>{'\\sigma_{bao}'}</Tex> … その上限値。弱軸まわりの曲げは、この値で照査する(横倒れしない)
-          </li>
-          <li>箱形断面・π形断面と、床版で直接固定された圧縮フランジは、横倒れで下げない(上限値のまま。この映像の柱の例では σy としています)</li>
-        </ul>
-        <p className="mt-1 text-xs text-ink-dim">値は基準の表で決まります(道路橋示方書 平成24年版 II 3.2.1。I形断面では、圧縮フランジの固定点の間隔 l ÷ フランジ幅 b と、腹板と圧縮フランジの面積の比で決まる)。ここでは式は載せません。</p>
-      </Box>
+      <SymScope over={OVER_LTB}>
+        <Box title="強軸まわりの曲げの限界値の出し方(横倒れで下げる)">
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-xs leading-relaxed">
+            <li>
+              倒れやすさの物差し <Tex>{'\\lambda_b'}</Tex>(柱の λ と同じ作り)を、<Tex>{'l/b'}</Tex> から出す
+              <FitTex block className="text-sm">{String.raw`\lambda_b=\dfrac{2}{\pi}\,K\sqrt{\dfrac{\sigma_y}{E}}\cdot\dfrac{l}{b}`}</FitTex>
+              <Tex>{'l'}</Tex> = 圧縮フランジを横に止めた点の間隔、<Tex>{'b'}</Tex> = そのフランジの幅。<Tex>{'K'}</Tex> = 2(腹板とフランジの断面積の比 <Tex>{'A_w/A_c\\le2'}</Tex> のとき)
+            </li>
+            <li>
+              柱と同じ形の線で下げる
+              <FitTex block className="text-sm">{String.raw`\dfrac{\sigma_{bag}}{\sigma_y}=1-0.412\,(\lambda_b-0.2)\quad(0.2<\lambda_b\le\sqrt2)`}</FitTex>
+              <Tex>{'\\lambda_b\\le0.2'}</Tex> なら下げない(1)。
+            </li>
+            <li>
+              安全率 1.7 で割ったものが基準の表。SM400 なら
+              <FitTex block className="text-sm">{String.raw`\sigma_{bagy}=140-2.4\left(\dfrac{l}{b}-4.5\right)\ \text{N/mm}^2\quad(4.5<l/b\le30)`}</FitTex>
+            </li>
+          </ol>
+          <FigLTB n="" compact />
+          <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
+            <li>
+              弱軸まわりの曲げは横倒れしない。上限値 <Tex>{'\\sigma_{bao}'}</Tex> で照査する
+            </li>
+            <li>箱形断面・π形断面と、床版で直接固定された圧縮フランジは下げない(上限値のまま。この映像の柱の例は箱形なので σy)</li>
+          </ul>
+          <div className="mt-1 flex items-start justify-between gap-2">
+            <p className="text-[11px] leading-relaxed text-ink-dim">
+              出典: 土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」pp.40–43(道路橋示方書 表-3.2.3)。出典の記号 α を、はり柱の α と区別して λb と書いています。
+            </p>
+            <DeriveLink id="ds-lt" />
+          </div>
+        </Box>
+      </SymScope>
     );
   if (scene === 3)
     return (
@@ -207,6 +230,30 @@ function Side({ scene }: { scene: number }) {
     return (
       <Box title="照査②(最も圧縮される角の応力)">
         <FitTex block className="text-base">{String.raw`\sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cal}`}</FitTex>
+        <p className="mt-1 text-xs font-bold text-ink-dim">映像の積み上げ棒の色(下から、式の項の順)</p>
+        <ul className="mt-0.5 space-y-0.5 text-xs leading-relaxed">
+          <li className="flex items-start gap-1.5">
+            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: '#1f2a44' }} />
+            <span>
+              紺 = 軸力による圧縮 <Tex>{'\\sigma_c'}</Tex>。上から押す力で、断面のどこでも同じ
+            </span>
+          </li>
+          <li className="flex items-start gap-1.5">
+            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: '#ea580c' }} />
+            <span>
+              橙 = 強軸まわりの曲げによる、その角の圧縮 <Tex>{'\\sigma_{bcy}/\\alpha_y'}</Tex>(手前から押す矢印の曲げ)
+            </span>
+          </li>
+          <li className="flex items-start gap-1.5">
+            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: '#0284c7' }} />
+            <span>
+              青 = 弱軸まわりの曲げによる、その角の圧縮 <Tex>{'\\sigma_{bcz}/\\alpha_z'}</Tex>(左から押す矢印の曲げ)
+            </span>
+          </li>
+        </ul>
+        <p className="mt-1 text-xs leading-relaxed">
+          軸力が生む付加曲げ(映像の場面2・3 の増幅)は、別の段ではありません。橙と青の中に入っています。曲げの応力を α(1 より小さい)で割って大きくした分が、その増幅です。紫の横線が限界 <Tex>{'\\sigma_{cal}'}</Tex>、上の灰色の線が <Tex>{'\\sigma_y'}</Tex>。
+        </p>
         <p className="text-xs leading-relaxed">
           <Tex>{'\\sigma_{cal}'}</Tex> … 局部座屈に対する許容応力度(映像5・6 の <Tex>{'\\sigma_{cl}'}</Tex>。局部座屈の応力そのものではない)。出典: {SRC}(式4.3.5)。
         </p>

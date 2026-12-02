@@ -6,9 +6,17 @@ export const VIEW_DEFAULT = { x: 0, y: 0, zoom: 1.15 };
 export const VIEW = { ...VIEW_DEFAULT };
 
 const KEY = 'buckling-lab-view';
+/** 寄る・引く、平行移動の範囲(ほぼ自由。ゼロや極端な値で絵が壊れないための最小限の歯止めだけ) */
+const ZMIN = 0.1;
+const ZMAX = 12;
+const PAN = 40;
+const clampZ = (z: number) => Math.max(ZMIN, Math.min(ZMAX, z));
+const clampP = (p: number) => Math.max(-PAN, Math.min(PAN, p));
+/** 見下ろす角度は真上・真下の手前まで(真上ちょうどだとカメラの上下が決まらない) */
+export const EL_MAX = 85;
 try {
   const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-  if (v && typeof v.zoom === 'number') Object.assign(VIEW, { x: +v.x || 0, y: +v.y || 0, zoom: Math.min(2.5, Math.max(0.6, v.zoom)) });
+  if (v && typeof v.zoom === 'number') Object.assign(VIEW, { x: +v.x || 0, y: +v.y || 0, zoom: clampZ(v.zoom) });
 } catch {
   /* 読めなくても既定の構図で動く */
 }
@@ -21,12 +29,12 @@ function save() {
 }
 
 export function panView(dx: number, dy: number) {
-  VIEW.x = Math.max(-1.5, Math.min(1.5, VIEW.x + dx));
-  VIEW.y = Math.max(-1.5, Math.min(1.5, VIEW.y + dy));
+  VIEW.x = clampP(VIEW.x + dx);
+  VIEW.y = clampP(VIEW.y + dy);
   save();
 }
 export function zoomView(f: number) {
-  VIEW.zoom = Math.max(0.6, Math.min(2.5, VIEW.zoom * f));
+  VIEW.zoom = clampZ(VIEW.zoom * f);
   save();
 }
 /** 既定の視点に戻す(移動・引きに加えて、各映像で回した向きも 'view-reset' で戻す) */
@@ -53,6 +61,19 @@ export function applyView(c: { cx: number; cy: number; hw: number; hh: number },
 }
 
 /** 画面の表示を、なめらかに目標の調整へ寄せるための入れ物 */
+/**
+ * 回り込みが半周を超えたら、上乗せ rot.az と画面の向き cur.az を一緒に 360° ずらす(見え方は同じ)。
+ * 何周回したあとでも、元に戻すときに近い向きから戻る。真上・真下の手前で止めた見下ろす角度を返す。
+ */
+export function wrapRot(rot: { az: number; el: number }, cur: { az: number; el: number }) {
+  if (rot.az > 180 || rot.az < -180) {
+    const s = 360 * Math.round(rot.az / 360);
+    rot.az -= s;
+    cur.az -= s;
+  }
+  return Math.max(-EL_MAX, Math.min(EL_MAX, cur.el));
+}
+
 export function smoothView(cur: { x: number; y: number; zoom: number }, dt: number) {
   const k = 1 - Math.exp(-dt * 6);
   cur.x += (VIEW.x - cur.x) * k;
@@ -67,9 +88,10 @@ export function smoothView(cur: { x: number; y: number; zoom: number }, dt: numb
  *  右ドラッグ = 平行移動(VIEW.x・y)、ホイール = 寄る・引く(VIEW.zoom)
  *  動かさずに短く押す = 'canvas-tap'(映像の枠では 一時停止 ⇄ 再生)
  *  指: 1本で横になぞる = 回り込み(縦はページのスクロール)、2本 = ピンチで寄る・引く + 2本そろえて動かすと平行移動
+ * 回す角度・寄る量・移動の量に、実用上の制限は付けない(真上・真下だけは手前で止める。kit・stage 側で場面の角度と足して ±EL_MAX に収める)。
  * rot は呼び出し側が持つ向きの上乗せ(度)。戻り値は後片付け。
  */
-export function bindCamera(canvas: HTMLCanvasElement, rot: { az: number; el: number }, azMax = 70) {
+export function bindCamera(canvas: HTMLCanvasElement, rot: { az: number; el: number }) {
   canvas.style.touchAction = 'pan-y';
   let drag: { x: number; y: number; az: number; el: number; vx: number; vy: number; pan: boolean; mouse: boolean; t: number; far: boolean } | null = null;
   // 2本指の操作をしたら、その指を離すまでは「押しただけ」と見なさない
@@ -90,12 +112,13 @@ export function bindCamera(canvas: HTMLCanvasElement, rot: { az: number; el: num
       // つかんだ所が指先についてくるように(見えている半分の幅・高さ = 構図 × 引き)
       const w = Math.max(1, canvas.clientWidth / 2);
       const h = Math.max(1, canvas.clientHeight / 2);
-      VIEW.x = Math.max(-1.5, Math.min(1.5, drag.vx - (dx / w) * VIEW.zoom));
-      VIEW.y = Math.max(-1.5, Math.min(1.5, drag.vy + (dy / h) * VIEW.zoom));
+      VIEW.x = clampP(drag.vx - (dx / w) * VIEW.zoom);
+      VIEW.y = clampP(drag.vy + (dy / h) * VIEW.zoom);
       return;
     }
-    rot.az = Math.max(-azMax, Math.min(azMax, drag.az - dx * 0.35));
-    if (drag.mouse) rot.el = Math.max(-12, Math.min(55, drag.el + dy * 0.25));
+    // 回り込みは一周以上でも回せる。見下ろす角度は真上・真下の手前まで
+    rot.az = drag.az - dx * 0.35;
+    if (drag.mouse) rot.el = Math.max(-2 * EL_MAX, Math.min(2 * EL_MAX, drag.el + dy * 0.25));
   };
   const up = (e: PointerEvent) => {
     if (drag?.pan) panView(0, 0); // 保存
@@ -129,11 +152,11 @@ export function bindCamera(canvas: HTMLCanvasElement, rot: { az: number; el: num
     if (!two || e.touches.length < 2) return;
     e.preventDefault();
     const p = pair(e.touches);
-    VIEW.zoom = Math.max(0.6, Math.min(2.5, two.zoom * (two.d / p.d)));
+    VIEW.zoom = clampZ(two.zoom * (two.d / p.d));
     const w = Math.max(1, canvas.clientWidth / 2);
     const h = Math.max(1, canvas.clientHeight / 2);
-    VIEW.x = Math.max(-1.5, Math.min(1.5, two.vx - ((p.mx - two.mx) / w) * VIEW.zoom));
-    VIEW.y = Math.max(-1.5, Math.min(1.5, two.vy + ((p.my - two.my) / h) * VIEW.zoom));
+    VIEW.x = clampP(two.vx - ((p.mx - two.mx) / w) * VIEW.zoom);
+    VIEW.y = clampP(two.vy + ((p.my - two.my) / h) * VIEW.zoom);
   };
   const tend = (e: TouchEvent) => {
     if (two && e.touches.length < 2) {

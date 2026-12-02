@@ -9,6 +9,8 @@ import { ShowBase, arrow, label, placeArrow, ramp } from './kit.ts';
 export const B = 2;
 const TF = 0.1;
 const BF = 0.9;
+/** せん断の場面の、重ねた板の長さ */
+const LL = 3.6;
 const STEEL = new THREE.Color('#9aa7ba');
 const BLUE = '#1d4ed8';
 const ORANGE = '#ea580c';
@@ -255,6 +257,9 @@ export class Stage8Show extends ShowBase {
   private kBars: THREE.Mesh[] = [];
   /** せん断(ずれ)の場面の、縦に切った薄切り */
   private slices = new THREE.Group();
+  /** せん断の場面の、横に切って重ねた板(水平のせん断)。base は変形前の頂点、yc は各板の中心の高さ */
+  private layers = new THREE.Group();
+  private layerBase: { mesh: THREE.Mesh; base: Float32Array; yc: number }[] = [];
   /** ひし形の場面の対角線(伸びる・縮む) */
   private diagT: THREE.Mesh;
   private diagC: THREE.Mesh;
@@ -292,6 +297,10 @@ export class Stage8Show extends ShowBase {
     mk('webrole', '腹板: 上下をつなぎ、ずれを止める', MARK, 0.75, 3.4);
     mk('zure', '隣どうしが、上下にずれる', MARK, 0.75, 2.6);
     mk('sforce', 'ずらす力 = せん断力', MARK, 0.75, 2.4);
+    mk('vcut', '縦に切る: 上下にずれる', MARK, 0.75, 2.6);
+    mk('hcut', '横に切る: 前後にずれる', MARK, 0.75, 2.6);
+    mk('vname', '鉛直のせん断', INK, 0.8, 1.7);
+    mk('hname', '水平のせん断', INK, 0.8, 1.7);
     mk('up', '支える力', INK, 0.7, 1.4);
     mk('nobi', '伸びる(引張)', ORANGE, 0.75, 1.6);
     mk('chiji', '縮む(圧縮)', BLUE, 0.75, 1.6);
@@ -315,7 +324,7 @@ export class Stage8Show extends ShowBase {
     };
     this.outline = loop(MARK);
     this.elem = loop(INK);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const s = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 3), new THREE.MeshStandardMaterial({ color: '#64748b' }));
       this.supports.push(s);
       this.scene.add(s);
@@ -346,6 +355,22 @@ export class Stage8Show extends ShowBase {
       this.slices.add(g);
     }
     this.scene.add(this.slices);
+    // せん断の場面: 横に切って重ねた板 4枚(長さ LL、1枚の厚さ B/4)
+    {
+      const hl = B / 4;
+      const pm = new THREE.MeshStandardMaterial({ color: '#b6c1d1', metalness: 0.3, roughness: 0.55 });
+      for (let j = 0; j < 4; j++) {
+        const yc = B / 2 - hl / 2 - j * hl;
+        const geo = new THREE.BoxGeometry(LL, hl - 0.02, BF, 40, 1, 1);
+        geo.translate(0, yc, 0);
+        const mesh = new THREE.Mesh(geo, pm);
+        mesh.frustumCulled = false;
+        this.layers.add(mesh);
+        this.layerBase.push({ mesh, base: new Float32Array(geo.attributes.position.array as Float32Array), yc });
+      }
+      this.layers.visible = false;
+      this.scene.add(this.layers);
+    }
     // ひし形の場面の対角線
     const bar = (color: string) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.08, 0.02), new THREE.MeshBasicMaterial({ color, depthTest: false }));
@@ -495,9 +520,28 @@ export class Stage8Show extends ShowBase {
     for (const g of this.kGir) g.group.visible = false;
     for (const m of this.kBars) m.visible = false;
     this.slices.visible = false;
+    this.slices.position.x = 0;
+    this.layers.visible = false;
     this.diagT.visible = false;
     this.diagC.visible = false;
     this.cube.visible = false;
+  }
+  /** 重ねた板を、たわみ d(中央、下向き)で曲げる。板どうしはつながっていないので、各板が自分の中心で曲がり、端で前後にずれる */
+  private bendLayers(d: number) {
+    for (const { mesh, base, yc } of this.layerBase) {
+      const p = mesh.geometry.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < p.count; k++) {
+        const x = base[k * 3];
+        const y = base[k * 3 + 1];
+        const u = (x + LL / 2) / LL;
+        const v = d * Math.sin(Math.PI * u);
+        const th = ((d * Math.PI) / LL) * Math.cos(Math.PI * u);
+        // 断面は曲がった軸に直角のまま回る: 中心より上は内側へ、下は外側へ(端で板どうしが前後にずれる)
+        p.setXYZ(k, x + th * (y - yc), y - v, base[k * 3 + 2]);
+      }
+      p.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+    }
   }
   /** 細い板を (x0, y0) から (x1, y1) へ渡す(対角線) */
   private span(m: THREE.Mesh, x0: number, y0: number, x1: number, y1: number, z = 0.12) {
@@ -517,7 +561,7 @@ export class Stage8Show extends ShowBase {
     this.gir.setStiff(xs, hs);
   }
   private supportsAt(L: number, sag: (x: number) => number) {
-    this.supports.forEach((s, i) => {
+    this.supports.slice(0, 2).forEach((s, i) => {
       s.visible = true;
       const x = i === 0 ? -L / 2 + 0.1 : L / 2 - 0.1;
       s.position.set(x, -B / 2 - TF - 0.18 - sag(x), 0);
@@ -589,11 +633,16 @@ export class Stage8Show extends ShowBase {
             : '真ん中の腹板は、上下のフランジをつないでいる。腹板の役目は、桁が縦に「ずれる」のを止めること';
       this.look(0, 0, 4.8, 2.7, 18, 10);
     } else if (s === 2) {
-      // せん断とは: 桁を縦に薄く切ると、隣どうしが上下にずれようとする
+      // せん断とは: 左 = 縦に薄く切った束(隣どうしが上下にずれる)、右 = 横に切って重ねた板(曲げると端で前後にずれる)
       this.gir.group.visible = false;
       this.slices.visible = true;
-      const t = this.cyc(18, c);
-      const fade = 1 - ramp(t, 17, 18);
+      this.layers.visible = true;
+      const OX = -2.45;
+      const RX = 2.75;
+      this.slices.position.x = OX;
+      this.layers.position.set(RX, 0.6, 0);
+      const t = this.cyc(20, c);
+      const fade = 1 - ramp(t, 19, 20);
       const p = ramp(t, 1.5, 3.5) * fade;
       const slide = ramp(t, 4, 7) * (1 - ramp(t, 10, 12)) * fade;
       const Y0 = 0.6;
@@ -605,29 +654,45 @@ export class Stage8Show extends ShowBase {
         m.emissive.set(MARK);
         m.emissiveIntensity = 0;
       });
-      // 支点(左)は上へ、荷重(右)は下へ
+      // 左: 支点(左)は上へ、荷重(右)は下へ
       this.supports[0].visible = true;
-      this.supports[0].position.set(-1.75, Y0 - B / 2 - TF - 0.18, 0);
-      this.arr(-1.75, Y0 - B / 2 - TF - 0.4 - 0.9 * Math.max(0.1, p), 0.6, 0, 0.9 * Math.max(0.1, p), INK);
-      this.put('up', -2.8, Y0 - B / 2 - 0.75, 0.6, 1.2);
-      this.arr(1.75, Y0 + B / 2 + TF + 0.95 - 0.77 * slide, 0, 0, -0.8 * Math.max(0.1, p), INK);
-      this.put('load', 2.5, Y0 + B / 2 + 0.55 - 0.77 * slide, 0.3, 1.3);
-      if (t > 4 && t < 11) this.put('zure', -0.6, Y0 + B / 2 + 0.6, 0.6, 1.3);
+      this.supports[0].position.set(OX - 1.75, Y0 - B / 2 - TF - 0.18, 0);
+      this.arr(OX - 1.75, Y0 - B / 2 - TF - 0.4 - 0.9 * Math.max(0.1, p), 0.6, 0, 0.9 * Math.max(0.1, p), INK);
+      this.arr(OX + 1.75, Y0 + B / 2 + TF + 0.95 - 0.77 * slide, 0, 0, -0.8 * Math.max(0.1, p), INK);
+      // 右: 両端で支えた重ねた板の中央を押す。つながっていないので、曲げると端で板どうしが前後にずれる
+      const d = 0.42 * slide;
+      this.bendLayers(d);
+      this.supports[1].visible = true;
+      this.supports[1].position.set(RX + LL / 2 - 0.1, Y0 - B / 2 - 0.18, 0);
+      this.supports[2].visible = true;
+      this.supports[2].position.set(RX - LL / 2 + 0.1, Y0 - B / 2 - 0.18, 0);
+      this.arr(RX, Y0 + B / 2 + 0.95 - d, 0, 0, -0.8 * Math.max(0.1, p), INK);
+      this.put('vname', OX, Y0 + B / 2 + 1.55, 0.3, 1.2);
+      this.put('hname', RX, Y0 + B / 2 + 1.55, 0.3, 1.2);
+      if (t > 4 && t < 11) {
+        this.put('vcut', OX, Y0 - B / 2 - 0.75, 0.6, 1.2);
+        this.put('hcut', RX, Y0 - B / 2 - 0.75, 0.6, 1.2);
+      }
       if (t > 11) {
         // 1か所の切れ目で、隣どうしを逆向きに押し合う力
-        // 左の片は支点で押し上げられるので、右の面には下向きの力。右の片の左の面には上向きの力
-        const q = ramp(t, 12, 13);
-        this.arr(-0.33, Y0 + 0.5, 0.35, 0, -1.0 * q, PURPLE);
-        this.arr(0.33, Y0 - 0.5, 0.35, 0, 1.0 * q, PURPLE);
-        this.put('sforce', -0.6, Y0 + B / 2 + 0.6, 0.4, 1.3);
+        // 左: 左の片の右の面には下向き、右の片の左の面には上向き
+        const q = ramp(t, 12, 13) * fade;
+        this.arr(OX - 0.33, Y0 + 0.5, 0.35, 0, -1.0 * q, PURPLE);
+        this.arr(OX + 0.33, Y0 - 0.5, 0.35, 0, 1.0 * q, PURPLE);
+        // 右: 板の重なりの面(上から2枚目と3枚目の間)の左の端の近く。つながっていなければ、上の板の下面は外(左)へ、
+        // 下の板の上面は内(右)へずれる。それを止めるので、上の板には右向き、下の板には左向きの力
+        const xi = RX - LL / 2 + 0.9;
+        this.arr(xi - 0.5, Y0 + 0.2, 0.5, 1.0 * q, 0, PURPLE);
+        this.arr(xi + 0.5, Y0 - 0.2, 0.5, -1.0 * q, 0, PURPLE);
+        this.put('sforce', 0.15, Y0 - B / 2 - 0.75, 0.4, 1.2);
       }
       this.caption =
         t < 4
-          ? '左の支点の近くを、縦に薄く切った板の束と考える。左は支点が押し上げ、右は荷重が押し下げる'
+          ? '桁の腹板を、縦に薄く切った束(左)と、横に薄く切って重ねた板(右)で考える'
           : t < 11
-            ? 'つながっていなければ、隣どうしが上下にずれてしまう(トランプの束をずらすように)'
-            : '1か所の切れ目を開いて見る。左の片には下向き、右の片には上向きの力。この逆向きの対が、ずらそうとする力 = せん断力';
-      this.look(0, 0.4, 3.0, 2.5, 22, 10);
+            ? '左: 支点の近くでは、隣どうしが上下にずれる。右: 曲げると、重ねた板の端が前後にずれる'
+            : 'つながった腹板には、縦の切れ目にも横の切れ目にも、逆向きの力の対が働く。縦と横は同じ大きさで、必ず組になる';
+      this.look(0.15, 0.55, 5.1, 2.7, 16, 10);
     } else if (s === 3) {
       // ずらされた四角はひし形になる: 斜めの一方は伸び、もう一方は縮む
       this.girder(4, 1);
@@ -761,6 +826,12 @@ export class Stage8Show extends ShowBase {
       this.edgeLoads('comp', 2, 0.45 * fade, X[0]);
       this.edgeLoads('bend', 2, 0.45 * fade, X[1]);
       this.edgeLoads('shear', 2, 0.5 * fade, X[2]);
+      // せん断のパネルの応力: 面全体で同じ大きさなので、色の濃淡ではなく、斜めの引張(橙「\」)と斜めの圧縮(青「/」)の線で示す
+      if (t > 7.5 && fade > 0.3) {
+        const r = 0.9;
+        this.span(this.diagT, X[2] - r, r, X[2] + r, -r, 0.2);
+        this.span(this.diagC, X[2] - r, -r, X[2] + r, r, 0.2);
+      }
       const ks = [4, 23.9, 9.34];
       const lab = ['lA', 'lB', 'lC'];
       const kt = ['kA', 'kB', 'kC'];
@@ -817,10 +888,10 @@ export class Stage8Show extends ShowBase {
       if (t > 10) this.put('vst', 2, B / 2 + 0.5, 0.4, 1.5);
       this.caption =
         t < 5
-          ? '道路橋示方書(平成24年版)は、腹板を波打たせないように、寸法の決まりを置いている'
+          ? '道路橋示方書(平成24年版)は、設計の荷重で、このパネルそのものが波打たないように寸法を決める'
           : t < 10
-            ? '腹板の厚さ t の下限と、補剛材の間隔 a の上限。間隔の式は、前の場面の「余裕の分け合い」の形'
-            : '補剛材は、枠として動かないだけの硬さも要る';
+            ? '腹板の厚さ t の下限と、補剛材の間隔 a の上限。波打つ応力に 1.25倍の余裕を見て決める(右の図)'
+            : '補剛材は、パネルの縁として動かない硬さにする。縁が動くと、区切った意味がなくなる';
       this.look(-0.5, 0, 4.6, 2.4, 24, 12);
     } else if (s === 10) {
       // 水平補剛材(圧縮側)
@@ -835,15 +906,16 @@ export class Stage8Show extends ShowBase {
       if (hs.length) {
         this.setText('k', hs.length === 1 ? '上から 0.20b' : '上から 0.14b と 0.36b');
         this.put('k', 0, B / 2 + 0.6);
-        this.put('hst', 1.4, B / 2 - hs[hs.length - 1] * B - 0.35, -0.3, 1.2);
+        this.put('hst', -1.4, B / 2 - hs[hs.length - 1] * B - 0.35, -0.45, 1.2);
       }
       this.caption =
         t < 5.5
           ? '曲げで波打つのは、押される上の方だけ'
           : t < 10.5
-            ? 'そこで、上の方に横の板(水平補剛材)を付けて区切る。波は小さな区画に閉じこめられ、小さくなる'
+            ? '上の方に横の板(水平補剛材)を付けて区切る(垂直補剛材の反対の面に付くので、裏から見る)。波は小さな区画に閉じこめられ、小さくなる'
             : '2段なら、さらに強い。そのぶん腹板を薄くできる';
-      this.look(0, 0.15, 3.6, 2.2, 24, 10);
+      // 水平補剛材は腹板の裏(垂直補剛材の反対側)に付く。付けたら裏へ回り込む
+      this.look(0, 0.15, 3.6, 2.2, hs.length ? 148 : 24, hs.length ? 16 : 10);
     } else if (s === 11) {
       // 座屈と強度は別: 左 = 板が波打つか、右 = 鋼が耐えるか
       const t = this.cyc(15, c);
@@ -874,8 +946,8 @@ export class Stage8Show extends ShowBase {
     } else if (s === 12) {
       // 座屈のあと: 斜めの引張の帯 + 補剛材(圧縮の柱)+ フランジ = トラス
       this.girder(8, 4);
-      const t = this.cyc(16, c);
-      const fade = 1 - ramp(t, 15, 16);
+      const t = this.cyc(21, c);
+      const fade = 1 - ramp(t, 20, 21);
       const p = ramp(t, 0.5, 3) * fade;
       const sag = (x: number) => 0.15 * p * Math.cos((Math.PI * x) / 8);
       this.gir.update({ shear: 0.26 * ramp(t, 2, 5) * fade, dirAt: left, sBend: (x) => 0.5 * p * (1 - Math.abs(x) / 4), sag });
@@ -883,14 +955,16 @@ export class Stage8Show extends ShowBase {
       this.gir.glow(ramp(t, 9, 10.5) * fade);
       this.supportsAt(8, sag);
       this.arr(0, B / 2 + TF + 1.4, 0, 0, -1.1 * Math.max(0.1, p), INK);
-      if (t > 6 && t < 15) this.put('band', -3, B / 2 + 0.55, 0.3, 1.4);
-      if (t > 9.5 && t < 15) this.put('strut', 2, B / 2 + 0.55, 0.3, 1.4);
+      if (t > 6 && t < 20) this.put('band', -3, B / 2 + 0.55, 0.3, 1.4);
+      if (t > 9.5 && t < 20) this.put('strut', 2, B / 2 + 0.55, 0.3, 1.4);
       this.caption =
         t < 5.5
           ? 'せん断で腹板が波打っても、桁はすぐには壊れない'
           : t < 9.5
             ? 'しわに沿った斜めの帯(オレンジ)が、引っ張られて荷重を運び続ける(張力場)'
-            : '補剛材は押される柱、上下のフランジは弦。桁が、斜めの材をもつトラス橋のように働く(模式図)';
+            : t < 15
+              ? '補剛材は押される柱、上下のフランジは弦。桁が、斜めの材をもつトラス橋のように働く(模式図)'
+              : '道示の式に、この張力場の耐力を足す項はない。この余力を見込んで、波打つ応力に対する安全率を 1.25 と小さめにしている';
       this.look(0, 0, 4.8, 2.6, 18, 10);
     } else if (s === 13) {
       // 実験室
@@ -905,7 +979,8 @@ export class Stage8Show extends ShowBase {
       this.edgeLoads('shear', l.ab * B, Math.min(1.2, l.tau / 100));
       this.gir.glow(0, l.nh ? 1 : 0);
       this.caption = v.value > 1 ? '11.4.3 の間隔の条件を満たさない(波は条件を超えた度合いを示す模式。座屈の予測ではない)' : '11.4.3 の間隔の条件を満たす(波は出さない)';
-      this.look(0, 0.15, Math.max(2.6, (l.ab * B) / 2 + 1.1), 2.2, 22, 10);
+      // 水平補剛材があるときは、それが付く裏側から見る
+      this.look(0, 0.15, Math.max(2.6, (l.ab * B) / 2 + 1.1), 2.2, l.nh ? 150 : 22, l.nh ? 16 : 10);
     }
     this.endArrows();
   }

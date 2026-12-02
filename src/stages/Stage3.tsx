@@ -562,7 +562,7 @@ export default function Stage3() {
       </div>
 
       {isLab && (
-        <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <div className="space-y-3">
             <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
               <div className="flex items-center gap-2">

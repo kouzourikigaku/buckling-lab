@@ -5,7 +5,7 @@ import { ExplainScene } from './explain.ts';
 import type { ExplainMode } from './explain.ts';
 import { BG, addStudioEnvironment, makeGlowMaterial, makeRenderer, writeStressColor } from './common.ts';
 import { HeaderFit, arrow, label, placeArrow } from './kit.ts';
-import { VIEW, applyView, bindCamera, smoothView } from './view.ts';
+import { VIEW, applyView, bindCamera, smoothView, wrapRot } from './view.ts';
 
 /** たわみを絵の上で何倍に見せるか */
 export const DEFL_AMP = 12;
@@ -449,7 +449,7 @@ export interface CameraPose {
 export class Stage3D {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  private camera = new THREE.PerspectiveCamera(32, 1, 0.1, 2000);
   private cols: Column3D[];
   private glow = { value: 0 };
   private pose: CameraPose = { az: 18, el: 8, focus: 'both' };
@@ -512,7 +512,7 @@ export class Stage3D {
     for (const c of this.cols) this.scene.add(c.group);
 
     // 左ドラッグ = 回転、右ドラッグ = 平行移動、ホイール = 寄る・引く(指は横になぞると回り込み)
-    this.unbind = bindCamera(canvas, this.rot, 75);
+    this.unbind = bindCamera(canvas, this.rot);
   }
   private unbind: () => void;
   /** 見る人が回した向き(度)。場面(カメラの構図)が変わると元に戻す */
@@ -615,7 +615,7 @@ export class Stage3D {
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const dist = Math.max((vw.hh * fit) / tan, vw.hw / (tan * this.aspect));
     const az = THREE.MathUtils.degToRad(c.az + Math.sin(time * 0.25) * 2.5);
-    const el = THREE.MathUtils.degToRad(c.el);
+    const el = THREE.MathUtils.degToRad(wrapRot(this.rot, c));
     this.shake *= Math.exp(-dt * 5);
     const sx = this.shake * 0.05 * Math.sin(time * 61);
     const sy = this.shake * 0.05 * Math.sin(time * 47);

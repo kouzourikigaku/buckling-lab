@@ -1,8 +1,8 @@
-import { FigBand, FigBars, FigCollapse, FigInteraction, FigPerry, FigPlate, FigPlateStress } from './figs.tsx';
+import { FigBand, FigBars, FigCollapse, FigInteraction, FigLTB, FigPerry, FigPlate, FigPlateStress } from './figs.tsx';
 import { plateR } from '../physics/plate.ts';
 import { Callout, Eq, M, MovieLink, P, Section, Step, TabLink, Table, Toc } from './ui.tsx';
 import { SymScope } from '../ui/Tex.tsx';
-import { OVER_IMP, OVER_WEB } from '../ui/symbols.ts';
+import { OVER_IMP, OVER_LTB, OVER_WEB } from '../ui/symbols.ts';
 
 /**
  * 理論から設計式へ。柱・板・組合せのどれも、同じ4段で進める:
@@ -46,6 +46,7 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
             ['ds-g1', '柱と板を掛け合わせる'],
             ['ds-b1', '軸力と曲げ: 理論の形'],
             ['ds-b2', '軸力と曲げ: 設計式へ'],
+            ['ds-lt', '強軸の曲げ: 横倒れ座屈で下げる'],
             ['ds-b3', '軸力と曲げ: 角の局部座屈(照査②)'],
             ['ds-b4', '軸力と曲げ: 引張のとき'],
             ['ds-w1', '桁の腹板: 曲げとせん断'],
@@ -320,6 +321,32 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
         </Callout>
         <MovieLink n={7} label="はり柱(軸力は曲げを増幅する)" onStage={onStage} />
       </Section>
+
+      <SymScope over={OVER_LTB}>
+      <Section id="ds-lt" goal={String.raw`\dfrac{\sigma_{bag}}{\sigma_y}=1-0.412\,(\lambda_b-0.2)`} needs={[['ds-c2', '柱② λ'], ['ds-b2', '軸力×曲げ② σbgy']]} no="横倒れ" title="強軸まわりの曲げの限界値を、横倒れ座屈で下げる" lead="(21) の σbgy の出し方。柱の λ と同じ作りの物差し λb を l/b から作り、1本の直線で下げる。">
+        <P>
+          H形・I形のはりを強軸まわりに曲げると、圧縮される側のフランジが横へはらみ、はりがねじれながら倒れることがあります(横倒れ座屈。映像7)。圧縮フランジを、横に動かない点(対傾構・横構・床版など)で止めた間隔を l、そのフランジの幅を b とすると、l/b が大きいほど倒れやすくなります。下げ方は、柱のときと同じ3段です。
+        </P>
+        <Step n={1} title="理想のはりが倒れる応力を、l/b で近似する">
+          <Eq tex={String.raw`\begin{gathered}\sigma_{cr}\approx\dfrac{\pi^2E}{4K^2\,(l/b)^2}\\ K=2\ \left(\dfrac{A_w}{A_c}\le2\right)\\ K=\sqrt{3+\dfrac{A_w}{2A_c}}\ \left(\dfrac{A_w}{A_c}>2\right)\end{gathered}`} note="Aw は腹板、Ac は圧縮フランジの断面積。オイラー座屈応力 π²E/(l/r)² の r の代わりに、フランジの幅 b を物差しにした形。腹板が大きいほど K が大きく、倒れやすい。" />
+        </Step>
+        <Step n={2} title="σy で割って、柱の λ と同じ物差し λb を作る">
+          <Eq tex={String.raw`\begin{gathered}\lambda_b=\sqrt{\dfrac{\sigma_y}{\sigma_{cr}}}=\dfrac{2}{\pi}\,K\sqrt{\dfrac{\sigma_y}{E}}\cdot\dfrac{l}{b}\\ \Longrightarrow\ \dfrac{\sigma_{cr}}{\sigma_y}=\dfrac{1}{\lambda_b^{\,2}}\end{gathered}`} note="柱の λ = (1/π)√(σy/E)·l/r と同じ形(柱② の (4))。出典の資料ではこの量を α と書くが、ここでは、はり柱の増幅の α と区別して λb と書く。" />
+        </Step>
+        <Step n={3} title="試験結果の下側に、直線を引く">
+          <Eq strong tex={String.raw`\begin{gathered}\dfrac{\sigma_{bag}}{\sigma_y}=1\ \ (\lambda_b\le0.2)\\ \dfrac{\sigma_{bag}}{\sigma_y}=1-0.412\,(\lambda_b-0.2)\\ (0.2<\lambda_b\le\sqrt2)\end{gathered}`} note="λb = √2 で 1 − 0.412 × 1.214 = 0.50 となり、弾性の 1/λb² = 0.5 と一致する。それより倒れやすい範囲(弾性の領域)は、許容応力度が極端に下がるのを避けるため使わない(l/b の上限)。" />
+        </Step>
+        <FigLTB n="3-8" />
+        <Step n={4} title="鋼種ごとの表にすると: SM400 なら 140 − 2.4(l/b − 4.5)">
+          SM400(σy = 235 N/mm²)・K = 2 では、λb ≒ 0.0436 × l/b なので、λb = 0.2 は l/b ≒ 4.5 です。段3 の線に σy を掛け、安全率 1.7 で割ると、許容曲げ圧縮応力度の表の式になります。
+          <Eq tex={String.raw`\begin{gathered}\sigma_{ba}=140-1.2\left(K\,\dfrac{l}{b}-9\right)\\ =140-2.4\left(\dfrac{l}{b}-4.5\right)\\ (\text{N/mm}^2,\ 4.5<l/b\le30)\end{gathered}`} note="l/b ≦ 4.5 では 140(= 235/1.7 を丸めた値)。表は板厚・鋼種・Aw/Ac で分かれる。箱形断面・π形断面と、床版で直接固定された圧縮フランジは、横倒れで下げず上限値を使う。" />
+        </Step>
+        <Callout tone="check" title="出典と、この節の位置づけ">
+          式の形・係数 0.412・√2・K・表の式は、土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」(野上邦栄、平成18年)pp.40–43 の説明(道路橋示方書 表-3.2.3(a)(b))によります。平成24年版の表の値は、同版の II 3.2.1 で確認してください。座屈ラボの柱の例(映像7)は箱形断面なので、横倒れでは下げていません(σbgy = σy)。
+        </Callout>
+        <MovieLink n={7} label="はり柱(横倒れ座屈)" onStage={onStage} />
+      </Section>
+      </SymScope>
 
       <Section id="ds-b3" goal={String.raw`\sigma_c+\dfrac{\sigma_{bcy}}{\alpha_y}+\dfrac{\sigma_{bcz}}{\alpha_z}\le\sigma_{cl}`} needs={[['ds-b1', '軸力×曲げ①'], ['ds-p3', '板③ σcl']]} no="軸力 × 曲げ ③" title="照査②: 最も圧縮される角が、局部座屈しないか" lead="(21) は柱ごとの座屈の照査。2方向の曲げの圧縮が集まる角の板は、別に確かめる。">
         <P>

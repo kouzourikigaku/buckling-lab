@@ -59,7 +59,7 @@ export default function Calc() {
       <p className="mt-2 rounded-lg border border-yield/50 bg-studio-900 p-2 text-sm">
         ここで出す σcl・σcz は、安全率を含まない<b>限界値</b>(σy × 低減率)です。道路橋示方書(平成24年版)の許容応力度は、これをおよそ 1.7 で割った値なので、<b>「限界内」でも設計の照査に通るとは限りません</b>。設計の目安には、下の「余裕の倍率」がおよそ 1.7 以上あるかを見てください。曲げ応力は、軸力による増幅を含まない一次解析の値を入れます(二次解析の値を入れると、α で二重に増幅します)。
       </p>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="space-y-3">
           <div className="rounded-xl border border-studio-600 bg-studio-900 p-3">
             <p className="font-bold">材料</p>

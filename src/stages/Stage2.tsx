@@ -24,10 +24,10 @@ const SIDE2: Record<number, React.ReactNode> = {
     <Steps
       title="支え方 → 有効座屈長 le"
       steps={[
-        ['両端ピン', 'le = 1.0 l', 'd2'],
-        ['片方固定・片方ピン', 'le ≒ 0.7 l'],
-        ['両端固定', 'le = 0.5 l'],
-        ['片持ち', 'le = 2.0 l'],
+        ['両端ピン', String.raw`l_e=1.0\,l`, 'd2'],
+        ['片方固定・片方ピン', String.raw`l_e\fallingdotseq 0.7\,l`],
+        ['両端固定', String.raw`l_e=0.5\,l`],
+        ['片持ち', String.raw`l_e=2.0\,l`],
         ['応力で書くと', String.raw`\sigma_e=\dfrac{\pi^2E}{(l_e/r)^2}`, 'd2'],
       ]}
       note="σe = Pe ÷ 断面積。r = √(I/A) は断面二次半径。"

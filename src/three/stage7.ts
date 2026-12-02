@@ -319,6 +319,9 @@ export class Stage7Show extends ShowBase {
   private sideZ: THREE.Group;
   private sideZTag: THREE.Sprite;
   private axisLine: THREE.Line;
+  /** 曲がった柱の中心線(点線)と、もとの軸・中心線の札 */
+  private midLine: THREE.Line;
+  private axisTags: THREE.Sprite[] = [];
   private dLine: THREE.Line;
   private dTag: THREE.Sprite;
   private pdTag: THREE.Sprite;
@@ -337,10 +340,14 @@ export class Stage7Show extends ShowBase {
   private ampNarrow: THREE.Sprite[] = [];
   private gBeam = new THREE.Group();
   private beam = new HBeam();
+  /** 横倒れの物差し l/b の寸法(固定点の間隔 l と、圧縮フランジの幅 b) */
+  private ltDims = new THREE.Group();
   private gBar = new THREE.Group();
   private bars: THREE.Mesh[] = [];
   private ceil: THREE.Mesh;
   private barTags: THREE.Sprite[] = [];
+  /** 積み上げ棒の各段の名前(軸力・強軸の曲げ・弱軸の曲げ) */
+  private segTags: THREE.Sprite[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
@@ -360,6 +367,15 @@ export class Stage7Show extends ShowBase {
     this.axisLine = line('#475569', true);
     setLine(this.axisLine, 0, 0, 0, 4.4, 0.75);
     this.axisLine.computeLineDistances();
+    const mid = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 41 }, () => new THREE.Vector3()));
+    this.midLine = new THREE.Line(mid, new THREE.LineDashedMaterial({ color: '#6d28d9', dashSize: 0.12, gapSize: 0.08 }));
+    this.midLine.frustumCulled = false;
+    this.gOne.add(this.midLine);
+    for (const [t, c] of [['もとの軸', '#475569'], ['柱の中心線', '#6d28d9']] as const) {
+      const s = tag(t, c, 1.15, 1.2, true);
+      this.gOne.add(s);
+      this.axisTags.push(s);
+    }
     this.dLine = line('#6d28d9');
     this.dTag = tag('δ', '#6d28d9', 1.6, 0.6);
     this.pdTag = tag('P × δ が足される', '#6d28d9', 1.3, 2.2, true);
@@ -412,6 +428,27 @@ export class Stage7Show extends ShowBase {
 
     // 横倒れ座屈
     this.gBeam.add(this.beam.group);
+    {
+      const { L, h, bf, y0 } = HB;
+      const yl = y0 + h / 2 + 0.45;
+      const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+      // l: 両端の支点(ねじれと横ずれを止めた点)の間
+      this.ltDims.add(tube([V(-L / 2, yl, 0), V(L / 2, yl, 0)], 0.025, '#6d28d9'));
+      for (const x of [-L / 2, L / 2]) this.ltDims.add(tube([V(x, y0 + h / 2 + 0.05, 0), V(x, yl + 0.15, 0)], 0.018, '#6d28d9'));
+      const lt = tag('l(横に止めた点の間隔)', '#6d28d9', 1.05, 4.2, true);
+      lt.position.set(0, yl + 0.32, 0);
+      // b: 圧縮フランジ(上)の幅。右の端の近く
+      const xb = L / 2 - 0.7;
+      const yb = y0 + h / 2 + 0.06;
+      const yb2 = yb + 0.12;
+      this.ltDims.add(tube([V(xb, yb2, -bf / 2), V(xb, yb2, bf / 2)], 0.04, '#ea580c', 0.9));
+      for (const z of [-bf / 2, bf / 2]) this.ltDims.add(tube([V(xb, yb - 0.04, z), V(xb, yb2 + 0.12, z)], 0.025, '#ea580c', 0.9));
+      const bt = tag('b(フランジ幅)', '#ea580c', 1.05, 2.8, true);
+      bt.position.set(xb + 0.1, yb2 - 0.1, bf / 2 + 1.1);
+      this.ltDims.add(lt, bt);
+      this.ltDims.visible = false;
+      this.gBeam.add(this.ltDims);
+    }
 
     // 照査② の積み上げ棒: 軸力 + 強軸の曲げ/αy + 弱軸の曲げ/αz と、天井 σcl
     const colors = ['#1f2a44', '#ea580c', '#0284c7'];
@@ -427,13 +464,22 @@ export class Stage7Show extends ShowBase {
     for (const [t, c] of [
       ['σy', '#64748b'],
       ['限界の線 σcal', '#6d28d9'],
-      ['角の応力', '#1f2a44'],
+      ['角の応力(合計)', '#1f2a44'],
     ] as const) {
       const s = tag(t, c, 1.0, t.length > 6 ? 3.4 : 1.4);
       this.gBar.add(s);
       this.barTags.push(s);
     }
     this.barTags[0].position.set(-0.45, BH, 0);
+    for (const [t, c] of [
+      ['軸力 σc', '#1f2a44'],
+      ['強軸の曲げ σbcy/αy', '#ea580c'],
+      ['弱軸の曲げ σbcz/αz', '#0284c7'],
+    ] as const) {
+      const s = tag(t, c, 0.85, 3.6, true);
+      this.gBar.add(s);
+      this.segTags.push(s);
+    }
     const yTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.1), new THREE.MeshBasicMaterial({ color: '#64748b' }));
     yTop.position.set(0, BH, 0);
     this.gBar.add(yTop);
@@ -453,8 +499,13 @@ export class Stage7Show extends ShowBase {
     placeArrow(this.side, -0.55 - lx + Dx, 2.2, 0, lx, 0);
     this.sideTag.visible = lx > 0.05;
     if (this.sideTag.userData.text !== xText) {
+      // 弱軸の曲げは、照査② の積み上げ棒の段と同じ青にそろえる
+      const col = xText === '弱軸の曲げ' ? '#0284c7' : '#ea580c';
+      const m = (this.side.getObjectByName('shaft') as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      m.color.set(col);
+      m.emissive.set(col);
       this.gOne.remove(this.sideTag);
-      this.sideTag = tag(xText, '#ea580c', 1.5, 1.4, true);
+      this.sideTag = tag(xText, col, 1.5, 1.4, true);
       this.sideTag.userData.text = xText;
       this.gOne.add(this.sideTag);
     }
@@ -474,8 +525,20 @@ export class Stage7Show extends ShowBase {
       y += h;
     });
     this.ceil.position.set(0, pcl * BH, 0);
-    this.barTags[1].position.set(1.95, pcl * BH + 0.05, 0.1);
-    this.barTags[2].position.set(0.95, Math.max(0.3, y - 0.45), 0.1);
+    this.barTags[1].position.set(1.45, pcl * BH + 0.32, -0.75);
+    // 名前は画面の左右へずらす(カメラは az 30° から見るので、x だけずらすと手前に寄って下がって見える)
+    this.barTags[2].position.set(-0.35, y + 0.5, 0.3);
+    // 各段の名前は段の中ほど(右)。薄い段でも重ならないように、下の名前から 0.32 以上あける
+    let yb = 0;
+    let prev = -1;
+    this.segTags.forEach((t, i) => {
+      const h = parts[i] * BH;
+      const yy = Math.max(yb + h / 2, prev + 0.32);
+      t.position.set(1.55, yy, -0.75);
+      t.visible = h > 0.02;
+      prev = yy;
+      yb += h;
+    });
   }
 
   protected tick() {
@@ -484,7 +547,8 @@ export class Stage7Show extends ShowBase {
     this.gOne.position.set(0, 0, 0);
     this.gOne.scale.setScalar(1);
     this.sideArrows(0, 0, 0, 0);
-    for (const o of [this.axisLine, this.dLine, this.dTag, this.pdTag, this.up, this.corner, this.cornerTag, this.gBar]) o.visible = false;
+    this.ltDims.visible = false;
+    for (const o of [this.axisLine, this.midLine, ...this.axisTags, this.dLine, this.dTag, this.pdTag, this.up, this.corner, this.cornerTag, this.gBar]) o.visible = false;
     placeArrow(this.up, 0, 0, 0, 0, 0);
     const still = { Dx: 0, Al: 0, m: 4, mode: 'plate' as const, load: 0 };
     if (s === 0) {
@@ -516,6 +580,20 @@ export class Stage7Show extends ShowBase {
       this.box.update({ ...still, Dx: D, load: p, sig: { avg: 0.3 * p, bx: KB * D } });
       this.sideArrows(q > 0.01 ? 0.6 : 0, 0, D, 0);
       this.axisLine.visible = true;
+      // 柱の中心線(点線): 柱の中ほどが δ だけずれた弓なり。もとの軸との間の距離が δ
+      const mp = this.midLine.geometry.attributes.position as THREE.BufferAttribute;
+      const shorten = (Math.PI * Math.PI * D * D) / (4 * 4.4);
+      for (let i = 0; i <= 40; i++) {
+        const v = i / 40;
+        mp.setXYZ(i, D * Math.sin(Math.PI * v), v * (4.4 - shorten), 0.75);
+      }
+      mp.needsUpdate = true;
+      this.midLine.computeLineDistances();
+      this.midLine.visible = true;
+      this.axisTags[0].visible = true;
+      this.axisTags[0].position.set(-0.75, 0.55, 0.8);
+      this.axisTags[1].visible = D > 0.05;
+      this.axisTags[1].position.set(0.95 + D * 0.7, 3.5, 0.8);
       this.dLine.visible = D > 0.02;
       setLine(this.dLine, 0, 2.2, D, 2.2, 0.75);
       this.dTag.visible = this.dLine.visible;
@@ -642,19 +720,25 @@ export class Stage7Show extends ShowBase {
     } else if (s === 5) {
       // 横倒れ座屈: H形のはりを強軸まわりに曲げると、圧縮側のフランジが横へはらみ、ねじれて倒れる
       this.show(false, 'beam');
-      const t = this.cyc(22, c);
-      const fade = 1 - ramp(t, 21, 22);
+      const t = this.cyc(26, c);
+      const fade = 1 - ramp(t, 25, 26);
       const p = ramp(t, 1, 6) * fade;
-      const lt = ramp(t, 6.5, 10) * fade;
+      // 倒れたあと、物差し(l と b)を見せる前に、まっすぐに戻す
+      const lt = ramp(t, 6.5, 10) * (1 - ramp(t, 13, 14.5));
       this.beam.update(0.12 * p, 0.5 * lt, 0.7 * lt, 0.55 * p + 0.25 * lt, 0.3 + 0.6 * p);
+      this.ltDims.visible = t > 14.5 && t < 25;
       this.caption =
         t < 6
           ? 'H形のはりを、強軸まわり(背の高い向き)に曲げる。上のフランジは圧縮(青)'
           : t < 13
             ? '圧縮されたフランジが横へはらみ、はりがねじれて倒れる = 横倒れ座屈'
-            : t < 18
+            : t < 14.5
               ? 'だから強軸の曲げの限界値 σbagy は、横倒れを考えて下げる'
-              : '弱軸まわりの曲げでは横倒れしない。ねじれに強い箱形断面も、限界値を下げない';
+              : t < 20
+                ? '倒れやすさの物差しは l/b。横に止めた点の間隔 l が長く、フランジ幅 b が狭いほど倒れやすい'
+                : t < 25
+                  ? 'l/b から λb を出し、柱と同じ形の曲線で下げる(右の式)。弱軸の曲げと箱形断面では下げない'
+                  : '';
       this.look(0, 1.2, 4.6, 2.6, 40 + Math.sin(c * 0.25) * 8, 30);
     } else if (s === 7 || s === 9) {
       // 照査②: 2方向の曲げで、1つの角に圧縮が集まる。角の応力 ≦ σcl
@@ -683,7 +767,6 @@ export class Stage7Show extends ShowBase {
       // 限界の線は、積み上げた後に出す(名前はその後)
       this.ceil.visible = s === 9 || t > 16;
       this.barTags[1].visible = s === 9 || t > 18;
-      this.barTags[1].position.x = 1.25;
       this.caption =
         s === 9
           ? ''

@@ -36,3 +36,14 @@ export function aij(lam: number): number {
   const x2 = 0.6 * lam * lam;
   return x2 <= 1 ? 1 - 0.4 * x2 : 0.6 / x2;
 }
+
+/**
+ * 横倒れ座屈(道路橋示方書の許容曲げ圧縮応力度の表の元の式)。
+ * 出典: 土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」pp.40–42。
+ *  弾性の横倒れ座屈応力 σcr ≈ π²E / {4K²(l/b)²}、K = 2(Aw/Ac ≦ 2)・√(3 + Aw/(2Ac))(それより大きい)
+ *  λb = √(σy/σcr) = (2/π)·K·√(σy/E)·(l/b)(出典の記号は α)
+ */
+export const ltbK = (awOverAc: number) => (awOverAc <= 2 ? 2 : Math.sqrt(3 + awOverAc / 2));
+export const ltbLam = (lOverB: number, K: number, sy: number, E = 200000) => (2 / Math.PI) * K * Math.sqrt(sy / E) * lOverB;
+/** σbag/σy(安全率なし)。λb ≦ 0.2 で 1、0.2 < λb ≦ √2 で 1 − 0.412(λb − 0.2)。√2 で弾性の 1/λb² と同じ値 0.5 になる */
+export const ltbRatio = (lamb: number) => (lamb <= 0.2 ? 1 : 1 - 0.412 * (lamb - 0.2));
