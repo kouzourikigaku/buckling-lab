@@ -10,6 +10,14 @@ export function dohshiOld(lam: number): number {
   return 1 / (0.773 + lam * lam);
 }
 
+/**
+ * 局部座屈の影響の入れ方の比べ(q = σcl/σy)。どちらも道示の曲線 dohshiOld を使う。
+ * 置き換え: 柱の式の σy を σcl(= q·σy)に替える。λ も √q 倍に小さくなる。
+ * 掛け算(道示): 局部座屈を考えない値 σcg/σy に q をそのまま掛ける。
+ */
+export const withSubstitution = (lam: number, q: number) => q * dohshiOld(lam * Math.sqrt(q));
+export const withProduct = (lam: number, q: number) => q * dohshiOld(lam);
+
 /** 米国 AISC 360 (E3) */
 export function aisc(lam: number): number {
   return lam <= 1.5 ? Math.pow(0.658, lam * lam) : 0.877 / (lam * lam);

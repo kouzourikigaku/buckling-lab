@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { dohshiOld } from '../physics/curves.ts';
+import { dohshiOld, withProduct, withSubstitution } from '../physics/curves.ts';
 import { plateStrength } from '../physics/plate.ts';
 import { SurfGrid, plateStressAt } from './stage5.ts';
 import { writeStressColor } from './common.ts';
-import { ShowBase, aimArrow, arrow, label, line, placeArrow, ramp, setLine, tube, axisGuide } from './kit.ts';
+import { ShowBase, aimArrow, arrow, drawTube, label, line, placeArrow, ramp, setLine, tube, axisGuide } from './kit.ts';
 
 const STEEL = new THREE.Color('#9aa7ba');
 const DARK = () => new THREE.MeshStandardMaterial({ color: '#6f7d94', metalness: 0.45, roughness: 0.5 });
 
-function tag(text: string, color: string, size = 0.7, wide = 1) {
-  const s = label(text, color, wide);
+function tag(text: string, color: string, size = 0.7, wide = 1, bg = false) {
+  const s = label(text, color, wide, bg);
   s.scale.multiplyScalar(size);
   return s;
 }
@@ -42,10 +42,15 @@ export class Box6 {
   private top: THREE.Mesh;
   private arrow: THREE.Group;
   private tmp = new Float32Array(3);
+  /** 輪切り: この高さより上を描かない(setCut) */
+  private cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e3);
+  /** 輪切りの切り口(板の厚み t の中空の長方形) */
+  private section: THREE.Mesh;
 
-  constructor(private a: number, private wx: number, private wz: number) {
+  /** t = 切り口に描く板の厚み(絵の単位) */
+  constructor(private a: number, private wx: number, private wz: number, t = 0.05) {
     // 壁の色は頂点ごとの応力の色(押す前は鋼の地色)
-    const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: [this.cutPlane] });
     for (let i = 0; i < 4; i++) {
       const g = new THREE.Group();
       const th = (i * Math.PI) / 2;
@@ -59,6 +64,7 @@ export class Box6 {
       mesh.position.set(0, a / 2, off);
       mesh.frustumCulled = false;
       const grid = new SurfGrid(w, a, Math.max(4, Math.round(w * 7)), Math.round((a / w) * Math.max(4, Math.round(w * 7))));
+      (grid.lines.material as THREE.LineBasicMaterial).clippingPlanes = [this.cutPlane];
       mesh.add(grid.lines);
       g.add(mesh);
       this.walls.push({ mesh, base: new Float32Array(geo.attributes.position.array as Float32Array), grid, cos: Math.cos(th), sin: Math.sin(th), sgn: i % 2 ? -1 : 1, w, off });
@@ -71,6 +77,26 @@ export class Box6 {
     this.arrow = arrow('#1f2a44');
     this.arrow.scale.set(2, 1, 2);
     this.group.add(bot, this.top, this.arrow);
+    // 切り口: 外形 (wx + t) × (wz + t)、穴 (wx − t) × (wz − t)。壁の面が板厚の真ん中
+    const [ox, oz, ix, iz] = [(wx + t) / 2, (wz + t) / 2, (wx - t) / 2, (wz - t) / 2];
+    const shape = new THREE.Shape([new THREE.Vector2(-ox, -oz), new THREE.Vector2(ox, -oz), new THREE.Vector2(ox, oz), new THREE.Vector2(-ox, oz)]);
+    shape.holes.push(new THREE.Path([new THREE.Vector2(-ix, -iz), new THREE.Vector2(-ix, iz), new THREE.Vector2(ix, iz), new THREE.Vector2(ix, -iz)]));
+    const sg = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false });
+    sg.rotateX(-Math.PI / 2);
+    this.section = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: '#2b3a55', roughness: 0.6 }));
+    this.section.visible = false;
+    this.group.add(this.section);
+  }
+
+  /** 高さ h で輪切りにして切り口を見せる(上の板と押す矢印は隠す)。null で元に戻す。update の後に呼ぶ */
+  setCut(h: number | null) {
+    this.cutPlane.constant = h ?? 1e3;
+    this.section.visible = h !== null;
+    if (h !== null) {
+      this.section.position.y = h - 0.05;
+      this.arrow.visible = false;
+    }
+    this.top.visible = h === null;
   }
 
   update(o: BoxState) {
@@ -130,11 +156,17 @@ export class Box6 {
   }
 }
 
-/** 「なぜ掛ける」の例(補足 Q8 の仮定値): 局部座屈で下がった天井 σcl/σy と、細長さの割引率 σcg/σy */
-const WHY = { cl: 0.6, cg: 0.8 };
-/** ゲージの高さ(σy = 1 にあたる)と足もと */
+/** 「なぜ下がる」のゲージの例(模式): 板が波打つ限界 σcl/σy、柱ごと曲がる限界 σcg/σy、平均の応力 σ/σy */
+const WHY = { cl: 0.6, cg: 0.8, avg: 0.42 };
+/** ゲージの高さ(σy = 1 にあたる)と足もと、2本の棒の位置(平均・凹む側の板) */
 const GH = 3.6;
 const GB = 0.35;
+const BX = [0.6, 1.8];
+/** 「なぜ下がる」で薄い板の柱を置く位置 */
+const WHY_COL = -0.9;
+/** 「置き換えか掛け算か」の例の σcl/σy と、止まって比べる λ */
+const QC = 0.5;
+const STOPS = [0.2, 1.0, 2.0];
 
 // グラフ(横: 柱の細長さ λ̄、縦: 強さ)
 const GX = (l: number) => 0.4 + l * 1.7;
@@ -167,10 +199,22 @@ export function exbValues(e = EXB) {
 
 export class Stage6Show extends ShowBase {
   private gOne = new THREE.Group();
-  /** なぜ掛けるのかの場面: 2本の柱の横の、天井と使える強さのゲージ */
+  /** なぜ下がるの場面: 柱の横の、平均と凹む側の板の応力のゲージ */
   private gWhy = new THREE.Group();
-  private gauges: { fill: THREE.Mesh; ceil: THREE.Mesh; x: number }[] = [];
+  private bars: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }[] = [];
   private whyTags: Record<string, THREE.Sprite> = {};
+  /** 2本の柱の名前と、輪切りの切り口の札 */
+  private pairTags: THREE.Sprite[] = [];
+  private sectTags: THREE.Sprite[] = [];
+  /** 置き換えか掛け算かの場面: グラフに足す2本の線・縦の目印・値の札 */
+  private gCmp = new THREE.Group();
+  private cSub: THREE.Mesh;
+  private cProd: THREE.Mesh;
+  private ceilQ: THREE.Line;
+  private mark: THREE.Line;
+  private markDots: THREE.Mesh[] = [];
+  private stopTags: THREE.Sprite[][] = [];
+  private cmpTags: Record<string, THREE.Sprite> = {};
   private box: Box6;
   private side: THREE.Group;
   private sideTag: THREE.Sprite;
@@ -188,31 +232,36 @@ export class Stage6Show extends ShowBase {
     super(canvas);
     this.addFloor(-0.2);
     this.scene.add(this.gOne, this.gPair, this.gGraph, this.gWhy);
-    // ゲージ(厚い板の柱・薄い板の柱の右): 灰の地 = σy まで、赤 = 天井 σy、紫 = 下がった天井、青 = 使える強さ
-    for (const x of [-1.7 + 0.85, 1.7 + 0.85]) {
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.24, GH, 0.04), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.7 }));
+    // ゲージ(柱の右): 灰の地 = σy まで。横線 = σy(赤)・σcg(青)・σcl(紫)。棒 = 平均の応力と、凹む側の板の応力
+    for (const x of BX) {
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, GH, 0.04), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.7 }));
       back.position.set(x, GB + GH / 2, 0);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: '#e11d48', emissive: '#e11d48', emissiveIntensity: 0.4 }));
-      top.position.set(x, GB + GH, 0.02);
-      const fill = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1, 0.07), new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0284c7', emissiveIntensity: 0.35 }));
-      const ceil = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.1), new THREE.MeshStandardMaterial({ color: '#6d28d9', emissive: '#6d28d9', emissiveIntensity: 0.4 }));
-      this.gWhy.add(back, top, fill, ceil);
-      this.gauges.push({ fill, ceil, x });
+      const mat = new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0284c7', emissiveIntensity: 0.35 });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1, 0.07), mat);
+      this.gWhy.add(back, mesh);
+      this.bars.push({ mesh, mat });
     }
     const wt = (k: string, text: string, color: string, size: number, wide: number, x: number, y: number) => {
-      const t = tag(text, color, size, wide);
+      const t = tag(text, color, size, wide, true);
       t.position.set(x, y, 0.1);
       this.gWhy.add(t);
       this.whyTags[k] = t;
     };
-    const [ga, gb] = [-1.7 + 0.85, 1.7 + 0.85];
-    wt('yA', '天井 σy', '#e11d48', 1.0, 1.3, ga + 0.7, GB + GH + 0.05);
-    wt('yB', '天井 σy', '#e11d48', 1.0, 1.3, gb + 0.7, GB + GH + 0.05);
-    wt('cl', `天井が σcl(${WHY.cl})に`, '#6d28d9', 1.0, 2.2, gb + 1.15, GB + GH * WHY.cl);
-    wt('cg', `× ${WHY.cg} = σcg`, '#0284c7', 1.0, 1.8, ga + 0.95, GB + GH * WHY.cg);
-    wt('cz', `× ${WHY.cg} = ${(WHY.cl * WHY.cg).toFixed(2)} = σcz`, '#0284c7', 1.0, 2.6, gb + 1.35, GB + GH * WHY.cl * WHY.cg);
-    wt('disc', '同じ割引 σcg/σy', '#0284c7', 1.0, 2.2, 0, GB + GH + 1.0);
-    wt('eq', 'σcz = σcl × σcg/σy', '#6d28d9', 1.25, 2.6, 0, GB + GH + 1.0);
+    const x0 = BX[0] - 0.4;
+    const x1 = BX[1] + 0.4;
+    for (const [v, c, k, text, wide] of [
+      [1, '#e11d48', 'y', 'σy', 0.45],
+      [WHY.cg, '#0284c7', 'cg', 'σcg 柱ごと曲がる', 1.25],
+      [WHY.cl, '#6d28d9', 'cl', 'σcl 板が波打つ', 1.15],
+    ] as const) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.045, 0.1), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4 }));
+      bar.position.set((x0 + x1) / 2, GB + GH * v, 0.04);
+      this.gWhy.add(bar);
+      wt(k, text, c, 1.2, wide, x1 + 0.08 + 0.75 * wide * 1.2, GB + GH * v);
+    }
+    wt('avg', '平均', '#1f2a44', 1.3, 0.6, BX[0], GB + GH + 0.4);
+    wt('side', '凹む側の板', '#1f2a44', 1.3, 1, BX[1] + 0.35, GB + GH + 0.4);
+    wt('loop', '波打つ → 踏ん張りが落ちる → さらに曲がる', '#6d28d9', 1.15, 3.05, 1.4, GB + GH + 1.1);
     this.gPair.add(this.gWhy);
     // x の向きが狭い(弱軸)、z の向きが広い(強軸)
     this.box = new Box6(4.4, 0.8, 1.3);
@@ -226,15 +275,23 @@ export class Stage6Show extends ShowBase {
     this.sideZTag = tag('強軸の曲げ', '#ea580c', 1.9, 1.4);
     this.gOne.add(this.side, this.sideTag, this.sideZ, this.sideZTag);
 
-    this.thick = new Box6(4.4, 0.8, 1.3);
+    // 切り口に描く板の厚み(見やすく誇張した模式)
+    this.thick = new Box6(4.4, 0.8, 1.3, 0.11);
     this.thick.group.position.x = -1.7;
-    this.thin = new Box6(4.4, 0.8, 1.3);
+    this.thin = new Box6(4.4, 0.8, 1.3, 0.03);
     this.thin.group.position.x = 1.7;
     this.gPair.add(this.thick.group, this.thin.group);
     for (const [t, x] of [['板が厚い柱', -1.7], ['板が薄い柱', 1.7]] as const) {
-      const s = tag(t, '#1f2a44', 0.8);
-      s.position.set(x, -0.6, 0.9);
+      const s = tag(t, '#1f2a44', 1.35, 1.25, true);
+      s.position.set(x, -0.45, 0.9);
       this.gPair.add(s);
+      this.pairTags.push(s);
+    }
+    for (const [t, x] of [['厚い板', -1.7], ['薄い板', 1.7]] as const) {
+      const s = tag(t, '#1f2a44', 1.3, 1, true);
+      s.position.x = x;
+      this.gPair.add(s);
+      this.sectTags.push(s);
     }
 
     // λ のグラフ
@@ -265,6 +322,49 @@ export class Stage6Show extends ShowBase {
     this.cG = tube(curvePts(strengthG), 0.036, '#0284c7');
     this.gGraph.add(this.cG);
 
+    // 置き換えと掛け算(σcl/σy = QC)
+    this.cSub = tube(curvePts((l) => withSubstitution(l, QC)), 0.034, '#16a34a');
+    this.cSub.position.z = 0.03;
+    this.cProd = tube(curvePts((l) => withProduct(l, QC)), 0.034, '#6d28d9');
+    this.cProd.position.z = 0.06;
+    this.ceilQ = line('#6d28d9', true);
+    setLine(this.ceilQ, GX(0), GY(QC), GX(2.15), GY(QC), GZ + 0.01);
+    this.mark = line('#475569', true);
+    this.gCmp.add(this.cSub, this.cProd, this.ceilQ, this.mark);
+    const ct = (k: string, text: string, color: string, wide: number, x: number, y: number) => {
+      const t = tag(text, color, 0.72, wide, true);
+      t.position.set(x, y, GZ + 0.1);
+      this.gCmp.add(t);
+      this.cmpTags[k] = t;
+    };
+    ct('ceil', `天井 σcl = ${QC}σy`, '#6d28d9', 1.7, GX(0.62), GY(QC) + 0.2);
+    ct('g', '青 σcg 局部座屈を考えない', '#0284c7', 2.6, GX(1.42), GY(1.14));
+    ct('sub', '緑 置き換え', '#16a34a', 1.5, GX(1.42) - 0.35 * 1.1, GY(1.02));
+    ct('prod', '紫 掛け算(道示)', '#6d28d9', 1.9, GX(1.42) - 0.35 * 0.7, GY(0.9));
+    const dotGeo = new THREE.SphereGeometry(0.075, 16, 12);
+    const fs = [strengthG, (l: number) => withSubstitution(l, QC), (l: number) => withProduct(l, QC)];
+    const cols = ['#0284c7', '#16a34a', '#6d28d9'];
+    cols.forEach((c) => {
+      const d = new THREE.Mesh(dotGeo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.5 }));
+      this.gCmp.add(d);
+      this.markDots.push(d);
+    });
+    // 止まる λ ごとの値の札(青は右、緑は左、紫は右下)
+    for (const l of STOPS) {
+      const row = fs.map((f, i) => {
+        const v = f(l);
+        const t = tag(v.toFixed(2), cols[i], 0.7, 0.62, true);
+        // λ ≦ 0.2 では緑と紫が同じ値なので、緑は紫の上に置く
+        const dx = i === 1 && l > 0.2 ? -0.42 : 0.42;
+        const dy = l <= 0.2 && i === 1 ? 0.27 : l > 1.5 && i === 2 ? -0.1 : l > 1.5 && i === 0 ? 0.12 : 0;
+        t.position.set(GX(l) + dx, GY(v) + dy, GZ + 0.12);
+        this.gCmp.add(t);
+        return t;
+      });
+      this.stopTags.push(row);
+    }
+    this.gGraph.add(this.gCmp);
+
     this.setScene(0);
   }
 
@@ -278,6 +378,12 @@ export class Stage6Show extends ShowBase {
     this.cGL = tube(curvePts((l) => strengthGL(l, R)), 0.03, '#6d28d9');
     this.cGL.position.z = 0.03;
     this.gGraph.add(this.cGL);
+  }
+
+  /** 縦長に近い画面(スマホ)か */
+  private isNarrow() {
+    const c = this.renderer.domElement;
+    return c.clientWidth / Math.max(1, c.clientHeight) < 1.2;
   }
 
   private show(g: THREE.Group | null, graph: 'none' | 'lam' = 'none') {
@@ -300,6 +406,15 @@ export class Stage6Show extends ShowBase {
     const s = this.sceneIndex;
     const c = this.clock;
     this.gWhy.visible = false;
+    this.gCmp.visible = false;
+    if (this.cGL) this.cGL.visible = true;
+    this.thick.group.visible = true;
+    this.thin.group.position.x = 1.7;
+    this.pairTags[0].visible = true;
+    this.pairTags[1].position.x = 1.7;
+    this.sectTags.forEach((t) => (t.visible = false));
+    this.thick.setCut(null);
+    this.thin.setCut(null);
     this.gOne.position.set(0, 0, 0);
     this.gOne.scale.setScalar(1);
     this.gOne.rotation.y = 0;
@@ -350,68 +465,127 @@ export class Stage6Show extends ShowBase {
             : '角は動かない。力は角に集まる(濃い青)。決め手は R(映像5)';
       this.look(0, 2.3, 2.4, 3.2, 34, 12);
     } else if (s === 11) {
-      // なぜ掛けるのか(34 秒): σcz = σcg × σcl/σy = σcl × σcg/σy。
-      // 薄い板の柱は局部座屈で断面の天井が σy → σcl に下がる。細長さの割引率 σcg/σy は、どちらの柱にも同じだけ掛ける
+      // なぜ下がる(34 秒): 平均の応力が σcl にも σcg にも届かないうちに、連成で耐えられなくなる(模式)。
+      // 柱は −x の向きへ曲がる → 凹む側は +x の壁(1 番)。凹む側の板の応力 = 平均 + 曲げ(KB × 曲がり)
       this.show(this.gPair);
       this.gWhy.visible = true;
+      this.thick.group.visible = false;
+      this.pairTags[0].visible = false;
+      this.thin.group.position.x = WHY_COL;
+      this.pairTags[1].position.x = WHY_COL;
       const t = this.once(34, c);
-      const p = ramp(t, 1, 4);
-      const Al = 0.11 * ramp(t, 6, 7.5);
-      const ceilB = 1 - (1 - WHY.cl) * ramp(t, 7, 9.5);
-      const fk = ramp(t, 12.5, 16);
-      const bend = ramp(t, 25, 28);
-      const Dx = 0.75 * bend;
-      this.thick.update({ Dx: 0, Al: 0, m: 4, mode: 'plate', load: p, sig: { avg: 0.5 * p } });
-      this.thin.update({ Dx, Al, m: 4, mode: 'plate', load: p, alw: [1, 1 - 0.6 * bend, 1, 1 + 0.8 * bend], sig: { avg: 0.3 * p + 0.12 * ramp(t, 6, 10), el: 0.3, bx: KB * Dx } });
-      const fills = [WHY.cg * fk, ceilB * WHY.cg * fk];
-      this.gauges.forEach((g, i) => {
+      const avg = WHY.avg * ramp(t, 1, 5);
+      // 初期の曲がり → 押すと育つ → 板が波打った後は加速
+      const D = 0.04 * ramp(t, 1, 5) + 0.15 * ramp(t, 5, 11) + 0.04 * ramp(t, 11, 16) + 0.55 * Math.pow(ramp(t, 16, 23), 1.6);
+      const sc = avg + KB * D;
+      // 板の波: どの板にも小さな初期たわみ。凹む側の板は σcl に近づくにつれ育ち、波打った後も曲がりとともに大きくなる
+      const a0 = 0.012 * ramp(t, 1, 5);
+      const ac = a0 + 0.09 * Math.pow(ramp(sc, 0.48, WHY.cl + 0.02), 2) + 0.05 * ramp(t, 16, 23);
+      this.thin.update({ Dx: -D, Al: 1, m: 4, mode: 'plate', load: avg / 0.55, alw: [a0, ac, a0, a0], sig: { avg, bx: -KB * D } });
+      const fills = [avg, Math.min(1, sc)];
+      this.bars.forEach((g, i) => {
         const v = Math.max(0.001, fills[i]);
-        g.fill.scale.y = GH * v;
-        g.fill.position.set(g.x, GB + (GH * v) / 2, 0.01);
-        g.ceil.visible = i === 1 && ceilB < 0.995;
-        g.ceil.position.set(g.x, GB + GH * ceilB, 0.03);
+        g.mesh.scale.y = GH * v;
+        g.mesh.position.set(BX[i], GB + (GH * v) / 2, 0.01);
+        const col = i === 1 && sc >= WHY.cl ? '#6d28d9' : '#0284c7';
+        g.mat.color.set(col);
+        g.mat.emissive.set(col);
       });
-      const T = this.whyTags;
-      T.cl.visible = t > 9;
-      T.cg.visible = fk > 0.95;
-      T.cz.visible = fk > 0.95;
-      T.disc.visible = t > 12.5 && t < 19;
-      T.eq.visible = t >= 19;
+      // 狭い画面では見出しと重なるので、悪循環の札は出さない(見出しの文に同じことを書いている)
+      this.whyTags.loop.visible = t > 16 && t < 29 && !this.isNarrow();
       this.caption =
-        t < 6
-          ? '同じ長さ・同じ外形の柱。違うのは板の厚みだけ。断面の天井はどちらも σy'
-          : t < 12
-            ? '薄い板の柱は、板が先に波打つ。断面が出せる力の天井が σcl に下がる'
-            : t < 19
-              ? '柱の細長さによる割引 σcg/σy は、どちらの柱にも同じだけ掛ける'
-              : t < 25
-                ? 'だから σcz = σcl × σcg/σy。並べ替えれば σcg × σcl/σy'
-                : t < 31
-                  ? '低い方を取るだけでないのは、波打った断面のまま柱が曲がるから'
-                  : '割引率を同じとみなすのは簡便な扱い。比べると安全側(補足 Q8)';
-      this.look(0.7, 2.55, 3.7, 3.4, 14, 8);
+        t < 5
+          ? '薄い板の柱を押す。平均の応力は、σcl にも σcg にも届かない大きさ'
+          : t < 11
+            ? '柱は、はじめからわずかに曲がっている。曲がると、凹む側の板に平均より大きな圧縮が偏る'
+            : t < 16
+              ? '凹む側の板が先に σcl に届き、波打つ。平均の応力は、まだ σcl より下'
+              : t < 23
+                ? '波打った板は力を受けにくい。柱の踏ん張りが落ちて曲がりが進み、板はさらに波打つ'
+                : t < 29
+                  ? '平均では、どちらの限界にも届かないまま耐えられなくなる。これが連成座屈'
+                  : '2つの限界 σcl と σcg が近いほど、この影響は大きい';
+      const zn = this.isNarrow() ? 1.12 : 1;
+      this.look(1.3, 2.55 + (zn - 1) * 2, 3.7 * zn, 3.3 * zn, 22, 8);
+    } else if (s === 12) {
+      // 置き換えか掛け算か(36 秒): σcl/σy = QC の柱で、σcg・置き換え・掛け算の3本を比べる
+      this.show(null, 'lam');
+      this.gCmp.visible = true;
+      if (this.cGL) this.cGL.visible = false;
+      const t = this.once(36, c);
+      drawTube(this.cSub, ramp(t, 4, 8));
+      drawTube(this.cProd, ramp(t, 9, 13));
+      this.ceilQ.visible = t > 1;
+      const T = this.cmpTags;
+      T.ceil.visible = t > 1 && t < 14;
+      T.sub.visible = t > 4;
+      T.prod.visible = t > 9;
+      // 目印の λ: 0.2 → 1.0 → 2.0 と止まる
+      const lm = STOPS[0] + (STOPS[1] - STOPS[0]) * ramp(t, 19, 20.5) + (STOPS[2] - STOPS[1]) * ramp(t, 25, 26.5);
+      const on = t > 14;
+      this.mark.visible = on;
+      setLine(this.mark, GX(lm), GY(0), GX(lm), GY(1.08), GZ + 0.05);
+      [strengthG(lm), withSubstitution(lm, QC), withProduct(lm, QC)].forEach((v, i) => {
+        this.markDots[i].visible = on;
+        this.markDots[i].position.set(GX(lm), GY(v), GZ + 0.09);
+      });
+      const stop = !on ? -1 : t < 19 ? 0 : t >= 20.5 && t < 25 ? 1 : t >= 26.5 ? 2 : -1;
+      this.stopTags.forEach((row, k) => row.forEach((tg) => (tg.visible = k === stop)));
+      this.caption =
+        t < 4
+          ? `青 = σcg(局部座屈を考えない)。板が薄く σcl/σy = ${QC} の柱で比べる`
+          : t < 9
+            ? '緑 = 置き換え: 柱の式の σy を σcl に替え、細長さ λ も計算し直す'
+            : t < 14
+              ? `紫 = 掛け算(道示): σcg に ${QC} をそのまま掛ける`
+              : t < 20.5
+                ? '短い柱(λ ≦ 0.2): どちらも 0.50σy。下がった天井 σcl で決まる'
+                : t < 26.5
+                  ? 'λ = 1: 置き換え 0.36σy、掛け算 0.28σy。掛け算が約2割低い'
+                  : t < 31
+                    ? '細長い柱: 置き換えはほとんど下がらない。掛け算は半分になる'
+                    : 'どの長さでも掛け算が低い。連成の分を安全側に含めた形と考えられる';
+      const zw = this.isNarrow() ? 1.2 : 1;
+      this.look(GX(1.05) - 0.25, GY(0.55) - 0.3 + (zw - 1) * 1.5, 2.75 * zw, 2.4 * zw, 0, 4);
     } else if (s === 4) {
+      // 影響し合う(38 秒): はじめに2本を輪切りにして板の厚みを見せ(0〜9 秒)、元に戻してから押す
       this.show(this.gPair);
-      const t = this.cyc(30, c);
-      const fade = 1 - ramp(t, 29, 30);
-      const p = ramp(t, 2.5, 24) * fade;
+      const t = this.cyc(38, c);
+      const fade = 1 - ramp(t, 37, 38);
+      const p = ramp(t, 10, 32) * fade;
       const Al = 0.075 * ramp(p, 0.3, 0.37) * fade;
       const DgThin = 0.9 * ramp(p, 0.52, 0.6) * fade;
       const DgThick = 0.9 * ramp(p, 0.93, 1.0) * fade;
       // 押す応力は p = 1 で降伏の 80%。右の柱は p = 0.3 で波打つ(σel = 降伏の 24%)
       this.thick.update({ Dx: DgThick, Al: 0, m: 4, mode: 'plate', load: Math.min(p, 1), sig: { avg: 0.8 * Math.min(p, 1), bx: KB * DgThick } });
       this.thin.update({ Dx: DgThin, Al, m: 4, mode: 'plate', load: Math.min(p, 0.6), sig: { avg: 0.8 * Math.min(p, 0.6), el: 0.24, bx: KB * DgThin } });
+      // 輪切り: 上から切り下げる → 止めて見せる → 元に戻す
+      const cutK = ramp(t, 0.5, 2.5) * (1 - ramp(t, 6.5, 8.5));
+      if (cutK > 0.001) {
+        const h = 4.6 - (4.6 - 2.5) * cutK;
+        this.thick.setCut(h);
+        this.thin.setCut(h);
+        this.sectTags.forEach((tg) => {
+          tg.visible = cutK > 0.95;
+          tg.position.y = h + 0.55;
+        });
+      }
       this.caption =
         t < 2.5
-          ? '外形も長さも同じ2本。違うのは、板の厚みだけ'
-          : p < 0.3
-            ? '同じ力で押していく'
-            : p < 0.52
-              ? '右の柱: 先に板が波打った(局部座屈)'
-              : p < 0.93
-                ? '波打った板は働きが落ちる。柱ごと座屈し、曲がりの内側が降伏(赤)'
-                : '左の柱は、もっと大きな力まで耐えた。右は、局部座屈と全体座屈の連成';
-      this.look(0.4, 2.2, 4.0, 3.5, 22, 9);
+          ? '外形も長さも同じ2本。まず、輪切りにして断面を見る'
+          : t < 7
+            ? '左は板が厚く、右は板が薄い。違うのは、板の厚みだけ(厚みは誇張)'
+            : t < 10
+              ? '元に戻して、同じ力で押していく'
+              : p < 0.3
+                ? '同じ力で押していく'
+                : p < 0.52
+                  ? '右の柱: 先に板が波打った(局部座屈)'
+                  : p < 0.93
+                    ? '波打った板は働きが落ちる。柱ごと座屈し、曲がりの内側が降伏(赤)'
+                    : '左の柱は、もっと大きな力まで耐えた。右は、局部座屈と全体座屈の連成';
+      if (t < 8) this.look(0, 1.9, 2.4, 2.1, 12, 50);
+      else this.look(0.4, 2.0, 4.0, 3.5, 22, 9);
     } else if (s === 5) {
       // 柱の絵を左に小さく置き、右に λ のグラフ
       this.gOne.position.set(-2.3, 0.75, 0);

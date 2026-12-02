@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { solveColumn } from '../physics/column.ts';
-import { dohshiOld, eurocode } from '../physics/curves.ts';
+import { dohshiOld, eurocode, withProduct, withSubstitution } from '../physics/curves.ts';
 import { plateStrength, plateWinter } from '../physics/plate.ts';
 import { edgeParts, edgeYieldMoment, etaFromImp, idealColumn, idealPlate, perry } from '../physics/theory.ts';
 import { FitTex } from '../ui/Tex.tsx';
@@ -859,6 +859,42 @@ export function FigBars({ n }: { n: string }) {
           );
         })}
       </svg>
+    </Fig>
+  );
+}
+
+/* ================= 図: 置き換えと掛け算(Q8) ================= */
+
+export function FigSubVsProd({ n, q = 0.5 }: { n: string; q?: number }) {
+  return (
+    <Fig
+      n={n}
+      title={`局部座屈の入れ方の比べ(σcl/σy = ${q})`}
+      caption={`道示(平成24年版)の柱の曲線で、安全率なし。λ = 1 では 置き換え ${withSubstitution(1, q).toFixed(3)}、掛け算 ${withProduct(1, q).toFixed(3)}(約2割低い)。λ ≦ 0.2 では同じ値。`}
+    >
+      <Plot
+        aria="置き換えと掛け算"
+        x={[0, 2.5]}
+        y={[0, 1.1]}
+        xTicks={[0, 0.5, 1, 1.5, 2, 2.5]}
+        yTicks={[0, 0.25, 0.5, 0.75, 1]}
+        xLabel="細長比パラメータ λ"
+        yLabel="σ/σy"
+        xHint={['← 太く短い柱', '細く長い柱 →']}
+        yHint="耐えられる力(強さ)→"
+        yFmt={(v) => v.toFixed(2)}
+        series={[
+          { f: dohshiOld, color: C.blue, width: 2.4, dash: '6 5' },
+          { f: (l) => withSubstitution(l, q), color: C.green, width: 3 },
+          { f: (l) => withProduct(l, q), color: C.violet, width: 3 },
+        ]}
+        vlines={[[1, C.gray, 'λ = 1']]}
+        dots={[
+          [1, withSubstitution(1, q), C.green, 5],
+          [1, withProduct(1, q), C.violet, 5],
+        ]}
+      />
+      <Legend items={[[C.blue, 'σcg/σy(局部座屈を考えない)', '6 5'], [C.green, '置き換え: σy を σcl に替える(λ も)'], [C.violet, '掛け算(道示): σcg/σy × σcl/σy']]} />
     </Fig>
   );
 }

@@ -23,17 +23,22 @@ const SCENES: SceneText[] = [
   {
     kicker: '① と ②',
     head: '局部座屈と全体座屈は、影響し合う',
-    body: '板が先に波打つと、その板は力を受けにくくなり、柱の踏ん張りが落ちます。すると柱ごとの座屈も早まる。別々に計算するだけでは、強さを過大に見積もることがあります。',
+    body: '外形と長さが同じで、板の厚みだけが違う2本を押します。板が薄い柱は先に板が波打ち、その板が力を受けにくくなって、柱の踏ん張りが落ちます。すると柱ごとの座屈も早まる。別々に計算するだけでは、強さを過大に見積もることがあります。',
   },
   {
     kicker: '② の限界値',
     head: 'σcz = σcg × σcl/σy',
-    body: '設計では、この影響を掛け算で見込みます。σcg に、局部座屈で使える割合 σcl/σy を掛けたものが、全体座屈の限界値 σcz。連成を直接計算した値ではなく、設計上の低減の考え方です。',
+    body: '道示(平成24年版まで)は、この影響を掛け算で入れます。σcg は「断面を σy まで使える」前提で出した全体座屈の限界値。それに σcl/σy を掛けたものが σcz です。σcl/σy が小さいのは、幅厚比(板の幅 ÷ 板厚)が大きい板。板が厚く、波打つより先に降伏するなら 1 で、低減しません。',
   },
   {
-    kicker: 'なぜ掛ける',
-    head: '下がった天井 σcl に、細長さの割引を掛ける',
-    body: '式を並べ替えると σcz = σcl × σcg/σy です。σcg/σy は、柱の細長さで決まる割引率。薄い板の柱は、局部座屈のせいで断面の天井が σy から σcl に下がっているので、その低い天井に同じ割引率を掛けます。低い方を取るだけにしないのは、波打った断面のまま柱が曲がり、2つの弱さが同時に効くからです。',
+    kicker: 'なぜ下がる',
+    head: 'どちらの限界より手前で、柱は耐えられなくなる',
+    body: 'σcl は「柱はまっすぐ」、σcg は「板は波打たない」として出した限界です。実際の柱は、はじめからわずかに曲がり、板もわずかにたわんでいます。柱が曲がると凹む側の板に圧縮が偏って先に波打ち、柱の踏ん張りが落ちて、さらに曲がる。この悪循環(連成座屈)で、平均の応力がどちらの限界にも届かないうちに耐えられなくなります。',
+  },
+  {
+    kicker: '置き換えか掛け算か',
+    head: 'σy を σcl に置き換えるだけでは、足りない',
+    body: '素直な発想は、柱の式の σy を σcl に置き換えること(λ も σcl で計算し直す)。ただしこれだと、細長い柱ほど低減が小さく、オイラー座屈の領域ではほとんど下がりません。道示の掛け算は、どの長さでも σcl/σy の分だけ下げるので、置き換えより必ず低くなります。計算が簡単で、連成の分を安全側に含められるから、と考えられます。',
   },
   {
     kicker: '計算へ',
@@ -45,22 +50,78 @@ const SCENES: SceneText[] = [
 const SIDE6: Record<number, React.ReactNode> = {
   1: <Steps title="② 全体座屈" steps={[['全体座屈応力', String.raw`\sigma_{cg}=\sigma_y\times\text{低減率}(\lambda)`, 'ds-c5']]} />,
   2: <Steps title="① 局部座屈" steps={[['限界値', String.raw`\sigma_{cl}=\sigma_y\times\text{低減率}(R)`, 'ds-p3']]} />,
-  4: <Steps title="② の限界値" steps={[['掛け算', String.raw`\sigma_{cz}=\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}`, 'ds-g1']]} />,
-  5: (
+  4: (
     <Steps
-      title="なぜ掛けるのか(並べ替えて読む)"
-      steps={[
-        ['並べ替える', String.raw`\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}=\sigma_{cl}\times\dfrac{\sigma_{cg}}{\sigma_y}`, 'ds-g1'],
-        ['σcl', String.raw`\text{板で決まる、断面の天井}`, 'ds-p3'],
-        ['σcg / σy', String.raw`\text{柱の細長さで決まる割引率}`, 'ds-c5'],
-      ]}
-      note="例(補足 Q8 の仮定値): 天井 0.6 × 割引 0.8 = 0.48。低い方を取るだけ(min)にしないのは、波打った断面のまま柱が曲がり、2つの弱さが同時に効くため。割引率を同じとみなすのは簡便な扱いで、下がった天井に合わせて λ を計算し直すより限界値は小さめ(Q8)。基準がこの形を選んだ試験の裏付けは、原典で要確認。"
+      title="② の限界値(道示)"
+      steps={[['掛け算', String.raw`\sigma_{cz}=\sigma_{cg}\times\dfrac{\sigma_{cl}}{\sigma_y}`, 'ds-g1']]}
+      note="σcl/σy が小さい = 幅厚比 b/t が大きい(幅に比べて薄い)板。σcl/σy = 0.5 なら、板は σy の半分の応力で限界。降伏が先に来る厚い板(R ≦ 0.7)は 1。"
     />
+  ),
+  5: (
+    <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-[13px] leading-relaxed">
+      <p className="text-xs font-bold text-ink-dim">どちらの限界より手前で弱くなるしくみ</p>
+      <ol className="mt-1 list-decimal space-y-1 pl-5">
+        <li>
+          <b>初期たわみ</b>: 柱も板も、はじめからわずかに曲がっている。押すと少しずつ育ち、限界の手前から踏ん張りが落ちていく。
+        </li>
+        <li>
+          <b>圧縮の偏り</b>: 柱が曲がると、凹む側の板は平均より強く押され、先に σcl に届いて波打つ。
+        </li>
+        <li>
+          <b>悪循環</b>: 波打った板は力を受けにくい → 柱の曲げ剛性(踏ん張り)が落ちる → さらに曲がる。これが連成座屈。σcl と σcg が近いほど影響が大きい。
+        </li>
+      </ol>
+      <p className="mt-1 text-[11px] text-ink-dim">棒の高さは模式(数値は計算結果ではありません)。</p>
+    </div>
+  ),
+  6: (
+    <>
+      <Steps
+        title="2つの入れ方(σ/σy で書く)"
+        steps={[
+          ['置き換え', String.raw`\dfrac{\sigma_{cl}}{\sigma_y}\times\text{低減率}\!\left(\lambda\sqrt{\sigma_{cl}/\sigma_y}\right)`],
+          ['掛け算(道示)', String.raw`\dfrac{\sigma_{cl}}{\sigma_y}\times\text{低減率}(\lambda)=\dfrac{\sigma_{cg}}{\sigma_y}\times\dfrac{\sigma_{cl}}{\sigma_y}`, 'ds-g1'],
+        ]}
+      />
+      <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-[13px]">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="text-[11px] text-ink-dim">
+              <th className="py-0.5 font-bold" />
+              <th className="py-0.5 font-bold text-[#16a34a]">置き換え</th>
+              <th className="py-0.5 font-bold text-gold">掛け算(道示)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-t border-studio-700">
+              <td className="py-0.5 text-[11px] font-bold">短い柱</td>
+              <td colSpan={2}>どちらも σcl(同じ)</td>
+            </tr>
+            <tr className="border-t border-studio-700">
+              <td className="py-0.5 text-[11px] font-bold">λ = 1</td>
+              <td>0.36σy</td>
+              <td>0.28σy(約2割低い)</td>
+            </tr>
+            <tr className="border-t border-studio-700">
+              <td className="py-0.5 text-[11px] font-bold">細長い柱</td>
+              <td>ほとんど下がらない</td>
+              <td>σcl/σy 倍に下がる</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-1 text-[11px] leading-relaxed text-ink-dim">
+          試算: 道示(平成24年版)の柱の曲線、σcl/σy = 0.5、安全率なし。掛け算がどの λ でも置き換え以下になるのは式から言えます。道示がこの形を選んだ経緯と試験の裏付けは未確認です(補足 Q8)。
+        </p>
+        <p className="mt-1 border-t border-studio-700 pt-1 text-[12px] font-bold">
+          置き換え = 下がった天井を筋道どおりに入れる方法。掛け算 = 連成の影響まで、簡単な式で安全側に含める方法。
+        </p>
+      </div>
+    </>
   ),
 };
 
 /** 画面の場面の番号 → 3D の場面の番号 */
-const MAP3D = [0, 1, 2, 4, 5, 11, 10];
+const MAP3D = [0, 1, 2, 4, 5, 11, 12, 10];
 
 export default function Stage6() {
   const [scene, setScene] = useState(0);
@@ -68,7 +129,7 @@ export default function Stage6() {
   const go = (n: number) => {
     const next = Math.max(0, Math.min(SCENES.length - 1, n));
     setScene(next);
-    // 3D の場面3・6〜9 は使わない(③ 軸力と曲げの組合せは映像7 へ移した)。「なぜ掛ける」は 3D の場面11、「計算へ」は場面10
+    // 3D の場面3・6〜9 は使わない(③ 軸力と曲げの組合せは映像7 へ移した)。「なぜ下がる」は 3D の場面11、「置き換えか掛け算か」は場面12、「計算へ」は場面10
     show.current?.setScene(MAP3D[next]);
   };
 
@@ -86,7 +147,7 @@ export default function Stage6() {
       side={
         <>
           {SIDE6[scene]}
-          {scene >= 1 && <StressLegend tens={scene !== 2} note={scene === 2 ? '波打った板の中央は力を受けにくく、力は角に集まる。' : scene === 5 ? '右の柱は、波打った板の中央が力を受けにくく、角に集まる。' : scene === 3 ? '右の柱は、角に集まった力に曲げが加わり、内側の角から降伏する。' : undefined} />}
+          {scene >= 1 && scene <= 5 && <StressLegend tens={scene !== 2} note={scene === 2 ? '波打った板の中央は力を受けにくく、力は角に集まる。' : scene === 5 ? '凹む側の板は平均より強く押され、色が濃くなる。' : scene === 3 ? '右の柱は、角に集まった力に曲げが加わり、内側の角から降伏する。' : undefined} />}
           <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-sm">
             <p className="text-xs font-bold text-ink-dim">軸力だけを受ける柱の座屈(押すと説明)</p>
             <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
