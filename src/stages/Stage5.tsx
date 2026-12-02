@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { plateState, plateStrength, plateTheory, plateWinter, sigmaEl } from '../physics/plate.ts';
 import { BT1, SIGMA_Y, Stage5Show, labR } from '../three/stage5.ts';
 import type { Lab5 } from '../three/stage5.ts';
-import { Card, LabSlider, Steps, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, Steps, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 
@@ -471,44 +471,46 @@ export default function Stage5() {
         </>
       }
       lab={
-        <div className="grid gap-3 @3xl:grid-cols-2">
-          <Card title="板と支え方">
-            <LabSlider label="板の幅 b" term="bt" value={lab.b} min={200} max={2000} step={50} show={`${lab.b} mm`} color="#6d28d9" onChange={(v) => change({ b: v })} />
-            <LabSlider label="板の厚み t" value={lab.t} min={6} max={40} step={1} show={`${lab.t} mm`} color="#0284c7" onChange={(v) => change({ t: v })} />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {[
-                [4, '両縁支持 k = 4.0'],
-                [0.43, '自由突出 k = 0.43'],
-              ].map(([k, t]) => (
-                <button
-                  key={k}
-                  onClick={() => change({ k: k as number })}
-                  aria-pressed={lab.k === k}
-                  className={`h-11 rounded-lg border text-sm font-bold ${lab.k === k ? 'border-gold bg-gold/15 text-gold' : 'border-studio-600 text-ink-dim'}`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3">
-              <LabSlider label="押す応力 σ/σy" term="load" value={lab.load} min={0} max={1.05} step={0.01} show={lab.load.toFixed(2)} color="#1f2a44" onChange={(v) => change({ load: v })} />
-            </div>
-            <p className="mt-1 text-base font-bold text-gold">{state}</p>
-          </Card>
-          <Card title="この板の数値">
-            <dl className="space-y-2 text-sm">
-              <Row label="幅厚比 b/t" value={(lab.b / lab.t).toFixed(1)} />
-              <Row label={<>弾性局部座屈応力 <Tex>{'\\sigma_{el}'}</Tex></>} value={`${Math.round(sigmaEl(lab.b, lab.t, lab.k))} N/mm²`} />
-              <Row label={<>幅厚比パラメータ <Tex>{'R=\\sqrt{\\sigma_y/\\sigma_{el}}'}</Tex></>} value={R.toFixed(2)} big />
-              <Row label={<>理想 <Tex>{'\\min(1,1/R^2)'}</Tex></>} value={Math.min(1, plateTheory(R)).toFixed(2)} />
-              {!free && <Row label="現実の板の目安(Winter)" value={plateWinter(R).toFixed(2)} />}
-              <Row label={<>設計式 <Tex>{'\\sigma_{cl}/\\sigma_y'}</Tex></>} value={design.toFixed(2)} big />
-            </dl>
-            <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-              σy = {SIGMA_Y} N/mm²、E = 2.0×10⁵ N/mm²、ν = 0.3。グラフの赤い点が、いまの板の設計式の値です。{free ? '自由突出板では、現実の板の目安(深緑)は表示していません(別の式になるため)。' : ''}
+        <Card title="板と支え方">
+          <LabSlider label="板の幅 b" term="bt" value={lab.b} min={200} max={2000} step={50} show={`${lab.b} mm`} color="#6d28d9" onChange={(v) => change({ b: v })} />
+          <LabSlider label="板の厚み t" value={lab.t} min={6} max={40} step={1} show={`${lab.t} mm`} color="#0284c7" onChange={(v) => change({ t: v })} />
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            {[
+              [4, '両縁支持 k = 4.0'],
+              [0.43, '自由突出 k = 0.43'],
+            ].map(([k, t]) => (
+              <button
+                key={k}
+                onClick={() => change({ k: k as number })}
+                aria-pressed={lab.k === k}
+                className={`h-9 rounded-lg border text-[13px] font-bold ${lab.k === k ? 'border-gold bg-gold/15 text-gold' : 'border-studio-600 text-ink-dim'}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="mt-1.5">
+            <LabSlider label="押す応力 σ/σy" term="load" value={lab.load} min={0} max={1.05} step={0.01} show={lab.load.toFixed(2)} color="#1f2a44" onChange={(v) => change({ load: v })} />
+          </div>
+          <p className="text-[13px] font-bold text-gold">{state}</p>
+          <Readout
+            cols={3}
+            items={[
+              { label: '幅厚比 b/t', value: (lab.b / lab.t).toFixed(1) },
+              { label: <>弾性座屈 σ<sub>el</sub></>, value: `${Math.round(sigmaEl(lab.b, lab.t, lab.k))}` },
+              { label: 'R(幅厚比パラメータ)', value: R.toFixed(2), big: true },
+              { label: '理想 1/R²', value: Math.min(1, plateTheory(R)).toFixed(2) },
+              { label: '現実(Winter)', value: free ? '—' : plateWinter(R).toFixed(2) },
+              { label: <>設計式 σ<sub>cl</sub>/σy</>, value: design.toFixed(2), big: true },
+            ]}
+          />
+          <LabMore>
+            <p>
+              <Tex>{'R=\\sqrt{\\sigma_y/\\sigma_{el}}'}</Tex>。σel の単位は N/mm²。σy = {SIGMA_Y} N/mm²、E = 2.0×10⁵ N/mm²、ν = 0.3。理想は min(1, 1/R²)、現実の目安は Winter の式。グラフの赤い点が、いまの板の設計式の値です。
+              {free ? '自由突出板では、現実の板の目安(Winter)は表示していません(別の式になるため)。' : ''}
             </p>
-          </Card>
-        </div>
+          </LabMore>
+        </Card>
       }
       note={`計算の前提: 一様な圧縮を受ける長い板。σel = kπ²E/{12(1−ν²)} × (t/b)²(両縁支持 k = 4、自由突出 k = 0.43)。並べた板は R = 0.3〜2.1(両縁支持・σy = 355 N/mm² で b/t ≒ ${Math.round(BT1 * 0.3)}〜${Math.round(BT1 * 2.1)})。現実の板の点は Winter の有効幅の式(R ≦ 0.673 で 1.0、それより大きいと (R−0.22)/R²)による目安で、実験値ではありません。設計式は道路橋示方書(平成24年版まで)の形(R ≦ 0.7 で 1.0、それより大きいと 0.5/R²)。式どおりだと R = 0.7 のすぐ上で 1.02 になるため、1.0 で頭打ちにして描いています。平成29年版の式は出典で確認できていないため載せていません。板の色は応力の大きさ(波打った後の、縁に偏った分布は模式図)。`}
     />
@@ -521,14 +523,5 @@ function Chip({ color, text }: { color: string; text: string }) {
       <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
       {text}
     </span>
-  );
-}
-
-function Row({ label, value, big }: { label: React.ReactNode; value: string; big?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt>{label}</dt>
-      <dd className={`num font-bold ${big ? 'text-2xl text-gold' : 'text-lg'}`}>{value}</dd>
-    </div>
   );
 }

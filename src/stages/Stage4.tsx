@@ -3,7 +3,7 @@ import { solveColumn } from '../physics/column.ts';
 import { idealCurve } from '../physics/curves.ts';
 import { CURVES, S4_AMP, S4_FAT, Stage4Show } from '../three/stage4.ts';
 import type { CurveKey } from '../three/stage4.ts';
-import { Card, DeriveLink, LabSlider, Steps, StoryShell, useShow } from '../ui/Story.tsx';
+import { Card, DeriveLink, LabMore, LabSlider, Steps, StoryShell, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex } from '../ui/Tex.tsx';
 import { Rich } from '../ui/glossary.tsx';
@@ -134,61 +134,63 @@ export default function Stage4() {
         </>
       }
       lab={
-        <div className="grid gap-3 @3xl:grid-cols-2">
-          <Card title="細長さを選ぶ">
-            <LabSlider
-              label="細長比パラメータ λ̄"
-              term="lambda"
-              hint="「降伏」と「座屈」の勝負指標。1 より大きいと座屈が先"
-              value={lam}
-              min={0.2}
-              max={2}
-              step={0.05}
-              show={lam.toFixed(2)}
-              color="#6d28d9"
-              onChange={changeLam}
-            />
-            <p className="mt-1 text-sm text-ink-dim">
-              柱の長さ <span className="num text-ink">{(real.Lmm / 1000).toFixed(1)} m</span>(H-300×300×10×16、弱軸まわり)
-            </p>
-            <p className="mt-2 text-base font-bold text-gold">{regime}</p>
-            <dl className="mt-3 space-y-1.5 text-sm">
-              <Row label="理想の柱" value={idealCurve(lam)} color="#16a34a" />
-              <Row label="現実の柱(残留応力 30%・初期たわみ L/1000)" value={real.Pu} color="#1f2a44" />
-              {CURVES.filter((c) => on[c.key]).map((c) => (
-                <Row key={c.key} label={c.name} value={c.f(lam)} color={c.color} />
-              ))}
-            </dl>
-            <button onClick={() => show.current?.pressNearest()} className="mt-3 h-11 rounded-lg bg-comp px-4 text-base font-bold text-studio-950">
-              いちばん近い柱を押す ▶
-            </button>
-          </Card>
-          <Card title="重ねる設計曲線">
-            <div className="space-y-2">
-              {CURVES.map((c) => (
-                <button
-                  key={c.key}
-                  onClick={() => toggle(c.key)}
-                  aria-pressed={on[c.key]}
-                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm font-bold ${
-                    on[c.key] ? 'border-ink-dim bg-studio-700' : 'border-studio-600 text-ink-dim'
-                  }`}
-                >
-                  <span className="h-3 w-6 rounded-full" style={{ background: on[c.key] ? c.color : '#b4c0d2' }} />
-                  {c.name}
-                </button>
-              ))}
+        <Card title="細長さを選ぶ">
+          <LabSlider
+            label="細長比パラメータ λ̄"
+            term="lambda"
+            hint="1 より大きいと座屈が先"
+            value={lam}
+            min={0.2}
+            max={2}
+            step={0.05}
+            show={lam.toFixed(2)}
+            color="#6d28d9"
+            onChange={changeLam}
+          />
+          <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-[13px]">
+            <span className="font-bold text-gold">{regime}</span>
+            <span className="text-ink-dim">
+              柱の長さ <span className="num text-ink">{(real.Lmm / 1000).toFixed(1)} m</span>
+            </span>
+          </p>
+          <dl className="mt-1.5 space-y-0.5 text-[13px]">
+            <Row label="理想の柱" value={idealCurve(lam)} color="#16a34a" />
+            <Row label="現実の柱(不整あり)" value={real.Pu} color="#1f2a44" />
+            {CURVES.filter((c) => on[c.key]).map((c) => (
+              <Row key={c.key} label={c.name} value={c.f(lam)} color={c.color} />
+            ))}
+          </dl>
+          <p className="mt-2 text-[11px] font-bold text-ink-dim">重ねる設計曲線</p>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {CURVES.map((c) => (
+              <button
+                key={c.key}
+                onClick={() => toggle(c.key)}
+                aria-pressed={on[c.key]}
+                className={`flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold ${
+                  on[c.key] ? 'border-ink-dim bg-studio-700' : 'border-studio-600 text-ink-dim'
+                }`}
+              >
+                <span className="h-2.5 w-4 rounded-full" style={{ background: on[c.key] ? c.color : '#b4c0d2' }} />
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => show.current?.pressNearest()} className="mt-2 h-10 rounded-lg bg-comp px-4 text-sm font-bold text-studio-950">
+            いちばん近い柱を押す ▶
+          </button>
+          <LabMore>
+            <div className="flex items-center gap-2 text-ink">
+              <FitTex block className="flex-1 text-sm">{String.raw`\bar{\lambda}=\sqrt{\dfrac{\sigma_y}{\sigma_e}}=\dfrac{1}{\pi}\sqrt{\dfrac{\sigma_y}{E}}\cdot\dfrac{l_e}{r}`}</FitTex>
+              <DeriveLink id="d4" />
             </div>
-            <div className="mt-3 flex items-center gap-2">
-            <FitTex block className="flex-1 text-sm">{String.raw`\bar{\lambda}=\sqrt{\dfrac{\sigma_y}{\sigma_e}}=\dfrac{1}{\pi}\sqrt{\dfrac{\sigma_y}{E}}\cdot\dfrac{l_e}{r}`}</FitTex>
-            <DeriveLink id="d4" />
-            </div>
-            <p className="text-xs leading-relaxed text-ink-dim">
+            <p>値は降伏荷重に対する割合。柱は H-300×300×10×16、弱軸まわり。現実の柱の不整は、残留応力 30%・初期たわみ L/1000。</p>
+            <p>
               どの線も、安全率や抵抗係数を掛ける前の値(公称強度)にそろえています。日本建築学会の式は、不整の影響を安全率(1.5〜2.17)の側に含めているので、安全率を除くと長い柱では理想の線に重なります(甘いわけではありません)。道路橋示方書は平成24年版までの式(λ̄≦0.2 で 1.0、0.2〜1.0 で 1.109−0.545λ̄、1.0 より上で
               1/(0.773+λ̄²))。断面の種類によっては別の式が使われます。平成29年版の式は出典で確認できていないため載せていません。
             </p>
-          </Card>
-        </div>
+          </LabMore>
+        </Card>
       }
       note="計算の前提: 映像3 と同じ(両端ピンの溶接 H形鋼 H-300×300×10×16、弱軸まわり、完全弾塑性、E = 2.0×10⁵ N/mm²、σy = 355 N/mm²)。理想の柱は残留応力なし・初期たわみ L/1,000,000。紺色の点は残留応力 30%・初期たわみ L/1000。点の群れと帯は(10%, L/5000)(20%, L/2000)(30%, L/1000)(40%, L/1000)の4組(代表の柱 λ̄ = 1.0 は紫の点)。座屈した後の曲がりは、同じ計算の最大の力を過ぎた後の状態を途中まで描いています。この計算は降伏後の硬化を考えないので、いちばん短い柱(λ̄=0.2)では計算値(98%)が設計曲線(100%)をわずかに下回ります。"
     />

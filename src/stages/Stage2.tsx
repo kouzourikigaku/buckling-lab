@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { SUPPORTS, Stage2Show } from '../three/stage2.ts';
 import type { Lab2, Support } from '../three/stage2.ts';
-import { Card, LabSlider, Steps, StoryShell, useShow } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, Steps, StoryShell, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
-import { FitTex, Tex } from '../ui/Tex.tsx';
+import { FitTex } from '../ui/Tex.tsx';
 
 const SIDE2: Record<number, React.ReactNode> = {
   1: (
@@ -304,74 +304,59 @@ export default function Stage2() {
         </>
       }
       lab={
-        <div className="grid gap-3 @3xl:grid-cols-2">
-          <Card title="支え方と長さ">
-            <div className="grid grid-cols-2 gap-2">
-              {(['cf', 'pp', 'fp', 'ff'] as Support[]).map((k) => (
-                <button
-                  key={k}
-                  onClick={() => change({ sup: k })}
-                  aria-pressed={lab.sup === k}
-                  className={`rounded-lg border px-2 py-2 text-sm font-bold ${
-                    lab.sup === k ? 'border-comp bg-studio-700' : 'border-studio-600 text-ink-dim'
-                  }`}
-                >
-                  {SUPPORTS[k].name}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3">
-              <LabSlider label="柱の長さ L" value={lab.L} min={4} max={16} step={0.5} show={`${lab.L.toFixed(1)} m`} color="#6d28d9" onChange={(v) => change({ L: v })} />
-              <LabSlider
-                label="押す力"
-                term="pe"
-                hint={lab.yieldFirst ? '降伏荷重に対する割合(この長さでは降伏が上限)' : '座屈荷重に対する割合。100% で座屈'}
-                value={lab.load}
-                min={0}
-                max={1.2}
-                step={0.01}
-                show={`${Math.round(lab.load * 100)}%(${Math.round(cap * Math.min(lab.load, 1.2)).toLocaleString()} kN)`}
-                color="#0284c7"
-                onChange={(v) => change({ load: v })}
-              />
-            </div>
-          </Card>
-          <Card title="この柱の座屈荷重">
-            <dl className="space-y-2 text-sm">
-              <div className="flex items-baseline justify-between">
-                <dt>
-                  有効座屈長 <Tex>{'l_e'}</Tex>(同じ力で座屈する両端ピンの柱の長さ)
-                </dt>
-                <dd className="num text-lg font-bold">
-                  {info.le.toFixed(info.le === 1 || info.le === 2 ? 1 : 2)} L = {le.toFixed(2)} m
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <dt>両端ピンに比べた強さ</dt>
-                <dd className="num text-2xl font-bold text-gold">{info.gain.toFixed(2)} 倍</dd>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <dt>
-                  座屈荷重 <Tex>{String.raw`P_e=\pi^2EI/l_e^2`}</Tex>
-                </dt>
-                <dd className="num text-lg font-bold">{Math.round(pe).toLocaleString()} kN</dd>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <dt>降伏荷重(材料の限界)</dt>
-                <dd className="num text-lg font-bold">{Math.round(PY).toLocaleString()} kN</dd>
-              </div>
-            </dl>
-            <p className={`mt-2 text-sm font-bold ${pe > PY ? 'text-yield' : 'text-ideal'}`} style={{ color: pe > PY ? undefined : '#16a34a' }}>
+        <Card title="支え方と長さ">
+          <div className="grid grid-cols-2 gap-1.5">
+            {(['cf', 'pp', 'fp', 'ff'] as Support[]).map((k) => (
+              <button
+                key={k}
+                onClick={() => change({ sup: k })}
+                aria-pressed={lab.sup === k}
+                className={`min-h-9 rounded-lg border px-2 py-1 text-[13px] font-bold leading-tight ${
+                  lab.sup === k ? 'border-comp bg-studio-700' : 'border-studio-600 text-ink-dim'
+                }`}
+              >
+                {SUPPORTS[k].name}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2">
+            <LabSlider label="柱の長さ L" value={lab.L} min={4} max={16} step={0.5} show={`${lab.L.toFixed(1)} m`} color="#6d28d9" onChange={(v) => change({ L: v })} />
+            <LabSlider
+              label="押す力"
+              term="pe"
+              hint={lab.yieldFirst ? '降伏荷重に対する割合' : '座屈荷重に対する割合。100% で座屈'}
+              value={lab.load}
+              min={0}
+              max={1.2}
+              step={0.01}
+              show={`${Math.round(lab.load * 100)}%(${Math.round(cap * Math.min(lab.load, 1.2)).toLocaleString()} kN)`}
+              color="#0284c7"
+              onChange={(v) => change({ load: v })}
+            />
+          </div>
+          <Readout
+            items={[
+              { label: '両端ピンに比べた強さ', value: `${info.gain.toFixed(2)} 倍`, big: true },
+              { label: <>有効座屈長 l<sub>e</sub></>, value: `${info.le.toFixed(info.le === 1 || info.le === 2 ? 1 : 2)}L = ${le.toFixed(2)} m` },
+              { label: <>座屈荷重 P<sub>e</sub> = π²EI/l<sub>e</sub>²</>, value: `${Math.round(pe).toLocaleString()} kN`, color: pe > PY ? '#e11d48' : undefined },
+              { label: '降伏荷重(材料の限界)', value: `${Math.round(PY).toLocaleString()} kN` },
+            ]}
+          />
+          <p className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: pe > PY ? '#e11d48' : '#16a34a' }}>
+            {pe > PY ? 'オイラーの式が使えない長さ。理想の柱でも降伏荷重が上限' : '座屈荷重が降伏荷重より小さい。強さは座屈で決まる'}
+          </p>
+          <LabMore>
+            <p>有効座屈長 l<sub>e</sub> は、同じ力で座屈する両端ピンの柱の長さです。</p>
+            <p>
               {pe > PY
-                ? `オイラーの式が使えない長さです。計算上の座屈荷重は降伏荷重を超えますが、理想の柱でも降伏荷重 ${Math.round(PY).toLocaleString()} kN が上限。現実の柱は、さらに手前で座屈します(映像3・4)。`
+                ? `計算上の座屈荷重は降伏荷重を超えますが、理想の柱でも降伏荷重 ${Math.round(PY).toLocaleString()} kN が上限。現実の柱は、さらに手前で座屈します(映像3・4)。`
                 : '座屈荷重が降伏荷重より小さいので、理想の柱の強さは座屈で決まります。現実の柱は、これより少し手前で座屈します(映像3・4)。'}
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-              断面は H-300×300×10×16(弱軸まわり、I = {(I / 1e4).toLocaleString(undefined, { maximumFractionDigits: 0 })} cm⁴)、E = 2.0×10⁵ N/mm²、σy = 355 N/mm²。
-              ここでの座屈荷重は、傷のない理想の柱の値です。
+            <p>
+              断面は H-300×300×10×16(弱軸まわり、I = {(I / 1e4).toLocaleString(undefined, { maximumFractionDigits: 0 })} cm⁴)、E = 2.0×10⁵ N/mm²、σy = 355 N/mm²。ここでの座屈荷重は、傷のない理想の柱の値です。
             </p>
-          </Card>
-        </div>
+          </LabMore>
+        </Card>
       }
       note="支え方ごとの強さ: 片持ち 1/4 倍、両端ピン 1 倍、片方固定・片方ピン 2.05 倍(有効座屈長 0.699L)、両端固定 4 倍。座屈の形は、片持ち 1−cos(πx/2L)、両端ピン sin(πx/L)、両端固定 (1−cos(2πx/L))/2、片方固定・片方ピンは tan(kL)=kL の解(kL=4.493)から。"
     />

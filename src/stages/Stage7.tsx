@@ -4,7 +4,7 @@ import { loadFactor2, terms2 } from '../physics/beamcolumn.ts';
 import { EXB, exbValues } from '../three/stage6.ts';
 import { EX2, Stage7Show, ex2Values, lab7Values } from '../three/stage7.ts';
 import type { Lab7 } from '../three/stage7.ts';
-import { Card, DeriveLink, LabSlider, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
+import { Card, DeriveLink, LabMore, LabSlider, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, SymScope, Tex } from '../ui/Tex.tsx';
 import { OVER_LTB } from '../ui/symbols.ts';
@@ -382,34 +382,39 @@ export default function Stage7() {
       }
       lab={
         <Card title="照査①と②を比べる">
-          <div className="grid gap-3 @md:grid-cols-2">
-            <LabSlider label="細長比パラメータ 強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} color="#ea580c" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
-            <LabSlider label="細長比パラメータ 弱軸 λz" term="lambda" value={lab.lamZ} min={0.2} max={2.0} step={0.05} show={lab.lamZ.toFixed(2)} color="#0284c7" onChange={(x) => change({ lamZ: x, lamY: Math.min(x, lab.lamY) })} />
-            <LabSlider label="幅厚比パラメータ R" term="R" value={lab.R} min={0.3} max={1.4} step={0.05} show={lab.R.toFixed(2)} color="#6d28d9" onChange={(x) => change({ R: x })} />
+          <div className="grid grid-cols-2 gap-x-3">
+            <LabSlider label="強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} color="#ea580c" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
+            <LabSlider label="弱軸 λz" term="lambda" value={lab.lamZ} min={0.2} max={2.0} step={0.05} show={lab.lamZ.toFixed(2)} color="#0284c7" onChange={(x) => change({ lamZ: x, lamY: Math.min(x, lab.lamY) })} />
+            <LabSlider label="板 R" term="R" value={lab.R} min={0.3} max={1.4} step={0.05} show={lab.R.toFixed(2)} color="#6d28d9" onChange={(x) => change({ R: x })} />
             <LabSlider label="軸力 σc/σy" term="load" value={lab.n} min={0} max={0.6} step={0.01} show={lab.n.toFixed(2)} color="#1f2a44" onChange={(x) => change({ n: x })} />
-            <LabSlider label="強軸の曲げ σbcy/σy" value={lab.cy} min={0} max={0.6} step={0.01} show={lab.cy.toFixed(2)} color="#ea580c" onChange={(x) => change({ cy: x })} />
-            <LabSlider label="弱軸の曲げ σbcz/σy" value={lab.cz} min={0} max={0.6} step={0.01} show={lab.cz.toFixed(2)} color="#0284c7" onChange={(x) => change({ cz: x })} />
+            <LabSlider label="強軸の曲げ" value={lab.cy} min={0} max={0.6} step={0.01} show={lab.cy.toFixed(2)} color="#ea580c" onChange={(x) => change({ cy: x })} />
+            <LabSlider label="弱軸の曲げ" value={lab.cz} min={0} max={0.6} step={0.01} show={lab.cz.toFixed(2)} color="#0284c7" onChange={(x) => change({ cz: x })} />
           </div>
           {v.ok ? (
-            <div className="mt-3 text-sm">
-              <p className="flex flex-wrap gap-x-3">
-                <span>① U = {v.u1.toFixed(2)}</span>
-                <span className="text-ink-dim">
-                  (軸力 {v.t[0].toFixed(2)}・強軸 {v.t[1].toFixed(2)}・弱軸 {v.t[2].toFixed(2)})
+            <div className="mt-2 text-[13px]">
+              <p className={`rounded-lg px-2 py-1 text-sm font-bold ${Math.max(v.u1, v.u2) > 1 ? 'bg-yield/10 text-yield' : 'bg-green-600/10 text-green-700'}`}>
+                {Math.max(v.u1, v.u2) > 1 ? '限界を超える' : '限界内'}。厳しいのは {v.u1 >= v.u2 ? '①(部材全体)' : '②(角の局部座屈)'}
+              </p>
+              <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+                <span className="font-bold">① 使用割合の和 U = <span className="num text-base">{v.u1.toFixed(2)}</span></span>
+                <span className="text-[11px] text-ink-dim">
+                  軸力 {v.t[0].toFixed(2)}・強軸 {v.t[1].toFixed(2)}・弱軸 {v.t[2].toFixed(2)}
                 </span>
               </p>
               {bar(v.u1, '#6d28d9')}
-              <p className="mt-2">② 角の応力 ÷ σcal = {v.u2.toFixed(2)}(σcal/σy = {v.pcl.toFixed(2)})</p>
+              <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+                <span className="font-bold">② 角の応力 ÷ σcal = <span className="num text-base">{v.u2.toFixed(2)}</span></span>
+                <span className="text-[11px] text-ink-dim">σcal/σy = {v.pcl.toFixed(2)}</span>
+              </p>
               {bar(v.u2, '#0284c7')}
-              <p className="mt-2 font-bold">
-                {Math.max(v.u1, v.u2) > 1 ? '限界を超える' : '限界内'}。厳しいのは {v.u1 >= v.u2 ? '①(部材全体)' : '②(角の局部座屈)'}
-              </p>
-              <p className="text-xs text-ink-dim">
-                αy = {v.ay.toFixed(2)}、αz = {v.az.toFixed(2)}。縦の線が 1。曲げの限界値は σy としています(箱形。横倒れで下げない)。ここの σcal・σcaz は安全率を含まない限界値の水準で、道示の許容応力度(およそ 1/1.7)ではありません。3D の紫の面は照査①だけの範囲で、面の内側でも②で限界を超えることがあります。
-              </p>
+              <LabMore>
+                <p>
+                  λy・λz は強軸・弱軸まわりの細長比パラメータ、R は板の幅厚比パラメータ。曲げは σbcy/σy・σbcz/σy。αy = {v.ay.toFixed(2)}、αz = {v.az.toFixed(2)}。縦の線が 1。曲げの限界値は σy としています(箱形。横倒れで下げない)。ここの σcal・σcaz は安全率を含まない限界値の水準で、道示の許容応力度(およそ 1/1.7)ではありません。3D の紫の面は照査①だけの範囲で、面の内側でも②で限界を超えることがあります。
+                </p>
+              </LabMore>
             </div>
           ) : (
-            <p className="mt-3 text-sm font-bold text-gold">α が 0 以下です(軸力が 0.8σe を超える)。この式は使えません。</p>
+            <p className="mt-2 text-sm font-bold text-gold">α が 0 以下です(軸力が 0.8σe を超える)。この式は使えません。</p>
           )}
         </Card>
       }

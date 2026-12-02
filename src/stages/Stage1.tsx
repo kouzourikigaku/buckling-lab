@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { H_GAIN, Stage1Show } from '../three/stage1.ts';
 import type { LabState } from '../three/stage1.ts';
-import { Card, DeriveLink, LabSlider, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, DeriveLink, LabMore, LabSlider, Readout, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 
@@ -138,51 +138,33 @@ export default function Stage1() {
         ) : undefined
       }
       lab={
-        <div className="grid gap-3 @3xl:grid-cols-2">
-          <Card title="断面と曲げ具合">
-            <LabSlider label="高さ h" term="I" hint="曲げる向きの寸法。3乗で効く" value={lab.h} min={50} max={300} step={10} show={`${lab.h} mm`} color="#6d28d9" onChange={(v) => change({ h: v })} />
-            <LabSlider label="幅 b" hint="1乗で効く" value={lab.b} min={50} max={300} step={10} show={`${lab.b} mm`} color="#0284c7" onChange={(v) => change({ b: v })} />
-            <LabSlider
-              label="曲げ具合(曲率)"
-              term="curv"
-              hint="曲がりの半径 ρ の逆数"
-              value={lab.k}
-              min={0}
-              max={0.03}
-              step={0.001}
-              show={lab.k > 0 ? `R = ${Math.round(1 / lab.k)} m` : 'まっすぐ'}
-              color="#ea580c"
-              onChange={(v) => change({ k: v })}
-            />
-          </Card>
-          <Card title="この断面の踏ん張り">
-            <dl className="space-y-2 text-sm">
-              <div className="flex items-baseline justify-between">
-                <dt>
-                  踏ん張りやすさ <Tex>{'I = bh^3/12'}</Tex>
-                </dt>
-                <dd className="num text-lg font-bold">{(I / 1e4).toLocaleString(undefined, { maximumFractionDigits: 0 })} cm⁴</dd>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <dt>はじめの断面(100×150)の</dt>
-                <dd className="num text-2xl font-bold text-gold">{(I / I0).toFixed(I / I0 < 10 ? 2 : 1)} 倍</dd>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <dt>
-                  抵抗する力 M(鋼){edge > 1 && <span className="ml-1 text-yield">降伏後</span>}
-                </dt>
-                <dd className="num text-lg font-bold">{M.toFixed(M < 10 ? 1 : 0)} kN·m</dd>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <dt>縁のひずみ(降伏するときのひずみに対する割合)</dt>
-                <dd className={`num text-lg font-bold ${edge >= 1 ? 'text-yield' : ''}`}>{Math.round(Math.min(edge, 9.99) * 100)}%</dd>
-              </div>
-            </dl>
-            <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-              鋼(E = 2.0×10⁵ N/mm²、σy = 355 N/mm²)の長方形断面。M = EI/R は、縁が降伏するまで(100% まで)成り立つ式です。それを超えると、縁の応力は σy のまま、ひずみだけが増えます(上の 100% を超える数字は、ひずみの割合)。赤い部分は力を保ったまま、もう力を増やせないので、抵抗する力は頭打ちに近づきます(長方形では、縁が降伏したときの 1.5 倍まで)。
-            </p>
-          </Card>
-        </div>
+        <Card title="断面と曲げ具合">
+          <LabSlider label="高さ h" term="I" hint="曲げる向きの寸法。3乗で効く" value={lab.h} min={50} max={300} step={10} show={`${lab.h} mm`} color="#6d28d9" onChange={(v) => change({ h: v })} />
+          <LabSlider label="幅 b" hint="1乗で効く" value={lab.b} min={50} max={300} step={10} show={`${lab.b} mm`} color="#0284c7" onChange={(v) => change({ b: v })} />
+          <LabSlider
+            label="曲げ具合(曲率)"
+            term="curv"
+            hint="曲がりの半径 ρ の逆数"
+            value={lab.k}
+            min={0}
+            max={0.03}
+            step={0.001}
+            show={lab.k > 0 ? `ρ = ${Math.round(1 / lab.k)} m` : 'まっすぐ'}
+            color="#ea580c"
+            onChange={(v) => change({ k: v })}
+          />
+          <Readout
+            items={[
+              { label: 'はじめの断面(100×150)の', value: `${(I / I0).toFixed(I / I0 < 10 ? 2 : 1)} 倍`, big: true },
+              { label: <>踏ん張りやすさ I = bh³/12</>, value: `${(I / 1e4).toLocaleString(undefined, { maximumFractionDigits: 0 })} cm⁴` },
+              { label: <>抵抗する力 M{edge > 1 ? '(降伏後)' : ''}</>, value: `${M.toFixed(M < 10 ? 1 : 0)} kN·m`, color: edge > 1 ? '#e11d48' : undefined },
+              { label: '縁のひずみ ÷ 降伏ひずみ', value: `${Math.round(Math.min(edge, 9.99) * 100)}%`, color: edge >= 1 ? '#e11d48' : undefined },
+            ]}
+          />
+          <LabMore>
+            鋼(E = 2.0×10⁵ N/mm²、σy = 355 N/mm²)の長方形断面。M = EI/ρ は、縁が降伏するまで(100% まで)成り立つ式です。それを超えると、縁の応力は σy のまま、ひずみだけが増えます(100% を超える数字は、ひずみの割合)。赤い部分は力を保ったまま、もう力を増やせないので、抵抗する力は頭打ちに近づきます(長方形では、縁が降伏したときの 1.5 倍まで)。
+          </LabMore>
+        </Card>
       }
       note={`H形と長方形の比較: H-300×300×10×16 を強軸まわりに曲げた場合と、同じ断面積で幅 100 mm の長方形との比(約${GAIN}倍)。曲げ比べの絵は、曲がりを誇張して描いています(長方形と H形の曲がりの比 1/${GAIN} は正しい)。断面は同じ縮尺です。定規の「約 225 倍」は (幅/厚み)² = (30/2)² です。絵の定規も同じ比率で描いています。`}
     />

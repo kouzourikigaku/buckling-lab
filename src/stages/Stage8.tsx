@@ -5,7 +5,7 @@ import type { Grade } from '../physics/web.ts';
 import { LAB8_0, Stage8Show, lab8Values } from '../three/stage8.ts';
 import type { Lab8 } from '../three/stage8.ts';
 import type { Ref } from 'react';
-import { Card, LabSlider, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 import { Term } from '../ui/glossary.tsx';
@@ -687,13 +687,8 @@ export default function Stage8() {
   const cc = combinedCheck(lab.sigma, lab.tau, al.sa, al.ta);
   const sCr = sigmaCrBend(v.b, v.t);
   const tCr = tauCr(v.a, v.b, v.t);
-  const bar = (u: number, max: number, color: string) => (
-    <div className="relative mt-1 h-4 w-full overflow-hidden rounded bg-studio-800">
-      <span className="block h-full" style={{ width: `${Math.min(100, (u / max) * 100)}%`, background: u > 1 ? '#e11d48' : color }} />
-      <span className="absolute top-0 h-full w-0.5 bg-ink" style={{ left: `${100 / max}%` }} />
-    </div>
-  );
-  const btn = (on: boolean) => `h-9 rounded-lg border px-2 text-xs font-bold ${on ? 'border-gold bg-gold text-white' : 'border-studio-600'}`;
+  const btn = (on: boolean) => `h-8 rounded-lg border px-1.5 text-xs font-bold ${on ? 'border-gold bg-gold text-white' : 'border-studio-600'}`;
+  const strengthOk = lab.sigma <= al.sa && lab.tau <= al.ta && (!cc.applies || cc.value <= 1.2);
 
   return (
     <StoryShell
@@ -713,17 +708,17 @@ export default function Stage8() {
       }
       lab={
         <Card title="腹板の厚さと補剛材を決める(道示 平成24年版 II 11.4)">
-          <div>
-            <p className="text-base font-bold">鋼種</p>
-            <div className="mt-1 flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-bold">鋼種</span>
               {GRADES.map((g) => (
                 <button key={g} className={btn(lab.grade === g)} onClick={() => change({ grade: g as Grade })}>
                   {g}
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-base font-bold">水平補剛材</p>
-            <div className="mt-1 flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-bold">水平補剛材</span>
               {([0, 1, 2] as const).map((n) => (
                 <button key={n} className={btn(lab.nh === n)} onClick={() => change({ nh: n })}>
                   {n === 0 ? 'なし' : `${n}段`}
@@ -731,45 +726,58 @@ export default function Stage8() {
               ))}
             </div>
           </div>
-          <div className="mt-2 grid gap-3 @md:grid-cols-2">
-            <LabSlider label="腹板の薄さ b/t" term="bt" hint={`b = 2000mm として t = ${v.t.toFixed(1)}mm`} value={lab.bt} min={80} max={320} step={2} show={String(lab.bt)} color="#6d28d9" onChange={(x) => change({ bt: x })} />
-            <LabSlider label="補剛材の間隔 a/b" value={lab.ab} min={0.4} max={1.5} step={0.05} show={lab.ab.toFixed(2)} color="#1f2a44" onChange={(x) => change({ ab: x })} />
-            <LabSlider label="縁の圧縮応力 σ" hint="N/mm²(腹板の上の縁)" value={lab.sigma} min={0} max={260} step={5} show={String(lab.sigma)} color="#1d4ed8" onChange={(x) => change({ sigma: x })} />
-            <LabSlider label="せん断応力 τ" hint="N/mm²" value={lab.tau} min={0} max={150} step={5} show={String(lab.tau)} color="#6d28d9" onChange={(x) => change({ tau: x })} />
+          <div className="mt-1.5 grid grid-cols-2 gap-x-3">
+            <LabSlider label="薄さ b/t" term="bt" value={lab.bt} min={80} max={320} step={2} show={`${lab.bt}`} color="#6d28d9" onChange={(x) => change({ bt: x })} />
+            <LabSlider label="間隔 a/b" value={lab.ab} min={0.4} max={1.5} step={0.05} show={lab.ab.toFixed(2)} color="#1f2a44" onChange={(x) => change({ ab: x })} />
+            <LabSlider label="縁の圧縮 σ" value={lab.sigma} min={0} max={260} step={5} show={String(lab.sigma)} color="#1d4ed8" onChange={(x) => change({ sigma: x })} />
+            <LabSlider label="せん断 τ" value={lab.tau} min={0} max={150} step={5} show={String(lab.tau)} color="#6d28d9" onChange={(x) => change({ tau: x })} />
           </div>
-          <div className="mt-3 text-sm">
-            <p>
-              垂直補剛材の間隔の式(11.4.3)= <b>{v.value.toFixed(2)}</b>
-              <span className="text-ink-dim">(曲げ {v.xs.toFixed(2)} + せん断 {v.xt.toFixed(2)})</span>
-            </p>
-            {bar(v.value, 1.5, '#6d28d9')}
-            <Quarter xl="曲げの割合" yl="せん断の割合" dot={[Math.sqrt(v.xs), Math.sqrt(v.xt)]} curveLabel="= 1" />
-            <p className="text-xs text-ink-dim">
-              点 = (√曲げの項, √せん断の項)。場面9・10 の四分円と同じ図で、点が円の外なら間隔の条件を満たしません。{v.value <= 1 ? '→ 11.4.3 の間隔の条件を満たす' : '→ 満たさない'}
-            </p>
-            <p className="mt-2">
-              最小腹板厚(11.4.2): t = {v.t.toFixed(1)}mm {v.t >= minT ? '≧' : '<'} b/{MIN_THICK[lab.grade][lab.nh]} = {minT.toFixed(1)}mm → <b>{v.t >= minT ? 'OK' : 'NG'}</b>
-            </p>
-            <div className="mt-2">
-              <p>強度の照査(11.2.5。座屈とは別)</p>
-              <ul className="ml-4 list-disc text-xs leading-relaxed">
-                <li>
-                  曲げ単独: σ = {lab.sigma} {lab.sigma <= al.sa ? '≦' : '>'} σa = {al.sa} → <b>{lab.sigma <= al.sa ? 'OK' : 'NG'}</b>
-                </li>
-                <li>
-                  せん断単独: τ = {lab.tau} {lab.tau <= al.ta ? '≦' : '>'} τa = {al.ta} → <b>{lab.tau <= al.ta ? 'OK' : 'NG'}</b>
-                </li>
-                <li>
-                  組合せ: {cc.applies ? <>(σ/σa)² + (τ/τa)² = {cc.value.toFixed(2)} {cc.value <= 1.2 ? '≦' : '>'} 1.2 → <b>{cc.value <= 1.2 ? 'OK' : 'NG'}</b></> : 'σ・τ のどちらかが許容値の 45% 以下なので、組合せの式は適用外'}
-                </li>
-              </ul>
+          <div className="mt-2 grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] items-start gap-2">
+            <Quarter xl="曲げ" yl="せん断" dot={[Math.sqrt(v.xs), Math.sqrt(v.xt)]} curveLabel="= 1" />
+            <div className="min-w-0 space-y-1.5 text-[13px]">
+              <div className={`rounded-lg px-2 py-1 ${v.value <= 1 ? 'bg-studio-800/70' : 'bg-yield/10'}`}>
+                <p className="text-[11px] leading-tight text-ink-dim">間隔の式(11.4.3)</p>
+                <p className="num text-xl font-bold leading-tight" style={{ color: v.value <= 1 ? undefined : '#e11d48' }}>
+                  {v.value.toFixed(2)} <span className="text-sm">{v.value <= 1 ? 'OK' : 'NG'}</span>
+                </p>
+                <p className="text-[11px] leading-tight text-ink-dim">
+                  曲げ {v.xs.toFixed(2)} + せん断 {v.xt.toFixed(2)}
+                </p>
+              </div>
+              <div className={`rounded-lg px-2 py-1 ${v.t >= minT ? 'bg-studio-800/70' : 'bg-yield/10'}`}>
+                <p className="text-[11px] leading-tight text-ink-dim">最小腹板厚(11.4.2)</p>
+                <p className="font-bold leading-tight">
+                  t = <span className="num">{v.t.toFixed(1)}</span> {v.t >= minT ? '≧' : '<'} {minT.toFixed(1)} mm <span style={{ color: v.t >= minT ? undefined : '#e11d48' }}>{v.t >= minT ? 'OK' : 'NG'}</span>
+                </p>
+              </div>
+              <div className={`rounded-lg px-2 py-1 ${strengthOk ? 'bg-studio-800/70' : 'bg-yield/10'}`}>
+                <p className="text-[11px] leading-tight text-ink-dim">強度の照査(11.2.5。座屈とは別)</p>
+                <p className="font-bold leading-tight" style={{ color: strengthOk ? undefined : '#e11d48' }}>
+                  {strengthOk ? 'OK' : 'NG'}
+                </p>
+              </div>
             </div>
-            <p className="mt-2 text-xs text-ink-dim">
+          </div>
+          <LabMore>
+            <p>
+              b = 2000mm として、b/t = {lab.bt} なら t = {v.t.toFixed(1)}mm。σ は腹板の上の縁の圧縮応力、τ はせん断応力(N/mm²)。図の点 = (√曲げの項, √せん断の項)。場面9・10 の四分円と同じ図で、点が円の外なら間隔の条件を満たしません。最小腹板厚は b/{MIN_THICK[lab.grade][lab.nh]}。
+            </p>
+            <ul className="ml-4 list-disc">
+              <li>
+                曲げ単独: σ = {lab.sigma} {lab.sigma <= al.sa ? '≦' : '>'} σa = {al.sa} → <b>{lab.sigma <= al.sa ? 'OK' : 'NG'}</b>
+              </li>
+              <li>
+                せん断単独: τ = {lab.tau} {lab.tau <= al.ta ? '≦' : '>'} τa = {al.ta} → <b>{lab.tau <= al.ta ? 'OK' : 'NG'}</b>
+              </li>
+              <li>
+                組合せ: {cc.applies ? <>(σ/σa)² + (τ/τa)² = {cc.value.toFixed(2)} {cc.value <= 1.2 ? '≦' : '>'} 1.2 → <b>{cc.value <= 1.2 ? 'OK' : 'NG'}</b></> : 'σ・τ のどちらかが許容値の 45% 以下なので、組合せの式は適用外'}
+              </li>
+            </ul>
+            <p>
               参考(弾性座屈、安全率なし): σcr = {sCr.toFixed(0)}、τcr = {tCr.toFixed(0)} N/mm²、(σ/σcr)² + (τ/τcr)² = {((lab.sigma / sCr) ** 2 + (lab.tau / tCr) ** 2).toFixed(2)}
               {lab.nh > 0 ? '(水平補剛材の効果は入れていない値)' : ''}。σa = {al.sa}、τa = {al.ta} N/mm²(板厚 40mm 以下)。
-              {lab.ab > 1.5 ? '' : ''}
             </p>
-          </div>
+          </LabMore>
         </Card>
       }
       note={`桁と腹板の絵は模式図で、波・しわの形と大きさ、色(応力)は計算結果ではありません。座屈応力は、周辺を単純支持とした弾性座屈の式(E = 200,000 N/mm²、ν = 0.3)です。道示の式・表は ${SRC} 11.2.5・11.4 の形で、計算の応力が小さいときの最小腹板厚・補剛材の省略の割り増し(最大 1.2)、補剛材の剛さの照査、腹板の上の縁より下の応力の違いなどは、実験室では扱っていません。`}

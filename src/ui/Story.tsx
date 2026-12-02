@@ -442,7 +442,7 @@ export function StoryShell(props: {
       {/* 実験室では操作を映像のすぐ横に置く: PC は右の欄(広め)、スマホは映像を上に留めて、その下で操作を送る */}
       <div className={`grid gap-2 lg:gap-3 ${labHere ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}`}>
         <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${labHere ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
-          <canvas ref={props.canvasRef} className={`block w-full lg:h-[72dvh] ${labHere ? 'h-[38dvh] min-h-[230px]' : 'h-[48dvh] min-h-[320px]'}`} />
+          <canvas ref={props.canvasRef} className={`block w-full lg:h-[72dvh] ${labHere ? 'h-[34dvh] min-h-[220px]' : 'h-[48dvh] min-h-[320px]'}`} />
           <ClipBar />
           {/* 上: 場面の番号と題、その下に説明文。カードはこの下(--hdr)から置く */}
           <VideoHeader scene={scene} total={total} kicker={text.kicker} head={text.head} capRef={props.capRef} onReplay={replay} />
@@ -452,11 +452,12 @@ export function StoryShell(props: {
 
         {/* PC では映像と同じ高さの欄にし、進行のボタンをその下端に固定する(中身が長ければ欄の中で送る) */}
         <div className="flex min-w-0 flex-col gap-2 lg:h-[72dvh] lg:gap-3 lg:overflow-y-auto lg:pr-1">
-          <p key={`b${scene}`} className="telop rounded-xl bg-studio-800/70 px-3 py-2 text-[14px] leading-relaxed text-ink sm:px-4 sm:py-3 sm:text-base">
+          {/* 実験室では操作と数値を先頭に(映像と一緒に見えるように)、語りはその下 */}
+          {labHere && <div className="@container">{props.lab}</div>}
+          <p key={`b${scene}`} className={`telop rounded-xl bg-studio-800/70 px-3 py-2 leading-relaxed text-ink sm:px-4 ${labHere ? 'text-[13px]' : 'text-[14px] sm:py-3 sm:text-base'}`}>
             <Rich text={text.body} />
           </p>
           {scene === 0 && props.lesson && <LessonGoals no={props.lesson} />}
-          {labHere && <div className="@container">{props.lab}</div>}
           {props.side}
           {props.hint && (
             <p className="px-1 text-[11px] text-ink-dim">
@@ -529,14 +530,14 @@ export function LabSlider(props: {
   onChange: (v: number) => void;
 }) {
   return (
-    <label className="mt-3 block first:mt-0">
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-base font-bold">{props.term ? <Term id={props.term}>{props.label}</Term> : props.label}</span>
-        <span className="num text-lg font-bold" style={{ color: props.color }}>
+    <label className="mt-1.5 block first:mt-0">
+      <span className="flex items-baseline gap-2">
+        <span className="shrink-0 text-sm font-bold">{props.term ? <Term id={props.term}>{props.label}</Term> : props.label}</span>
+        {props.hint && <span className="min-w-0 flex-1 truncate text-[11px] text-ink-dim" title={props.hint}>{props.hint}</span>}
+        <span className="num ml-auto shrink-0 text-base font-bold" style={{ color: props.color }}>
           {props.show}
         </span>
       </span>
-      {props.hint && <span className="block text-xs text-ink-dim">{props.hint}</span>}
       <input
         type="range"
         min={props.min}
@@ -552,10 +553,37 @@ export function LabSlider(props: {
 
 export function Card(props: { title?: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
-      {props.title && <h3 className="mb-2 text-base font-bold">{props.title}</h3>}
+    <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
+      {props.title && <h3 className="mb-1 text-sm font-bold">{props.title}</h3>}
       {props.children}
     </div>
+  );
+}
+
+/** 実験室の数値を小さな札で並べる(映像・スライダーと一緒に見えるように)。big で目立たせる */
+export function Readout(props: { items: { label: ReactNode; value: ReactNode; color?: string; big?: boolean }[]; cols?: 2 | 3 | 4 }) {
+  const cols = props.cols ?? 2;
+  return (
+    <dl className={`mt-2 grid gap-1.5 ${cols === 4 ? 'grid-cols-2 @md:grid-cols-4' : cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+      {props.items.map((it, i) => (
+        <div key={i} className={`min-w-0 rounded-lg px-2 py-1 ${it.big ? 'bg-gold/10 ring-1 ring-gold/40' : 'bg-studio-800/70'}`}>
+          <dt className="truncate text-[11px] leading-tight text-ink-dim">{it.label}</dt>
+          <dd className={`num font-bold leading-tight ${it.big ? 'text-xl text-gold' : 'text-base'}`} style={it.color ? { color: it.color } : undefined}>
+            {it.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** 実験室の説明・前提を畳んでおく(操作と数値を先に見せる) */
+export function LabMore(props: { label?: string; children: ReactNode }) {
+  return (
+    <details className="mt-2 text-xs leading-relaxed text-ink-dim">
+      <summary className="cursor-pointer py-0.5 font-bold text-comp">{props.label ?? '数値の説明を開く'}</summary>
+      <div className="mt-1 space-y-1">{props.children}</div>
+    </details>
   );
 }
 
