@@ -361,9 +361,12 @@ function KOverlay({ phase }: { phase: number }) {
   );
 }
 
+/** 実験室の初期値 */
+const LAB5_0: Lab5 = { b: 900, t: 12, k: 4, load: 0.3 };
+
 export default function Stage5() {
   const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab5>({ b: 900, t: 12, k: 4, load: 0.3 });
+  const [lab, setLab] = useState<Lab5>(LAB5_0);
   const [phase, setPhase] = useState(-1);
   const pRef = useRef<HTMLSpanElement>(null);
   const beamRef = useRef<SVGGElement>(null);
@@ -471,7 +474,7 @@ export default function Stage5() {
         </>
       }
       lab={
-        <Card title="板と支え方">
+        <Card title="板と支え方" onReset={() => change(LAB5_0)}>
           <LabSlider label="板の幅 b" term="bt" value={lab.b} min={200} max={2000} step={50} show={`${lab.b} mm`} color="#6d28d9" onChange={(v) => change({ b: v })} />
           <LabSlider label="板の厚み t" value={lab.t} min={6} max={40} step={1} show={`${lab.t} mm`} color="#0284c7" onChange={(v) => change({ t: v })} />
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">
@@ -490,7 +493,7 @@ export default function Stage5() {
             ))}
           </div>
           <div className="mt-1.5">
-            <LabSlider label="押す応力 σ/σy" term="load" value={lab.load} min={0} max={1.05} step={0.01} show={lab.load.toFixed(2)} color="#1f2a44" onChange={(v) => change({ load: v })} />
+            <LabSlider label="押す応力 σ" term="load" hint="板の幅・厚みを変えても、この応力のまま" value={lab.load} min={0} max={1.05} step={0.01} show={`${Math.round(lab.load * SIGMA_Y)} N/mm²(σy の ${Math.round(lab.load * 100)}%)`} color="#1f2a44" onChange={(v) => change({ load: v })} />
           </div>
           <p className="text-[13px] font-bold text-gold">{state}</p>
           <Readout

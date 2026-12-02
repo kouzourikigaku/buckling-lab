@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { SUPPORTS, Stage2Show } from '../three/stage2.ts';
 import type { Lab2, Support } from '../three/stage2.ts';
@@ -227,10 +227,19 @@ const SCENES: SceneText[] = [
 const E = 200000;
 const I = (2 * 16 * 300 ** 3 + 268 * 10 ** 3) / 12;
 const PY = (355 * (2 * 300 * 16 + 268 * 10)) / 1000; // kN
+const peOf = (sup: Support, L: number) => (Math.PI ** 2 * E * I) / (SUPPORTS[sup].le * L * 1000) ** 2 / 1000; // kN
+/** 実験室の初期値。押す力は kN で持ち、支え方・長さを変えてもそのまま(条件の効き方が分かるように) */
+const LAB2_0 = { sup: 'pp' as Support, L: 8, P: 1100 };
+const P_MAX = 5000; // kN(降伏荷重 約 4,360 kN より少し上まで)
+/** 3D に渡す形(押す力 ÷ 理想の柱の上限) */
+const toShow = (v: typeof LAB2_0): Lab2 => {
+  const pe = peOf(v.sup, v.L);
+  return { sup: v.sup, L: v.L, load: v.P / Math.min(pe, PY), yieldFirst: pe > PY, arrow: (1.3 * v.P) / P_MAX };
+};
 
 export default function Stage2() {
   const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab2>({ sup: 'pp', L: 8, load: 0.5, yieldFirst: false });
+  const [lab, setLab] = useState(LAB2_0);
   // 綱引きの場面: 段階が変わったら式のカードを描き直し、天秤の傾き・% は毎フレーム直接書く
   const [phase, setPhase] = useState(-1);
   const [lenPhase, setLenPhase] = useState(-1);
@@ -265,17 +274,21 @@ export default function Stage2() {
     setScene(next);
     show.current?.setScene(next);
   };
-  const peOf = (sup: Support, L: number) => (Math.PI ** 2 * E * I) / (SUPPORTS[sup].le * L * 1000) ** 2 / 1000; // kN
-  const change = (p: Partial<Lab2>) => {
+  // 3D の実験室にも、はじめから同じ初期値を渡す
+  useEffect(() => {
+    if (show.current) show.current.lab = toShow(LAB2_0);
+  }, [show]);
+  const change = (p: Partial<typeof LAB2_0>) => {
     const next = { ...lab, ...p };
-    next.yieldFirst = peOf(next.sup, next.L) > PY;
     setLab(next);
-    if (show.current) show.current.lab = next;
+    if (show.current) show.current.lab = toShow(next);
   };
   const info = SUPPORTS[lab.sup];
   const le = info.le * lab.L;
   const pe = peOf(lab.sup, lab.L);
   const cap = Math.min(pe, PY); // 理想の柱が耐えられる上限
+  const ratio = lab.P / cap;
+  const yieldFirst = pe > PY;
 
   return (
     <StoryShell
@@ -304,7 +317,7 @@ export default function Stage2() {
         </>
       }
       lab={
-        <Card title="支え方と長さ">
+        <Card title="支え方と長さ" onReset={() => change(LAB2_0)}>
           <div className="grid grid-cols-2 gap-1.5">
             {(['cf', 'pp', 'fp', 'ff'] as Support[]).map((k) => (
               <button
@@ -322,21 +335,27 @@ export default function Stage2() {
           <div className="mt-2">
             <LabSlider label="柱の長さ L" value={lab.L} min={4} max={16} step={0.5} show={`${lab.L.toFixed(1)} m`} color="#6d28d9" onChange={(v) => change({ L: v })} />
             <LabSlider
-              label="押す力"
+              label="押す力 P"
               term="pe"
-              hint={lab.yieldFirst ? '降伏荷重に対する割合' : '座屈荷重に対する割合。100% で座屈'}
-              value={lab.load}
+              hint="支え方・長さを変えても、この力のまま"
+              value={lab.P}
               min={0}
-              max={1.2}
-              step={0.01}
-              show={`${Math.round(lab.load * 100)}%(${Math.round(cap * Math.min(lab.load, 1.2)).toLocaleString()} kN)`}
+              max={P_MAX}
+              step={10}
+              show={`${lab.P.toLocaleString()} kN`}
               color="#0284c7"
-              onChange={(v) => change({ load: v })}
+              onChange={(v) => change({ P: v })}
             />
           </div>
           <Readout
             items={[
-              { label: '両端ピンに比べた強さ', value: `${info.gain.toFixed(2)} 倍`, big: true },
+              {
+                label: yieldFirst ? '押す力 ÷ 降伏荷重' : '押す力 ÷ 座屈荷重',
+                value: `${Math.round(ratio * 100)}%${ratio >= 1 ? (yieldFirst ? '(降伏)' : '(座屈)') : ''}`,
+                big: true,
+                color: ratio >= 1 ? '#e11d48' : undefined,
+              },
+              { label: '両端ピンに比べた強さ', value: `${info.gain.toFixed(2)} 倍` },
               { label: <>有効座屈長 l<sub>e</sub></>, value: `${info.le.toFixed(info.le === 1 || info.le === 2 ? 1 : 2)}L = ${le.toFixed(2)} m` },
               { label: <>座屈荷重 P<sub>e</sub> = π²EI/l<sub>e</sub>²</>, value: `${Math.round(pe).toLocaleString()} kN`, color: pe > PY ? '#e11d48' : undefined },
               { label: '降伏荷重(材料の限界)', value: `${Math.round(PY).toLocaleString()} kN` },

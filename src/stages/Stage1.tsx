@@ -56,10 +56,13 @@ const TERMS = [
   { tex: String.raw`\dfrac{1}{\rho}`, name: '曲率', plain: '曲がり具合(ρ は曲がりの半径)。式と Q&A では、たわみ y を2回微分した y″ で表す' },
 ];
 
+/** 実験室の初期値 */
+const LAB1_0: LabState = { b: 100, h: 150, k: 0.006 };
+
 export default function Stage1() {
   const [scene, setScene] = useState(0);
   const [focus, setFocus] = useState(-1);
-  const [lab, setLab] = useState<LabState>({ b: 100, h: 150, k: 0.006 });
+  const [lab, setLab] = useState<LabState>(LAB1_0);
   const { canvasRef, capRef, show } = useShow((c) => new Stage1Show(c));
   const go = (n: number) => {
     const next = Math.max(0, Math.min(SCENES.length - 1, n));
@@ -138,7 +141,7 @@ export default function Stage1() {
         ) : undefined
       }
       lab={
-        <Card title="断面と曲げ具合">
+        <Card title="断面と曲げ具合" onReset={() => change(LAB1_0)}>
           <LabSlider label="高さ h" term="I" hint="曲げる向きの寸法。3乗で効く" value={lab.h} min={50} max={300} step={10} show={`${lab.h} mm`} color="#6d28d9" onChange={(v) => change({ h: v })} />
           <LabSlider label="幅 b" hint="1乗で効く" value={lab.b} min={50} max={300} step={10} show={`${lab.b} mm`} color="#0284c7" onChange={(v) => change({ b: v })} />
           <LabSlider

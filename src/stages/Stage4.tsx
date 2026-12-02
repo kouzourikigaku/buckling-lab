@@ -87,10 +87,14 @@ const SCENES: SceneText[] = [
   },
 ];
 
+/** 実験室の初期値 */
+const LAM0 = 0.9;
+const ON0: Record<CurveKey, boolean> = { dohshi: true, aisc: false, ecb: false, ecc: false, aij: false };
+
 export default function Stage4() {
   const [scene, setScene] = useState(0);
-  const [lam, setLam] = useState(0.9);
-  const [on, setOn] = useState<Record<CurveKey, boolean>>({ dohshi: true, aisc: false, ecb: false, ecc: false, aij: false });
+  const [lam, setLam] = useState(LAM0);
+  const [on, setOn] = useState<Record<CurveKey, boolean>>(ON0);
   const { canvasRef, capRef, show } = useShow((c) => new Stage4Show(c));
   const go = (n: number) => {
     const next = Math.max(0, Math.min(SCENES.length - 1, n));
@@ -134,7 +138,14 @@ export default function Stage4() {
         </>
       }
       lab={
-        <Card title="細長さを選ぶ">
+        <Card
+          title="細長さを選ぶ"
+          onReset={() => {
+            changeLam(LAM0);
+            setOn(ON0);
+            if (show.current) show.current.overlays = ON0;
+          }}
+        >
           <LabSlider
             label="細長比パラメータ λ̄"
             term="lambda"

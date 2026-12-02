@@ -339,9 +339,15 @@ function Side({ scene }: { scene: number }) {
   return null;
 }
 
+/** 実験室の初期値 */
+const LAB7_0: Lab7 = { lamY: 0.6, lamZ: 1.0, R: 0.9, n: 0.2, cy: 0.2, cz: 0.08 };
+/** 応力の絶対値に換算するときの降伏点(SM490Y 相当) */
+const SY7 = 355;
+const abs7 = (r: number) => `${r.toFixed(2)}(${Math.round(r * SY7)} N/mm²)`;
+
 export default function Stage7() {
   const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab7>({ lamY: 0.6, lamZ: 1.0, R: 0.9, n: 0.2, cy: 0.2, cz: 0.08 });
+  const [lab, setLab] = useState<Lab7>(LAB7_0);
   const { canvasRef, capRef, show } = useShow((c) => new Stage7Show(c));
   const go = (n: number) => {
     const next = Math.max(0, Math.min(SCENES.length - 1, n));
@@ -381,14 +387,14 @@ export default function Stage7() {
         </>
       }
       lab={
-        <Card title="照査①と②を比べる">
+        <Card title="照査①と②を比べる" onReset={() => change(LAB7_0)}>
           <div className="grid grid-cols-2 gap-x-3">
             <LabSlider label="強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} color="#ea580c" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
             <LabSlider label="弱軸 λz" term="lambda" value={lab.lamZ} min={0.2} max={2.0} step={0.05} show={lab.lamZ.toFixed(2)} color="#0284c7" onChange={(x) => change({ lamZ: x, lamY: Math.min(x, lab.lamY) })} />
             <LabSlider label="板 R" term="R" value={lab.R} min={0.3} max={1.4} step={0.05} show={lab.R.toFixed(2)} color="#6d28d9" onChange={(x) => change({ R: x })} />
-            <LabSlider label="軸力 σc/σy" term="load" value={lab.n} min={0} max={0.6} step={0.01} show={lab.n.toFixed(2)} color="#1f2a44" onChange={(x) => change({ n: x })} />
-            <LabSlider label="強軸の曲げ" value={lab.cy} min={0} max={0.6} step={0.01} show={lab.cy.toFixed(2)} color="#ea580c" onChange={(x) => change({ cy: x })} />
-            <LabSlider label="弱軸の曲げ" value={lab.cz} min={0} max={0.6} step={0.01} show={lab.cz.toFixed(2)} color="#0284c7" onChange={(x) => change({ cz: x })} />
+            <LabSlider label="軸力 σc/σy" term="load" value={lab.n} min={0} max={0.6} step={0.01} show={abs7(lab.n)} color="#1f2a44" onChange={(x) => change({ n: x })} />
+            <LabSlider label="強軸の曲げ" value={lab.cy} min={0} max={0.6} step={0.01} show={abs7(lab.cy)} color="#ea580c" onChange={(x) => change({ cy: x })} />
+            <LabSlider label="弱軸の曲げ" value={lab.cz} min={0} max={0.6} step={0.01} show={abs7(lab.cz)} color="#0284c7" onChange={(x) => change({ cz: x })} />
           </div>
           {v.ok ? (
             <div className="mt-2 text-[13px]">
@@ -409,7 +415,7 @@ export default function Stage7() {
               {bar(v.u2, '#0284c7')}
               <LabMore>
                 <p>
-                  λy・λz は強軸・弱軸まわりの細長比パラメータ、R は板の幅厚比パラメータ。曲げは σbcy/σy・σbcz/σy。αy = {v.ay.toFixed(2)}、αz = {v.az.toFixed(2)}。縦の線が 1。曲げの限界値は σy としています(箱形。横倒れで下げない)。ここの σcal・σcaz は安全率を含まない限界値の水準で、道示の許容応力度(およそ 1/1.7)ではありません。3D の紫の面は照査①だけの範囲で、面の内側でも②で限界を超えることがあります。
+                  λy・λz は強軸・弱軸まわりの細長比パラメータ、R は板の幅厚比パラメータ。軸力と曲げは σc/σy・σbcy/σy・σbcz/σy で、かっこ内は σy = {SY7} N/mm²(SM490Y 相当)としたときの応力(N/mm²)。細長さや R を変えても、軸力と曲げの応力はそのまま。αy = {v.ay.toFixed(2)}、αz = {v.az.toFixed(2)}。縦の線が 1。曲げの限界値は σy としています(箱形。横倒れで下げない)。ここの σcal・σcaz は安全率を含まない限界値の水準で、道示の許容応力度(およそ 1/1.7)ではありません。3D の紫の面は照査①だけの範囲で、面の内側でも②で限界を超えることがあります。
                 </p>
               </LabMore>
             </div>

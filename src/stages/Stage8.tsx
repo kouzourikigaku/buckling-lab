@@ -707,7 +707,7 @@ export default function Stage8() {
         </>
       }
       lab={
-        <Card title="腹板の厚さと補剛材を決める(道示 平成24年版 II 11.4)">
+        <Card title="腹板の厚さと補剛材を決める(道示 平成24年版 II 11.4)" onReset={() => change(LAB8_0)}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <div className="flex items-center gap-1">
               <span className="text-xs font-bold">鋼種</span>
@@ -729,8 +729,8 @@ export default function Stage8() {
           <div className="mt-1.5 grid grid-cols-2 gap-x-3">
             <LabSlider label="薄さ b/t" term="bt" value={lab.bt} min={80} max={320} step={2} show={`${lab.bt}`} color="#6d28d9" onChange={(x) => change({ bt: x })} />
             <LabSlider label="間隔 a/b" value={lab.ab} min={0.4} max={1.5} step={0.05} show={lab.ab.toFixed(2)} color="#1f2a44" onChange={(x) => change({ ab: x })} />
-            <LabSlider label="縁の圧縮 σ" value={lab.sigma} min={0} max={260} step={5} show={String(lab.sigma)} color="#1d4ed8" onChange={(x) => change({ sigma: x })} />
-            <LabSlider label="せん断 τ" value={lab.tau} min={0} max={150} step={5} show={String(lab.tau)} color="#6d28d9" onChange={(x) => change({ tau: x })} />
+            <LabSlider label="縁の圧縮 σ" value={lab.sigma} min={0} max={260} step={5} show={`${lab.sigma}(${Math.round((lab.sigma / al.sa) * 100)}%)`} color="#1d4ed8" onChange={(x) => change({ sigma: x })} />
+            <LabSlider label="せん断 τ" value={lab.tau} min={0} max={150} step={5} show={`${lab.tau}(${Math.round((lab.tau / al.ta) * 100)}%)`} color="#6d28d9" onChange={(x) => change({ tau: x })} />
           </div>
           <div className="mt-2 grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] items-start gap-2">
             <Quarter xl="曲げ" yl="せん断" dot={[Math.sqrt(v.xs), Math.sqrt(v.xt)]} curveLabel="= 1" />
@@ -760,7 +760,7 @@ export default function Stage8() {
           </div>
           <LabMore>
             <p>
-              b = 2000mm として、b/t = {lab.bt} なら t = {v.t.toFixed(1)}mm。σ は腹板の上の縁の圧縮応力、τ はせん断応力(N/mm²)。図の点 = (√曲げの項, √せん断の項)。場面9・10 の四分円と同じ図で、点が円の外なら間隔の条件を満たしません。最小腹板厚は b/{MIN_THICK[lab.grade][lab.nh]}。
+              b = 2000mm として、b/t = {lab.bt} なら t = {v.t.toFixed(1)}mm。σ は腹板の上の縁の圧縮応力、τ はせん断応力(N/mm²)。かっこ内は許容応力度 σa・τa に対する割合。鋼種・板厚・補剛材を変えても、σ と τ の値はそのまま。図の点 = (√曲げの項, √せん断の項)。場面9・10 の四分円と同じ図で、点が円の外なら間隔の条件を満たしません。最小腹板厚は b/{MIN_THICK[lab.grade][lab.nh]}。
             </p>
             <ul className="ml-4 list-disc">
               <li>

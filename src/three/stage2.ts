@@ -206,6 +206,8 @@ export interface Lab2 {
   load: number; // P / (座屈荷重と降伏荷重の小さい方)
   /** 座屈荷重が降伏荷重を超える(オイラーの式が使えない)長さか */
   yieldFirst: boolean;
+  /** 矢印の長さに使う、押す力の絶対値の目安(0〜1.3)。支え方を変えても同じ力なら同じ長さ */
+  arrow?: number;
 }
 
 export class Stage2Show extends ShowBase {
@@ -661,7 +663,7 @@ export class Stage2Show extends ShowBase {
       // 降伏が先に来る長さでは、弾性座屈の形には曲げない
       const goal = load >= 1 && !this.lab.yieldFirst ? b.H * 0.24 * Math.min(1, 0.6 + (load - 1) * 2) : 0;
       this.dyn[0] += (goal - this.dyn[0]) * (1 - Math.exp(-dt * 5));
-      b.update(this.dyn[0], load * 0.8, true, this.lab.yieldFirst ? undefined : Math.min(1.1, load));
+      b.update(this.dyn[0], this.lab.arrow ?? load * 0.8, true, this.lab.yieldFirst ? undefined : Math.min(1.1, load));
       this.caption = '';
       this.look(0, 1.4, 2.8, 3.4, 10, 6);
     }

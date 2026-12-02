@@ -5,13 +5,15 @@ import { Stage3D, DEFL_AMP } from '../three/stage.ts';
 import type { CameraPose } from '../three/stage.ts';
 import { Section3D } from '../three/section.ts';
 import { FitTex, Tex } from '../ui/Tex.tsx';
-import { ClipBar, LabMore, Readout, SceneDots, VideoHeader, ViewControls, isPaused, setPaused, updateClip } from '../ui/Story.tsx';
+import { ClipBar, LabMore, Readout, ResetButton, SceneDots, VideoHeader, ViewControls, isPaused, setPaused, updateClip } from '../ui/Story.tsx';
 import { Rich, Term } from '../ui/glossary.tsx';
 import { LessonGoals, LessonWrap, openNextChapter } from '../ui/lessons.tsx';
 
 const E_OVER_FY = 200000 / 355; // E = 2.0×10^5 N/mm²、σy = 355 N/mm²(SM490Y 相当)
 const IMP_CHOICES = [0, 5000, 2000, 1000, 500, 250]; // 初期たわみ L/n(0 は無し)
 const DEFAULTS = { lambda: 0.9, resid: 0.3, impIdx: 3 };
+/** 降伏荷重(H-300×300×10×16、σy = 355 N/mm²)。kN。押す力の絶対値の表示に使う */
+const PY3 = (355 * (2 * 300 * 16 + 268 * 10)) / 1000;
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -407,8 +409,13 @@ export default function Stage3() {
     setPlaying(false);
     live.current.load = v;
   };
+  // 条件を変えても押す力はそのまま(同じ力で、条件の違いだけが見えるように)
   const changeParam = (p: Partial<typeof DEFAULTS>) => {
+    setPlaying(false);
     setParams((old) => ({ ...old, ...p }));
+  };
+  const resetLab = () => {
+    setParams(DEFAULTS);
     setLoad(0);
   };
 
@@ -451,6 +458,10 @@ export default function Stage3() {
           {isLab && (
             <div className="space-y-2 lg:order-1">
               <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
+                <div className="mb-1 flex items-center gap-2">
+                  <h3 className="min-w-0 flex-1 text-sm font-bold">押す力と条件</h3>
+                  <ResetButton onClick={resetLab} />
+                </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => {
@@ -472,9 +483,13 @@ export default function Stage3() {
                   <ToggleBtn on={stressOn} onClick={() => setStressOn((v) => !v)} label="応力の色" />
                 </div>
                 <label className="mt-1.5 block">
-                  <span className="flex items-baseline justify-between text-sm font-bold">
-                    <span>押す力(降伏荷重に対する割合)</span>
-                    <span className="num text-base text-ink">{pct(hud.s)}</span>
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-bold">
+                    <span>
+                      押す力 <span className="text-[11px] font-normal text-ink-dim">条件を変えても、この力のまま</span>
+                    </span>
+                    <span className="num ml-auto text-base text-ink">
+                      {Math.round(hud.s * PY3).toLocaleString()} kN(降伏荷重の {pct(hud.s)})
+                    </span>
                   </span>
                   <input
                     type="range"
@@ -527,10 +542,9 @@ export default function Stage3() {
                   onChange={(v) => changeParam({ impIdx: v })}
                 />
                 <Readout
-                  cols={4}
                   items={[
-                    { label: '理想の柱(理論値)', value: pct(ideal.Pu), color: '#16a34a' },
-                    { label: '現実の柱', value: pct(real.Pu) },
+                    { label: '理想の柱(理論値)', value: `${pct(ideal.Pu)}(${Math.round(ideal.Pu * PY3).toLocaleString()} kN)`, color: '#16a34a' },
+                    { label: '現実の柱', value: `${pct(real.Pu)}(${Math.round(real.Pu * PY3).toLocaleString()} kN)` },
                     { label: '現実 ÷ 理論値', value: pct(real.Pu / ideal.Pu), big: true },
                     { label: '道示の設計曲線', value: pct(dohshiOld(params.lambda)), color: '#0284c7' },
                   ]}

@@ -531,9 +531,10 @@ export function LabSlider(props: {
 }) {
   return (
     <label className="mt-1.5 block first:mt-0">
-      <span className="flex items-baseline gap-2">
+      {/* 値が入りきらない狭い欄では、値だけ次の行の右へ送る(ヒントは幅 0 から伸ばすので行を増やさない) */}
+      <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="shrink-0 text-sm font-bold">{props.term ? <Term id={props.term}>{props.label}</Term> : props.label}</span>
-        {props.hint && <span className="min-w-0 flex-1 truncate text-[11px] text-ink-dim" title={props.hint}>{props.hint}</span>}
+        {props.hint && <span className="min-w-0 flex-[1_1_0] truncate text-[11px] text-ink-dim" title={props.hint}>{props.hint}</span>}
         <span className="num ml-auto shrink-0 text-base font-bold" style={{ color: props.color }}>
           {props.show}
         </span>
@@ -551,12 +552,26 @@ export function LabSlider(props: {
   );
 }
 
-export function Card(props: { title?: string; children: ReactNode }) {
+export function Card(props: { title?: string; children: ReactNode; onReset?: () => void }) {
   return (
     <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
-      {props.title && <h3 className="mb-1 text-sm font-bold">{props.title}</h3>}
+      {(props.title || props.onReset) && (
+        <div className="mb-1 flex items-center gap-2">
+          {props.title && <h3 className="min-w-0 flex-1 text-sm font-bold">{props.title}</h3>}
+          {props.onReset && <ResetButton onClick={props.onReset} />}
+        </div>
+      )}
       {props.children}
     </div>
+  );
+}
+
+/** 実験室のスライダー・選択を初期値に戻すボタン */
+export function ResetButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="ml-auto h-8 shrink-0 whitespace-nowrap rounded-lg border border-studio-600 px-2 text-xs font-bold text-comp">
+      ↺ 初期値に戻す
+    </button>
   );
 }
 
