@@ -8,21 +8,25 @@ import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
 import Stage7 from './stages/Stage7.tsx';
 import Stage8 from './stages/Stage8.tsx';
+import MapA0 from './stages/MapA0.tsx';
+import { MAP_NO } from './ui/lessons.tsx';
 import { SymScope } from './ui/Tex.tsx';
 import { OVER_CURV, OVER_WEB } from './ui/symbols.ts';
 
-const STAGES = [
+/** tag はナビに出す番号(地図は「A0」)。並びは lessons.tsx の ORDER と同じ */
+const STAGES: { no: number; title: string; sub: string; tag?: string }[] = [
   { no: 1, title: '曲げとテコ', sub: 'なぜ H形なのか' },
   { no: 2, title: 'オイラー座屈', sub: '全体座屈の式' },
   { no: 3, title: '理想と現実', sub: '理論より早い理由' },
   { no: 4, title: '設計曲線', sub: 'λ と設計式' },
   { no: 5, title: '板の座屈', sub: '局部座屈の式と R' },
   { no: 6, title: '座屈の照査', sub: '局部座屈と全体座屈' },
+  { no: MAP_NO, title: '座屈照査の地図', sub: '応用編の全体像', tag: 'A0' },
   { no: 7, title: 'はり柱', sub: '軸力 + 曲げ' },
   { no: 8, title: '桁の腹板', sub: '曲げ + せん断' },
 ];
 /** ナビの区切り: 基本編(軸力だけ)と応用編(力の種類を足す) */
-const PARTS: Record<number, [string, string]> = { 1: ['基本編', '軸力だけ'], 7: ['応用編', '力を足す'] };
+const PARTS: Record<number, [string, string]> = { 1: ['基本編', '軸力だけ'], [MAP_NO]: ['応用編', '力を足す'] };
 
 /** 映像ごとに、開いた場面の番号を記録する(最後の場面へ飛んだだけで 100% にならないように) */
 const KEY = 'buckling-lab-seen';
@@ -47,7 +51,7 @@ function save(key: string, v: unknown) {
 const seenFrac = (v?: { total: number; scenes: number[] }) => (v && v.total > 0 ? Math.min(1, v.scenes.length / v.total) : 0);
 function loadLast(): number {
   const n = Number(load<number>(LAST, 1));
-  return Number.isInteger(n) && n >= 1 && n <= 8 ? n : 1;
+  return Number.isInteger(n) && STAGES.some((s) => s.no === n) ? n : 1;
 }
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -123,7 +127,7 @@ export default function App() {
 
   const movie = view === 'movie';
   const all = STAGES.reduce((a, s) => a + (best[s.no] ?? 0), 0) / STAGES.length;
-  const st = STAGES[stage - 1];
+  const st = STAGES.find((s) => s.no === stage) ?? STAGES[0];
   return (
     <div className="mx-auto max-w-7xl px-3 pb-12 sm:px-4">
       <header className="pt-3 pb-2">
@@ -135,7 +139,7 @@ export default function App() {
             className={`rounded-xl border-2 px-4 py-1.5 text-left transition-colors ${movie ? 'border-comp bg-comp text-white' : 'border-comp bg-studio-900 text-comp'}`}
           >
             <span className="block text-[15px] font-bold leading-tight">映像で学ぶ</span>
-            <span className="block text-[11px] leading-tight opacity-80">{STAGES.length}本・全体 {pct(all)}</span>
+            <span className="block text-[11px] leading-tight opacity-80">{STAGES.filter((s) => !s.tag).length}本・全体 {pct(all)}</span>
           </button>
           <button
             onClick={() => (movie ? openDoc() : undefined)}
@@ -168,7 +172,7 @@ export default function App() {
                   }`}
                 >
                   <span className="block text-[15px] font-bold leading-tight">
-                    <span className="mr-1 text-xs opacity-60">{s.no}</span>
+                    <span className="mr-1 text-xs opacity-60">{s.tag ?? s.no}</span>
                     {s.title}
                   </span>
                   <span className="block text-[11px] leading-tight opacity-70">{s.sub}</span>
@@ -202,6 +206,8 @@ export default function App() {
           <Stage5 />
         ) : stage === 6 ? (
           <Stage6 />
+        ) : stage === MAP_NO ? (
+          <MapA0 />
         ) : stage === 7 ? (
           <Stage7 />
         ) : (
@@ -222,7 +228,7 @@ export default function App() {
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold leading-tight">映像に戻る</span>
             <span className="block truncate text-[11px] leading-tight opacity-90">
-              映像{stage}「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
+              {st.tag ?? `映像${stage}`}「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
             </span>
           </span>
         </button>

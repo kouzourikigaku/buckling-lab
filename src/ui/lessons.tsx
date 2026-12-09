@@ -123,12 +123,22 @@ export const LESSON_COUNT = Object.keys(LESSONS).length;
 /** 次の映像を開く(App が受け取る) */
 export const openStageNo = (n: number) => window.dispatchEvent(new CustomEvent('open-stage', { detail: n }));
 
+/** 章の並び(App の中の番号)。9 は応用編の入口の「座屈照査の地図」で、基本編6 の次に置く */
+export const ORDER = [1, 2, 3, 4, 5, 6, 9, 7, 8];
+export const MAP_NO = 9;
+const nextOf = (no: number) => ORDER[ORDER.indexOf(no) + 1];
+
 /** 次の章の名前。最後の映像の次は、補足「式と Q&A」の最初の章 */
-export const nextChapterName = (no: number) => (LESSONS[no + 1] ? `映像${no + 1}「${LESSONS[no + 1].title}」` : '補足「式と Q&A」');
+export function nextChapterName(no: number) {
+  const n = nextOf(no);
+  if (n === MAP_NO) return '応用編「座屈照査の地図」';
+  return n && LESSONS[n] ? `映像${n}「${LESSONS[n].title}」` : '補足「式と Q&A」';
+}
 
 /** 次の章を開く(次の映像。最後の映像の次は補足の最初の章) */
 export function openNextChapter(no: number) {
-  if (LESSONS[no + 1]) openStageNo(no + 1);
+  const n = nextOf(no);
+  if (n) openStageNo(n);
   else window.dispatchEvent(new CustomEvent('open-formulas', { detail: { tab: '3つの照査' } }));
 }
 
