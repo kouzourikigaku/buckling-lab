@@ -32,6 +32,9 @@ export class StageA4Show extends ShowBase {
   private strip = new THREE.Group();
   private stripMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', transparent: true, opacity: 0.55, depthWrite: false });
   private reaction = arrow('#0b6fc2');
+  private flanges: THREE.Mesh[] = [];
+  /** 実験室の寸法の倍率(既定の寸法 h 2000・tw 11・bs 200・ts 19 で 1) */
+  private k = { hy: 1, tw: 1 };
   private topMat = new THREE.MeshStandardMaterial({ color: '#8392a8', metalness: 0.35, roughness: 0.5, transparent: true });
   private loads = [0.8, 2.2, 3.6, 5].map(() => arrow('#1f2a44'));
   private tags: THREE.Sprite[] = [];
@@ -49,6 +52,7 @@ export class StageA4Show extends ShowBase {
     const fm = new THREE.MeshStandardMaterial({ color: '#8392a8', metalness: 0.35, roughness: 0.5 });
     for (const y of [-TF / 2, HW + TF / 2]) {
       const f = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, TF, BF), y > 0 ? this.topMat : fm);
+      this.flanges.push(f);
       f.position.set((X0 + X1) / 2, y, 0);
       this.scene.add(f);
     }
@@ -109,7 +113,7 @@ export class StageA4Show extends ShowBase {
       q.needsUpdate = true;
       s.m.geometry.computeVertexNormals();
     }
-    this.strip.children.forEach((c) => (c.position.z = Math.sign(c.position.z) * (TW / 2 + 0.008) + col));
+    this.strip.children.forEach((c) => (c.position.z = Math.sign(c.position.z) * ((TW * this.k.tw) / 2 + 0.008) + col));
     const a = Math.min(1, (Math.abs(crip) + Math.abs(col)) / 0.25);
     this.webMat.color.copy(STEEL).lerp(HOT, a * 0.4);
   }
@@ -117,7 +121,27 @@ export class StageA4Show extends ShowBase {
   private forces(P: number) {
     const L = 0.4 + 0.9 * P;
     setArrow(this.reaction, 0, -0.3 - L, L, 1.05);
-    [0.8, 2.2, 3.6, 5].forEach((x, i) => setArrow(this.loads[i], x, HW + TF + 0.2 + 0.25 + 0.35 * P, -(0.25 + 0.35 * P), 0));
+    const top = HW * this.k.hy;
+    [0.8, 2.2, 3.6, 5].forEach((x, i) => setArrow(this.loads[i], x, top + TF + 0.2 + 0.25 + 0.35 * P, -(0.25 + 0.35 * P), 0));
+  }
+
+  /** 寸法を絵に反映する(厚さ・幅は誇張したまま、既定の寸法との比で伸び縮み) */
+  private dims(l?: LabA4) {
+    const hy = l ? l.h / 2000 : 1;
+    const tw = l ? l.tw / 11 : 1;
+    const bs = l ? l.bs / 200 : 1;
+    const ts = l ? l.ts / 19 : 1;
+    const lw = l ? bearingStiffener(l).lw / 264 : 1;
+    this.k = { hy, tw };
+    this.web.scale.set(1, hy, tw);
+    for (const st of this.stiffs) st.m.scale.set(ts, hy, bs);
+    this.strip.children.forEach((c) => {
+      c.scale.set(lw, hy, 1);
+      c.position.y = (HW * hy) / 2;
+    });
+    const fz = l ? (2 * l.bs + l.tw) / 411 : 1;
+    this.flanges.forEach((f) => (f.scale.z = fz));
+    this.flanges[1].position.y = HW * hy + TF / 2;
   }
 
   protected tick() {
@@ -127,6 +151,7 @@ export class StageA4Show extends ShowBase {
     this.strip.visible = false;
     this.tags.forEach((t) => (t.visible = false));
     this.tagLe.visible = false;
+    this.dims(s === 5 ? this.lab : undefined);
     this.topMat.opacity = s === 2 ? 0.25 : 1;
     this.topMat.depthWrite = s !== 2;
     if (s === 0) {
@@ -174,7 +199,8 @@ export class StageA4Show extends ShowBase {
       this.shape(0, u > 1 ? 0.15 + 0.1 * Math.sin(c * 1.6) : 0.03 * u, true);
       this.forces(Math.min(1.2, u));
       this.caption = u > 1 ? '支点反力が、補剛材の柱の限界を超えている' : `支点反力は、補剛材の柱の限界の ${Math.round(u * 100)}%`;
-      this.look(1.6, 1.0, 4.4, 2.8, 30 + sway, 14);
+      const hh = HW * this.k.hy;
+      this.look(1.6, hh * 0.4, 4.4, Math.max(2.8, hh * 1.05), 30 + sway, 14);
     }
   }
 }

@@ -72,6 +72,8 @@ const ROUTE: { no: number; force: Force }[] = [
   { no: 12, force: 'comp' },
 ];
 
+/** 局部座屈と全体座屈の連成(板と部材にまたがる横長のボタン) */
+const COUPLED = 3;
 /** 章の札の色(道順と同じ) */
 const chColor = (no: number) => FORCE_COLOR[ROUTE.find((r) => r.no === no)?.force ?? 'comp'];
 
@@ -185,6 +187,43 @@ export default function MapA0() {
     sh.set(pick, part);
   });
 
+  const card = (x: Item, wide = false) => {
+    const col = FORCE_COLOR[x.force];
+    const on = pick === x.id;
+    const basic = !!x.ch.no && x.ch.no <= 6;
+    return (
+      <button
+        key={x.id}
+        onClick={() => {
+          setPick(x.id);
+          setPart(x.parts[0]);
+        }}
+        aria-pressed={on}
+        className={`flex w-full items-center rounded-lg border bg-white shadow-sm transition ${
+          wide ? 'flex-row gap-2 px-2 py-1.5 text-left' : 'flex-col gap-0.5 px-1 py-1.5 text-center sm:flex-row sm:gap-1.5 sm:px-1.5 sm:text-left'
+        } ${on ? 'ring-2' : lit(x) ? 'ring-2 ring-yield' : 'hover:shadow'}`}
+        style={{ borderColor: on ? col : '#d5dce8', borderLeftWidth: 4, borderLeftColor: col, ...(on ? { boxShadow: `0 0 0 2px ${col}`, background: `${col}12` } : {}) }}
+      >
+        <Pict id={x.id} color={col} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-bold leading-tight sm:text-[12px]">{x.name}</span>
+          {wide && <span className="block text-[10px] leading-tight text-ink-dim">板の波打ち × 柱の曲がり。板と部材の両方にまたがる</span>}
+          <span
+            className={`mt-1 inline-block rounded-full px-1.5 text-[10px] font-bold leading-4 ${basic ? 'bg-studio-800 text-ink-dim' : 'text-white'}`}
+            style={basic ? undefined : { background: chColor(x.ch.no!) }}
+          >
+            {basic ? '✓ 基本編' : TAGS[x.ch.no!]}
+          </span>
+        </span>
+        {wide && (
+          <span className="hidden shrink-0 text-[10px] font-bold text-ink-dim sm:block" aria-hidden>
+            板 ⟷ 部材
+          </span>
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <section className="rounded-2xl border border-studio-600 bg-studio-900 px-3 py-3 sm:px-5">
@@ -276,47 +315,30 @@ export default function MapA0() {
                 <span className="block text-[10px] font-normal text-ink-dim">{b}</span>
               </span>
             ))}
-            {FORCES.map(([f, fl]) => (
-              <Row key={f} label={fl} color={FORCE_COLOR[f]}>
-                {SCALES.map(([s]) => {
-                  const cell = ITEMS.filter((x) => x.force === f && x.scale === s);
-                  return (
-                    <div key={s} className={`flex flex-col gap-1 rounded-lg ${cell.length ? '' : 'border border-dashed border-studio-700/60'}`}>
-                      {cell.map((x) => {
-                        const col = FORCE_COLOR[x.force];
-                        const on = pick === x.id;
-                        const basic = !!x.ch.no && x.ch.no <= 6;
-                        return (
-                          <button
-                            key={x.id}
-                            onClick={() => {
-                              setPick(x.id);
-                              setPart(x.parts[0]);
-                            }}
-                            aria-pressed={on}
-                            className={`flex flex-col items-center gap-0.5 rounded-lg border bg-white px-1 py-1.5 text-center shadow-sm transition sm:flex-row sm:items-center sm:gap-1.5 sm:px-1.5 sm:text-left ${
-                              on ? 'ring-2' : lit(x) ? 'ring-2 ring-yield' : 'hover:shadow'
-                            }`}
-                            style={{ borderColor: on ? col : '#d5dce8', borderLeftWidth: 4, borderLeftColor: col, ...(on ? { boxShadow: `0 0 0 2px ${col}`, background: `${col}12` } : {}) }}
-                          >
-                            <Pict id={x.id} color={col} />
-                            <span className="min-w-0">
-                              <span className="block text-[11px] font-bold leading-tight sm:text-[12px]">{x.name}</span>
-                              <span
-                                className={`mt-1 inline-block rounded-full px-1.5 text-[10px] font-bold leading-4 ${basic ? 'bg-studio-800 text-ink-dim' : 'text-white'}`}
-                                style={basic ? undefined : { background: chColor(x.ch.no!) }}
-                              >
-                                {basic ? '✓ 基本編' : TAGS[x.ch.no!]}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
+            {FORCES.map(([f, fl]) => {
+              const two = f === 'comp'; // 圧縮の行は2段: 下の段に、板と部材にまたがる「連成」
+              return (
+                <Row key={f} label={fl} color={FORCE_COLOR[f]} rows={two ? 2 : 1}>
+                  {SCALES.map(([s]) => {
+                    const cell = ITEMS.filter((x) => x.force === f && x.scale === s && x.id !== COUPLED);
+                    return (
+                      <div
+                        key={s}
+                        className={`flex flex-col gap-1 rounded-lg ${cell.length ? '' : 'border border-dashed border-studio-700/60'}`}
+                        style={two && s === 'frame' ? { gridRow: 'span 2' } : undefined}
+                      >
+                        {cell.map((x) => card(x))}
+                      </div>
+                    );
+                  })}
+                  {two && (
+                    <div style={{ gridColumn: 'span 2' }} className="relative">
+                      {card(ITEMS.find((x) => x.id === COUPLED)!, true)}
                     </div>
-                  );
-                })}
-              </Row>
-            ))}
+                  )}
+                </Row>
+              );
+            })}
           </div>
           <p className="mt-2 px-1 text-[11px] leading-relaxed text-ink-dim">
             「✓ 基本編」は、軸力だけの世界で見た項目。応用編は 曲げ → 圧縮 + 曲げ → せん断 → 集中荷重 と力を1つずつ足し、そのあと補剛板・骨組へ広げます。色は力の種類、黄色の枠は 3D の図で選んだ部位で起きる座屈です。
@@ -337,10 +359,10 @@ export default function MapA0() {
   );
 }
 
-function Row({ label, color, children }: { label: string; color: string; children: ReactNode }) {
+function Row({ label, color, rows = 1, children }: { label: string; color: string; rows?: number; children: ReactNode }) {
   return (
     <>
-      <span className="flex items-center gap-1 whitespace-pre-line text-[11px] font-bold leading-tight sm:text-[12px]" style={{ color }}>
+      <span className="flex items-center gap-1 whitespace-pre-line text-[11px] font-bold leading-tight sm:text-[12px]" style={{ color, ...(rows > 1 ? { gridRow: `span ${rows}` } : {}) }}>
         <span className="h-full w-[3px] shrink-0 rounded-full" style={{ background: color }} />
         {label}
       </span>
