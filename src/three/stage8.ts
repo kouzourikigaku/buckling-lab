@@ -568,7 +568,32 @@ export class Stage8Show extends ShowBase {
     });
   }
 
+  /**
+   * A3 で足した場面: 14 = 補剛材の剛さ(場面6 の絵)、15 = 腹板の厚さ(場面5 の絵)。絵は借りて、説明文だけ替える
+   */
   protected tick() {
+    const real = this.sceneIndex;
+    const borrow: Record<number, number> = { 14: 6, 15: 5 };
+    if (!(real in borrow)) return this.tickScene();
+    this.sceneIndex = borrow[real];
+    this.tickScene();
+    this.sceneIndex = real;
+    const t = this.clock % (this.dur || 1);
+    if (real === 14)
+      this.caption =
+        t < 7
+          ? '補剛材が柔らかいと、板と一緒に横へ動いてしまい、区切っていない長い板と同じように波打つ'
+          : t < 17
+            ? '十分に硬い補剛材なら、パネルの縁は動かない。区切った効果がそのまま出る'
+            : 'そのため、補剛材には必要な硬さ(断面二次モーメントの下限)が決めてある';
+    else
+      this.caption =
+        t < 4
+          ? '曲げで波打つのは、押される上の方'
+          : '曲げの応力が許容応力度いっぱいでも、ここが波打たない厚さを、腹板の厚さの下限にする';
+  }
+
+  private tickScene() {
     const s = this.sceneIndex;
     const c = this.clock;
     this.reset();

@@ -6,6 +6,7 @@ import Design from '../doc/Design.tsx';
 import Overview from '../doc/Overview.tsx';
 import QandA from '../doc/QandA.tsx';
 import Symbols from '../doc/Symbols.tsx';
+import Web from '../doc/Web.tsx';
 
 /** 章。順に読むと「手順 → 理論式 → 設計式への落とし込み → 質問 → 計算」になる */
 const TABS: { name: string; sub: string }[] = [
@@ -13,6 +14,7 @@ const TABS: { name: string; sub: string }[] = [
   { name: '式の導出', sub: '理論式はどこから' },
   { name: '強軸と弱軸', sub: 'H形鋼の向き' },
   { name: '理論から設計式へ', sub: '理想 → 現実 → 設計' },
+  { name: '腹板の座屈のしくみ', sub: 'k・相関・張力場' },
   { name: '質問と回答', sub: 'Q1〜Q13' },
   { name: '計算してみる', sub: '数字で確かめる' },
   { name: '記号', sub: '一覧' },
@@ -50,6 +52,7 @@ export default function Formulas({ onStage, initial }: { onStage: (n: number) =>
       {tab === '式の導出' && <Derive go={go} onStage={onStage} />}
       {tab === '強軸と弱軸' && <Axes onStage={onStage} />}
       {tab === '理論から設計式へ' && <Design go={go} onStage={onStage} />}
+      {tab === '腹板の座屈のしくみ' && <Web onStage={onStage} />}
       {tab === '質問と回答' && <QandA go={go} onStage={onStage} />}
       {tab === '計算してみる' && <Calc />}
       {tab === '記号' && <Symbols />}

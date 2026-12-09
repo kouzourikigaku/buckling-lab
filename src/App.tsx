@@ -25,7 +25,7 @@ const STAGES: { no: number; title: string; sub: string }[] = [
   { no: MAP_NO, title: '座屈照査の地図', sub: '応用編の全体像' },
   { no: 10, title: '横倒れ座屈', sub: 'はりが倒れる' },
   { no: 7, title: 'はり柱', sub: '軸力 + 曲げ' },
-  { no: 8, title: '桁の腹板', sub: '曲げ + せん断' },
+  { no: 8, title: '桁の腹板', sub: '寸法で決める' },
 ];
 /** ナビの区切り: 基本編(軸力だけ)と応用編(力の種類を足す) */
 const PARTS: Record<number, [string, string]> = { 1: ['基本編', '軸力だけ'], [MAP_NO]: ['応用編', '力を足す'] };
