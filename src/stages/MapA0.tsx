@@ -105,8 +105,8 @@ const ITEMS: Item[] = [
   {
     id: 4, force: 'bend', scale: 'plate', name: '圧縮フランジの局部座屈',
     what: '曲げで押される側のフランジの張り出しが、波打つ。',
-    check: '押される板と同じ考え方で、張り出しの幅厚比から限界値を決める(自由突出板)。',
-    ch: { no: 5, label: '映像5 の考え方' }, parts: ['tf'],
+    check: '張り出しは外の縁が自由な板(自由突出板)。一様に押される板と同じ強さで照査する。',
+    ch: { no: 10, label: 'A1 はりの横倒れ座屈' }, parts: ['tf'],
   },
   {
     id: 5, force: 'bend', scale: 'plate', name: '腹板の曲げ座屈',
@@ -201,7 +201,7 @@ export default function MapA0() {
         aria-pressed={on}
         className={`flex w-full items-center rounded-lg border bg-white shadow-sm transition ${
           wide ? 'min-h-[87px] flex-row gap-1.5 px-1.5 py-1.5 text-left sm:min-h-0' : 'flex-col gap-0.5 px-1 py-1.5 text-center sm:flex-row sm:gap-1.5 sm:px-1.5 sm:text-left'
-        } ${on ? 'ring-2' : lit(x) ? 'ring-2 ring-yield' : 'hover:shadow'}`}
+        } ${on ? 'ring-2' : lit(x) ? 'ring-2 ring-gold ring-offset-1' : 'hover:shadow'}`}
         style={{ borderColor: on ? col : '#d5dce8', borderLeftWidth: 4, borderLeftColor: col, ...(on ? { boxShadow: `0 0 0 2px ${col}`, background: `${col}12` } : {}) }}
       >
         <Pict id={x.id} color={col} />
@@ -249,7 +249,7 @@ export default function MapA0() {
                   }}
                   onClick={() => choosePart(k)}
                   aria-pressed={part === k}
-                  className={`absolute left-0 top-0 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-bold shadow-sm ${part === k ? 'border-yield bg-yield text-white' : 'border-studio-600 bg-white/90 text-ink'}`}
+                  className={`absolute left-0 top-0 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-bold shadow-sm ${part === k ? 'border-gold bg-gold text-white' : 'border-studio-600 bg-white/90 text-ink'}`}
                   style={{ visibility: 'hidden' }}
                 >
                   {LABEL[k]}
@@ -260,7 +260,7 @@ export default function MapA0() {
             <p className="border-t border-studio-700 px-2 py-1.5 text-xs text-ink-dim">
               {part ? (
                 <>
-                  <b className="text-ink">{PARTS[part]}</b> で考える座屈が、地図で赤く光っています。形は誇張した模式図です。
+                  <b className="text-ink">{PARTS[part]}</b> で考える座屈に、地図で紫の枠が付いています。形は誇張した模式図です。
                 </>
               ) : (
                 '名札か部位を押してください。ドラッグで回せます。'
@@ -342,7 +342,7 @@ export default function MapA0() {
             })}
           </div>
           <p className="mt-2 px-1 text-[11px] leading-relaxed text-ink-dim">
-            「✓ 基本編」は、軸力だけの世界で見た項目。応用編は 曲げ → 圧縮 + 曲げ → せん断 → 集中荷重 と力を1つずつ足し、そのあと補剛板・骨組へ広げます。色は力の種類、黄色の枠は 3D の図で選んだ部位で起きる座屈です。
+            「✓ 基本編」は、軸力だけの世界で見た項目。応用編は 曲げ → 圧縮 + 曲げ → せん断 → 集中荷重 と力を1つずつ足し、そのあと補剛板・骨組へ広げます。色は力の種類、紫の枠は 3D の図で選んだ部位(紫に光る所)で起きる座屈です。
           </p>
         </div>
       </div>

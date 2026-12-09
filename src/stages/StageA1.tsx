@@ -36,6 +36,11 @@ const SCENES: SceneText[] = [
     body: '圧縮フランジが床版で直接固定されていれば、横へ出られないので倒れません。ねじれに強い箱形断面も、横倒れでは下げません。弱軸まわりの曲げでは、横倒れは起きません。これらは曲げの限界値を下げずに照査します。',
   },
   {
+    kicker: 'フランジの局部座屈',
+    head: '押されるフランジの張り出しが、波のようにねじれる',
+    body: '押される上のフランジには、もう一つの壊れ方があります。腹板から外へ張り出した部分が、波のようにねじれる局部座屈です。張り出しは、腹板の側だけが支えられ、外の縁が自由な板。映像5「支え方」の右の板と同じです。曲げを受けるフランジでも、一様に押される自由突出板の局部座屈の強さで照査します。',
+  },
+  {
     kicker: '実験室',
     head: 'l/b を変えて、曲げの限界値の下がり方を見る',
     body: '止めた点の間隔とフランジ幅の比 l/b を変えると、λb と曲げの限界値が変わります。',
@@ -88,6 +93,28 @@ function Side({ scene }: { scene: number }) {
         </Box>
       </SymScope>
     );
+  if (scene === 5)
+    return (
+      <Box title="押されるフランジの壊れ方と、その手当て">
+        <ul className="mt-1 space-y-1 text-xs leading-relaxed">
+          <li>
+            <b>横へ倒れる</b>(横倒れ座屈)… 止めた点の間隔で、曲げの限界値を下げる(この章の前半)
+          </li>
+          <li>
+            <b>張り出しがねじれる</b>(局部座屈)… 外の縁が自由な板(自由突出板)として照査する。一様な圧縮を受ける自由突出板の局部座屈の強さを、曲げを受ける場合にも使う(映像5)
+          </li>
+          <li>
+            <b>薄い腹板へ沈み込む</b>… 腹板を薄くしすぎない
+          </li>
+        </ul>
+        <p className="mt-1 text-xs leading-relaxed">
+          自由突出板は、一様な圧縮のときのほうが座屈係数が小さく、幅の中の応力の差の影響も小さいので、曲げのときも一様な圧縮の強さを使います。
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-ink-dim">
+          出典: 土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」p.21(自由突出板の座屈)、p.49(鋼げたの崩壊形式)。
+        </p>
+      </Box>
+    );
   if (scene === 2)
     return (
       <Box title="柱と比べる">
@@ -131,7 +158,7 @@ export default function StageA1() {
       side={
         <>
           <Side scene={scene} />
-          {scene < 5 && <StressLegend note="はりの色 = 強軸まわりの曲げ。上のフランジが圧縮、下が引張。" />}
+          {scene < 6 && <StressLegend note="はりの色 = 強軸まわりの曲げ。上のフランジが圧縮、下が引張。" />}
         </>
       }
       lab={
@@ -148,7 +175,7 @@ export default function StageA1() {
             cols={3}
             items={[
               { label: 'λb', value: lam.toFixed(2) },
-              { label: '限界値 ÷ σy', value: r.toFixed(2), big: true, color: r < 1 ? '#e11d48' : undefined },
+              { label: '限界値 ÷ σy', value: r.toFixed(2), big: true },
               { label: '曲げの限界値', value: `${Math.round(r * lab.sy)} N/mm²` },
             ]}
           />

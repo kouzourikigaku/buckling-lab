@@ -32,7 +32,8 @@ const SW = 1.6;
 
 const STEEL = '#9fb0c6';
 const CONC = '#c9d1dc';
-const HOT = new THREE.Color('#e11d48');
+/** 選んだ部位の目印(アプリ共通の「注目」の紫) */
+const HOT = new THREE.Color('#6d28d9');
 
 /** 変形する部品の種類(座屈の形はこれで決める) */
 type Tag = 'tf' | 'bf' | 'web' | 'vst' | 'sst' | 'col' | 'beam' | 'wall' | 'rib' | 'none';
@@ -57,7 +58,7 @@ export class MapShow extends ShowBase {
   private item = 7;
   private part: Part | null = null;
   private amp = 0;
-  private arrows = { a: arrow('#e11d48'), b: arrow('#e11d48') };
+  private arrows = { a: arrow('#1f2a44'), b: arrow('#1f2a44') };
   private ray = new THREE.Raycaster();
   private v = new THREE.Vector3();
   private d = new THREE.Vector3();
@@ -189,7 +190,7 @@ export class MapShow extends ShowBase {
       const on = !!part && (ud.part === part || (part === 'frame' && (ud.tag === 'col' || ud.tag === 'beam')));
       const mat = m.material as THREE.MeshStandardMaterial;
       mat.emissive.copy(on ? HOT : new THREE.Color(0));
-      mat.emissiveIntensity = on ? 0.35 : 0;
+      mat.emissiveIntensity = on ? 0.85 : 0;
     }
   }
 

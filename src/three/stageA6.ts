@@ -3,6 +3,7 @@ import { dohshiOld } from '../physics/curves.ts';
 import { SPAN, solveFrame } from '../physics/frame.ts';
 import type { FrameInput, FrameResult } from '../physics/frame.ts';
 import { ShowBase, arrow, label, ramp, setArrow } from './kit.ts';
+import { compTint } from './common.ts';
 
 /*
  * 応用編 A6「骨組の座屈と有効座屈長」。門形ラーメンの座屈の形は、physics/frame.ts の固有値解析の結果をそのまま描く(大きさだけ誇張)。
@@ -39,7 +40,6 @@ export function labA6Values(l: LabA6) {
 const S = 3.2; // 柱の高さ(描画)
 const TH = 0.22;
 const STEEL = new THREE.Color('#9fb0c6');
-const HOT = new THREE.Color('#e11d48');
 const BOX = new THREE.BoxGeometry(1, TH, TH);
 
 /** 門形ラーメン1つ */
@@ -155,7 +155,7 @@ class Portal {
         m.scale.x = p.distanceTo(q) + TH * 0.6;
       }
     }
-    this.mat.color.copy(STEEL).lerp(HOT, Math.min(1, amp / 0.5) * 0.7);
+    compTint(this.mat.color, STEEL, Math.min(1, Math.max(0, (load - 0.4) / 1.0)), 0.8);
     const topL = nodes.findIndex((n) => n.x === 0 && n.y === 1);
     const topR = nodes.findIndex((n) => n.x === SPAN && n.y === 1);
     [topL, topR].forEach((i, j) => setArrow(this.loads[j], nodes[i].x * S + amp * mode[i].u, S + 0.2 + amp * mode[i].v + load, -load));

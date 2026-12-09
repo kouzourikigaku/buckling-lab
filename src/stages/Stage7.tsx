@@ -100,12 +100,12 @@ function CheckOne({ withExample }: { withExample: boolean }) {
           <p className="font-bold">例の柱の使用割合(黒い点)</p>
           <div className="mt-1 flex h-4 w-full overflow-hidden rounded bg-studio-800">
             {exTerms.map((v, i) => (
-              <span key={i} style={{ width: `${Math.min(100, v * 100)}%`, background: ['#1f2a44', '#ea580c', '#0284c7'][i] }} />
+              <span key={i} style={{ width: `${Math.min(100, v * 100)}%`, background: ['#1f2a44', '#0d9488', '#0284c7'][i] }} />
             ))}
           </div>
           <p className="mt-1 flex flex-wrap gap-x-3">
             <span>軸力 {exTerms[0].toFixed(2)}</span>
-            <span style={{ color: '#ea580c' }}>強軸 {exTerms[1].toFixed(2)}</span>
+            <span style={{ color: '#0d9488' }}>強軸 {exTerms[1].toFixed(2)}</span>
             <span style={{ color: '#0284c7' }}>弱軸 {exTerms[2].toFixed(2)}</span>
             <b>U = {exU.toFixed(2)}、1/U = {(1 / exU).toFixed(2)}</b>
             <span>荷重を一緒に増やして面に届く倍率 {exLF.toFixed(2)}</span>
@@ -196,9 +196,9 @@ function Side({ scene }: { scene: number }) {
             </span>
           </li>
           <li className="flex items-start gap-1.5">
-            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: '#ea580c' }} />
+            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: '#0d9488' }} />
             <span>
-              橙 = 強軸まわりの曲げによる、その角の圧縮 <Tex>{'\\sigma_{bcy}/\\alpha_y'}</Tex>(手前から押す矢印の曲げ)
+              緑 = 強軸まわりの曲げによる、その角の圧縮 <Tex>{'\\sigma_{bcy}/\\alpha_y'}</Tex>(手前から押す矢印の曲げ)
             </span>
           </li>
           <li className="flex items-start gap-1.5">
@@ -209,7 +209,7 @@ function Side({ scene }: { scene: number }) {
           </li>
         </ul>
         <p className="mt-1 text-xs leading-relaxed">
-          軸力が生む付加曲げ(映像の場面2・3 の増幅)は、別の段ではありません。橙と青の中に入っています。曲げの応力を α(1 より小さい)で割って大きくした分が、その増幅です。紫の横線が限界 <Tex>{'\\sigma_{cal}'}</Tex>、上の灰色の線が <Tex>{'\\sigma_y'}</Tex>。
+          軸力が生む付加曲げ(映像の場面2・3 の増幅)は、別の段ではありません。緑と青の中に入っています。曲げの応力を α(1 より小さい)で割って大きくした分が、その増幅です。紫の横線が限界 <Tex>{'\\sigma_{cal}'}</Tex>、上の灰色の線が <Tex>{'\\sigma_y'}</Tex>。
         </p>
         <p className="text-xs leading-relaxed">
           <Tex>{'\\sigma_{cal}'}</Tex> … 局部座屈に対する許容応力度(映像5・6 の <Tex>{'\\sigma_{cl}'}</Tex>。局部座屈の応力そのものではない)。出典: {SRC}(式4.3.5)。
@@ -350,11 +350,11 @@ export default function Stage7() {
       lab={
         <Card title="照査①と②を比べる" onReset={() => change(LAB7_0)}>
           <div className="grid grid-cols-2 gap-x-3">
-            <LabSlider label="強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} color="#ea580c" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
+            <LabSlider label="強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} color="#0d9488" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
             <LabSlider label="弱軸 λz" term="lambda" value={lab.lamZ} min={0.2} max={2.0} step={0.05} show={lab.lamZ.toFixed(2)} color="#0284c7" onChange={(x) => change({ lamZ: x, lamY: Math.min(x, lab.lamY) })} />
             <LabSlider label="板 R" term="R" value={lab.R} min={0.3} max={1.4} step={0.05} show={lab.R.toFixed(2)} color="#6d28d9" onChange={(x) => change({ R: x })} />
             <LabSlider label="軸力 σc/σy" term="load" value={lab.n} min={0} max={0.6} step={0.01} show={abs7(lab.n)} color="#1f2a44" onChange={(x) => change({ n: x })} />
-            <LabSlider label="強軸の曲げ" value={lab.cy} min={0} max={0.6} step={0.01} show={abs7(lab.cy)} color="#ea580c" onChange={(x) => change({ cy: x })} />
+            <LabSlider label="強軸の曲げ" value={lab.cy} min={0} max={0.6} step={0.01} show={abs7(lab.cy)} color="#0d9488" onChange={(x) => change({ cy: x })} />
             <LabSlider label="弱軸の曲げ" value={lab.cz} min={0} max={0.6} step={0.01} show={abs7(lab.cz)} color="#0284c7" onChange={(x) => change({ cz: x })} />
           </div>
           {v.ok ? (

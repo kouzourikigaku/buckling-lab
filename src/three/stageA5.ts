@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { plateStrength } from '../physics/plate.ts';
 import { gammaReq, kF, kR, paramR, stiffenedStrength } from '../physics/stiffened.ts';
 import { ShowBase, aimArrow, arrow, label, ramp } from './kit.ts';
+import { compTint } from './common.ts';
 
 /*
  * 応用編 A5「補剛板」。縦リブで区切った圧縮板。リブが硬いとリブの間(パネル)だけが波打ち、柔らかいとリブごと板全体が波打つ。
@@ -37,7 +38,38 @@ const H = 4;
 const T = 0.05;
 const RD = 0.28; // リブの出っ張り
 const STEEL = new THREE.Color('#a9b8cc');
-const HOT = new THREE.Color('#e11d48');
+
+/** 板の面に描く方眼。板が面の外へ曲がると線も曲がって、波打ちが目で追える */
+let gridTex: THREE.CanvasTexture | null = null;
+function grid() {
+  if (gridTex) return gridTex;
+  const c = document.createElement('canvas');
+  c.width = 384;
+  c.height = 512;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#5b6b84';
+  g.lineWidth = 3;
+  for (let i = 0; i <= 12; i++) {
+    const x = (c.width * i) / 12;
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, c.height);
+    g.stroke();
+  }
+  for (let j = 0; j <= 16; j++) {
+    const y = (c.height * j) / 16;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(c.width, y);
+    g.stroke();
+  }
+  gridTex = new THREE.CanvasTexture(c);
+  gridTex.colorSpace = THREE.SRGBColorSpace;
+  gridTex.anisotropy = 4;
+  return gridTex;
+}
 
 /** 縦リブ付きの板(縦に立てた壁)。x = 幅、y = 高さ、z = 板の面外 */
 class Wall {
@@ -55,6 +87,7 @@ class Wall {
     const g = new THREE.BoxGeometry(W, H, T, 60, 80, 1);
     g.translate(0, H / 2, 0);
     this.base = (g.attributes.position.array as Float32Array).slice();
+    this.mat.map = grid();
     this.plate = new THREE.Mesh(g, this.mat);
     this.group.add(this.plate);
     for (let i = 0; i < 7; i++) {
@@ -106,8 +139,8 @@ class Wall {
       rp.needsUpdate = true;
       r.mesh.geometry.computeVertexNormals();
     });
-    const a = Math.min(1, (Math.abs(go) + Math.abs(lo)) / 0.25);
-    this.mat.color.copy(STEEL).lerp(HOT, a * 0.7);
+    // 色は押す力の大きさ(基本編と同じ圧縮の青)。座屈は形で見せる
+    compTint(this.mat.color, STEEL, Math.min(1, Math.max(0, (load - 0.5) / 1.3)), 0.8);
     aimArrow(this.load, 0, H + 1.5, 0.1, 0, -Math.max(0.05, load) * 0.8, 0);
   }
 }
@@ -173,11 +206,11 @@ export class StageA5Show extends ShowBase {
       const t = this.cyc(20);
       const L = t < 9 ? ramp(t, 1, 5) : 1 + ramp(t, 10, 15);
       const end = 1 - ramp(t, 18.5, 20);
-      this.a.update(0.35 * ramp(L, 0.6, 1) * end, 0, false, 0.6 + 0.6 * L);
+      this.a.update(0.6 * ramp(L, 0.6, 1) * end, 0, false, 0.6 + 0.6 * L);
       this.b.update(0, 0.15 * ramp(L, 1.55, 1.95) * end, true, 0.6 + 0.6 * L);
       this.caption =
         t < 9 ? '同じ板を、同じ力で押す。リブのない広い板は、全体が大きく波打つ' : t < 18.5 ? 'リブで幅を4つに区切った板は、もっと押してもなかなか波打たない。波打つのはリブの間だけ' : '';
-      this.look(0, 2.7, 4.6, 3.4, -5 + sway, 16);
+      this.look(0, 2.5, 4.6, 3.6, 4 + sway, 24);
     } else if (s === 2) {
       this.two();
       const t = this.cyc(16);

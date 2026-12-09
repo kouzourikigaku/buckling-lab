@@ -260,8 +260,9 @@ export class HBeam {
     this.group.add(this.load);
   }
 
-  /** v: 下へのたわみ、u: 横へのずれ、phi: ねじれ(中央の値、rad)。m: 曲げの応力の大きさ(σ/σy、上の縁が圧縮) */
-  update(v: number, u: number, phi: number, m: number, loadLen: number, waves = 1) {
+  /** v: 下へのたわみ、u: 横へのずれ、phi: ねじれ(中央の値、rad)。m: 曲げの応力の大きさ(σ/σy、上の縁が圧縮)。
+   *  loc: 上のフランジの張り出しの局部座屈(中央付近で、フランジが腹板の線のまわりに交互にねじれる量) */
+  update(v: number, u: number, phi: number, m: number, loadLen: number, waves = 1, loc = 0) {
     const { L, h, y0 } = HB;
     for (const pl of this.plates) {
       const p = pl.mesh.geometry.attributes.position as THREE.BufferAttribute;
@@ -272,7 +273,9 @@ export class HBeam {
         // 横へのずれ・ねじれは、横に止めた点の間ごとの山(waves 個)
         const sw = waves === 1 ? sn : Math.sin(Math.PI * waves * (x / L + 0.5));
         const f = phi * sw;
-        const y = ys * Math.cos(f) - zs * Math.sin(f) - v * sn;
+        // 張り出しの局部座屈: 縁ほど大きく、半波長 0.45 で交互に上下(腹板の線は動かない)
+        const lb = loc && ys > 0 ? loc * Math.exp(-((x / 1.3) ** 2)) * Math.sin((Math.PI * x) / 0.45) * (zs / (HB.bf / 2)) : 0;
+        const y = ys * Math.cos(f) - zs * Math.sin(f) - v * sn + lb;
         const z = ys * Math.sin(f) + zs * Math.cos(f) + u * sw;
         p.setXYZ(k, x, y0 + y, z);
         writeStressColor(this.tmp, 0, Math.max(-1, Math.min(1, m * sn * (ys / (h / 2)))), 1, STEEL);
@@ -358,12 +361,12 @@ export class Stage7Show extends ShowBase {
     // x の向きが狭い(弱軸)、z の向きが広い(強軸)
     this.box = new Box6(4.4, 0.8, 1.3);
     this.gOne.add(this.box.group);
-    this.side = arrow('#ea580c');
+    this.side = arrow('#0d9488');
     this.side.scale.set(2, 1, 2);
-    this.sideTag = tag('横からの力', '#ea580c', 1.5, 1.4, true);
-    this.sideZ = arrow('#ea580c');
+    this.sideTag = tag('横からの力', '#0d9488', 1.5, 1.4, true);
+    this.sideZ = arrow('#0d9488');
     this.sideZ.scale.set(2, 1, 2);
-    this.sideZTag = tag('強軸の曲げ', '#ea580c', 1.9, 1.4, true);
+    this.sideZTag = tag('強軸の曲げ', '#0d9488', 1.9, 1.4, true);
     this.gOne.add(this.side, this.sideTag, this.sideZ, this.sideZTag);
     // 付加曲げ: もとの軸(点線)と、中ほどのずれ δ
     this.axisLine = line('#475569', true);
@@ -418,14 +421,14 @@ export class Stage7Show extends ShowBase {
     this.ampNarrow.push(put('σc / σe', AX(0.5), AY(1) - 0.62, '#1f2a44', 1.15, 1.6));
     this.ampNarrow.push(put('曲がりの倍率', AX(0) + 0.75, AY(6.6), '#1f2a44', 1.15, 2));
     this.gAmp.add(tube(ampPts((r) => 1 / (1 - r), 0.999), 0.034, '#6d28d9'));
-    this.gAmp.add(tube(ampPts((r) => 1 / (1 - r / 0.8), 0.8), 0.026, '#d97706'));
+    this.gAmp.add(tube(ampPts((r) => 1 / (1 - r / 0.8), 0.8), 0.026, '#475569'));
     this.ampTags.push(put('理論 1/(1 − σc/σe)', AX(0.7), AY(5.4), '#6d28d9', 0.8, 2.6));
-    this.ampTags.push(put('設計 1/α(0.8σe で割る)', AX(0.42), AY(4.4), '#d97706', 0.8, 2.8));
+    this.ampTags.push(put('設計 1/α(0.8σe で割る)', AX(0.42), AY(4.4), '#475569', 0.8, 2.8));
     // 狭い画面: 曲線の名前は短くして大きく(曲線の上端の脇)
     this.ampTagsN.push(put('理論', AX(0.93), AY(4.6), '#6d28d9', 1.25, 1));
-    this.ampTagsN.push(put('設計(0.8σe)', AX(0.3), AY(5.6), '#d97706', 1.15, 2.2));
+    this.ampTagsN.push(put('設計(0.8σe)', AX(0.3), AY(5.6), '#475569', 1.15, 2.2));
     this.ampDot = dotMesh('#6d28d9');
-    this.ampDot2 = dotMesh('#d97706', 0.07);
+    this.ampDot2 = dotMesh('#475569', 0.07);
     this.gAmp.add(this.ampDot, this.ampDot2);
 
     // 横倒れ座屈
@@ -443,9 +446,9 @@ export class Stage7Show extends ShowBase {
       const xb = L / 2 - 0.7;
       const yb = y0 + h / 2 + 0.06;
       const yb2 = yb + 0.12;
-      this.ltDims.add(tube([V(xb, yb2, -bf / 2), V(xb, yb2, bf / 2)], 0.04, '#ea580c', 0.9));
-      for (const z of [-bf / 2, bf / 2]) this.ltDims.add(tube([V(xb, yb - 0.04, z), V(xb, yb2 + 0.12, z)], 0.025, '#ea580c', 0.9));
-      const bt = tag('b(フランジ幅)', '#ea580c', 1.05, 2.8, true);
+      this.ltDims.add(tube([V(xb, yb2, -bf / 2), V(xb, yb2, bf / 2)], 0.04, '#1f2a44', 0.9));
+      for (const z of [-bf / 2, bf / 2]) this.ltDims.add(tube([V(xb, yb - 0.04, z), V(xb, yb2 + 0.12, z)], 0.025, '#1f2a44', 0.9));
+      const bt = tag('b(フランジ幅)', '#1f2a44', 1.05, 2.8, true);
       bt.position.set(xb + 0.1, yb2 - 0.1, bf / 2 + 1.1);
       this.ltDims.add(lt, bt);
       this.ltDims.visible = false;
@@ -453,7 +456,7 @@ export class Stage7Show extends ShowBase {
     }
 
     // 照査② の積み上げ棒: 軸力 + 強軸の曲げ/αy + 弱軸の曲げ/αz と、天井 σcl
-    const colors = ['#1f2a44', '#ea580c', '#0284c7'];
+    const colors = ['#1f2a44', '#0d9488', '#0284c7'];
     for (const c of colors) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1, 0.2), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 }));
       this.gBar.add(m);
@@ -475,7 +478,7 @@ export class Stage7Show extends ShowBase {
     this.barTags[0].position.set(-0.45, BH, 0);
     for (const [t, c] of [
       ['軸力 σc', '#1f2a44'],
-      ['強軸の曲げ σbcy/αy', '#ea580c'],
+      ['強軸の曲げ σbcy/αy', '#0d9488'],
       ['弱軸の曲げ σbcz/αz', '#0284c7'],
     ] as const) {
       const s = tag(t, c, 0.85, 3.6, true);
@@ -502,7 +505,7 @@ export class Stage7Show extends ShowBase {
     this.sideTag.visible = lx > 0.05;
     if (this.sideTag.userData.text !== xText) {
       // 弱軸の曲げは、照査② の積み上げ棒の段と同じ青にそろえる
-      const col = xText === '弱軸の曲げ' ? '#0284c7' : '#ea580c';
+      const col = xText === '弱軸の曲げ' ? '#0284c7' : '#0d9488';
       const m = (this.side.getObjectByName('shaft') as THREE.Mesh).material as THREE.MeshStandardMaterial;
       m.color.set(col);
       m.emissive.set(col);
@@ -641,7 +644,7 @@ export class Stage7Show extends ShowBase {
           : t < 10
             ? 'σc がオイラー座屈応力 σe に近づくと、曲がりは急に大きくなる'
             : t < 17
-              ? '設計の式は 0.8σe で割る(オレンジ)。早めに大きく見積もる'
+              ? '設計の式は 0.8σe で割る(灰色)。早めに大きく見積もる'
               : '曲がりの倍率は 1/α。α = 1 − σc/(0.8σe)';
       this.look(0.9, 2.4, 3.6, 3.0, 8, 6);
     } else if (s === 3 && c % 34 < 8) {

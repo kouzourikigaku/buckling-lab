@@ -206,7 +206,7 @@ export default function StageA6() {
             items={[
               { label: 'β = le/h', value: v.beta.toFixed(2), big: true },
               { label: 'λ', value: v.lam.toFixed(2) },
-              { label: '限界値 ÷ σy', value: v.ratio.toFixed(2), color: v.ratio < 1 ? '#e11d48' : undefined },
+              { label: '限界値 ÷ σy', value: v.ratio.toFixed(2) },
             ]}
           />
           <LabMore>

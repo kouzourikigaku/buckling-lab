@@ -5,7 +5,7 @@ export const FORCE_COLOR: Record<string, string> = {
   bend: '#7c3aed',
   combo: '#4338ca',
   shear: '#0f9f6e',
-  point: '#ea580c',
+  point: '#334155',
   rib: '#db2777',
 };
 

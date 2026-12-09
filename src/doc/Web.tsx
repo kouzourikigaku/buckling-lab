@@ -50,15 +50,15 @@ export default function Web({ onStage }: { onStage: (n: number) => void }) {
           <line x1="168" y1="38" x2="168" y2="90" stroke="#6d28d9" strokeWidth="2.4" markerEnd="url(#ar8s)" />
           <line x1="72" y1="92" x2="72" y2="40" stroke="#6d28d9" strokeWidth="2.4" markerEnd="url(#ar8s)" />
           {/* 横の面: 上の面は左向き、下の面は右向き(水平のせん断。縦の対と逆回り) */}
-          <line x1="147" y1="18" x2="93" y2="18" stroke="#ea580c" strokeWidth="2.4" markerEnd="url(#ar8s)" />
-          <line x1="93" y1="112" x2="147" y2="112" stroke="#ea580c" strokeWidth="2.4" markerEnd="url(#ar8s)" />
+          <line x1="147" y1="18" x2="93" y2="18" stroke="#0f9f6e" strokeWidth="2.4" markerEnd="url(#ar8s)" />
+          <line x1="93" y1="112" x2="147" y2="112" stroke="#0f9f6e" strokeWidth="2.4" markerEnd="url(#ar8s)" />
           <text x="180" y="70" fontSize="10" fill="#6d28d9">τ(鉛直)</text>
           <text x="8" y="70" fontSize="10" fill="#6d28d9">τ</text>
-          <text x="152" y="14" fontSize="10" fill="#ea580c">τ(水平)</text>
-          <text x="152" y="124" fontSize="10" fill="#ea580c">τ</text>
+          <text x="152" y="14" fontSize="10" fill="#0f9f6e">τ(水平)</text>
+          <text x="152" y="124" fontSize="10" fill="#0f9f6e">τ</text>
         </svg>
         <p className="text-xs leading-relaxed">
-          腹板の小さな四角には、縦の面に上下の力(<span style={{ color: '#6d28d9' }}>紫</span> = 鉛直のせん断)、横の面に前後の力(<span style={{ color: '#ea580c' }}>橙</span> = 水平のせん断)が働きます。縦の対だけだと四角は回ってしまうので、同じ大きさの横の対が必ず組になります(共役せん断)。A3 で τ と書くのは、この1組の大きさです。下の「ずらすと斜めにゆがむ」も、この組で押されたときの形です。
+          腹板の小さな四角には、縦の面に上下の力(<span style={{ color: '#6d28d9' }}>紫</span> = 鉛直のせん断)、横の面に前後の力(<span style={{ color: '#0f9f6e' }}>緑</span> = 水平のせん断)が働きます。縦の対だけだと四角は回ってしまうので、同じ大きさの横の対が必ず組になります(共役せん断)。A3 で τ と書くのは、この1組の大きさです。下の「ずらすと斜めにゆがむ」も、この組で押されたときの形です。
         </p>
       </Box>
         <P>腹板の上に小さな四角を描き、上の辺と下の辺を逆向きにずらすと、四角は斜めにゆがみ(平行四辺形)、斜めの一方は伸び、もう一方は縮みます。せん断を受けた板の中には、斜めの引張と斜めの圧縮が隠れています。押される斜めの向きは細い柱と同じで、薄いと横へ逃げて波打ちます(せん断座屈)。</P>

@@ -5,7 +5,8 @@ import { ShowBase, label, ramp, tube } from './kit.ts';
 
 /*
  * 応用編 A1「はりの横倒れ座屈」。H形のはりを強軸まわりに曲げると、圧縮フランジが横へはらみ、ねじれながら倒れる。
- * 場面: 0 現象 / 1 なぜ倒れる(圧縮フランジは柱) / 2 止める間隔 l / 3 物差し l/b / 4 下げないもの(床版・箱形) / 5 実験室。
+ * 場面: 0 現象 / 1 なぜ倒れる(圧縮フランジは柱) / 2 止める間隔 l / 3 物差し l/b / 4 下げないもの(床版・箱形) /
+ * 5 フランジの局部座屈(張り出しは自由突出板) / 6 実験室。
  * 曲がり・ねじれは誇張した模式図。
  */
 
@@ -18,6 +19,8 @@ export interface LabA1 {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const PURPLE = '#6d28d9';
+/** 寸法の線(圧縮の青・引張の橙と重ならない色) */
+const DIM = '#1f2a44';
 const tag = (t: string, c: string, wide: number) => {
   const s = label(t, c, wide, true);
   s.scale.multiplyScalar(0.75);
@@ -32,6 +35,8 @@ export class StageA1Show extends ShowBase {
   private dimsL1 = new THREE.Group();
   private dimsL2 = new THREE.Group();
   private dimB = new THREE.Group();
+  /** 張り出しの幅(腹板から外の縁まで) */
+  private dimO = new THREE.Group();
   private slab: THREE.Mesh;
   private slabTag: THREE.Sprite;
 
@@ -71,13 +76,25 @@ export class StageA1Show extends ShowBase {
       const xb = L / 2 - 0.7;
       const yb = yTop + 0.06;
       const yb2 = yb + 0.12;
-      this.dimB.add(tube([V(xb, yb2, -bf / 2), V(xb, yb2, bf / 2)], 0.04, '#ea580c', 0.9));
-      for (const z of [-bf / 2, bf / 2]) this.dimB.add(tube([V(xb, yb - 0.04, z), V(xb, yb2 + 0.12, z)], 0.025, '#ea580c', 0.9));
-      const bt = tag('b(フランジ幅)', '#ea580c', 2.4);
+      this.dimB.add(tube([V(xb, yb2, -bf / 2), V(xb, yb2, bf / 2)], 0.04, DIM, 0.9));
+      for (const z of [-bf / 2, bf / 2]) this.dimB.add(tube([V(xb, yb - 0.04, z), V(xb, yb2 + 0.12, z)], 0.025, DIM, 0.9));
+      const bt = tag('b(フランジ幅)', DIM, 2.4);
       bt.position.set(xb, yb2 + 0.35, bf / 2 + 0.6);
       this.dimB.add(bt);
       this.dimB.visible = false;
       this.scene.add(this.dimB);
+    }
+    {
+      const yb = yTop + 0.1;
+      const z1 = bf / 2;
+      this.dimO.add(tube([V(0, yb, 0.02), V(0, yb, z1)], 0.03, PURPLE, 0.9));
+      for (const z of [0.02, z1]) this.dimO.add(tube([V(0, yb - 0.08, z), V(0, yb + 0.1, z)], 0.02, PURPLE, 0.9));
+      const ot = tag('張り出し(外の縁は自由)', PURPLE, 3);
+      ot.scale.multiplyScalar(0.9);
+      ot.position.set(-0.9, yb + 0.5, z1 + 0.15);
+      this.dimO.add(ot);
+      this.dimO.visible = false;
+      this.scene.add(this.dimO);
     }
     // 床版(上のフランジを上から固定する)
     this.slab = new THREE.Mesh(new THREE.BoxGeometry(L + 0.2, 0.22, 2.6), new THREE.MeshStandardMaterial({ color: '#c9d1dc', roughness: 0.9, transparent: true, opacity: 0.85 }));
@@ -108,7 +125,7 @@ export class StageA1Show extends ShowBase {
   protected tick() {
     const s = this.sceneIndex;
     const c = this.clock;
-    this.dimsL1.visible = this.dimsL2.visible = this.dimB.visible = false;
+    this.dimsL1.visible = this.dimsL2.visible = this.dimB.visible = this.dimO.visible = false;
     this.slab.visible = this.slabTag.visible = false;
     this.only(false);
     this.setBraces(1, false);
@@ -165,6 +182,23 @@ export class StageA1Show extends ShowBase {
       const p = ramp(t, 3, 7) * (1 - ramp(t, 12, 13.5));
       this.beam.update(0.1 * p, 0, 0, 0.25 + 0.5 * p, 0.3 + 0.6 * p);
       this.caption = t < 3 ? '上のフランジが床版で固定されていると…' : t < 12 ? '同じように曲げても、横へ出られないので倒れない。この場合は限界値を下げない' : '';
+    } else if (s === 5) {
+      // 横倒れは止めておき(止める点を細かく)、上のフランジの張り出しだけが波打つ
+      const t = this.cyc(22);
+      const p = ramp(t, 1.5, 6) * (1 - ramp(t, 19, 21));
+      const w = ramp(t, 6, 10) * (1 - ramp(t, 19, 21));
+      this.setBraces(8, true);
+      this.dimO.visible = t > 10.5 && t < 19;
+      this.beam.update(0.1 * p, 0, 0, 0.3 + 0.62 * p, 0, 8, 0.13 * w);
+      this.look(0, HB.y0 + 0.2, 2.8, 1.5, 28 + Math.sin(c * 0.25) * 6, 34);
+      this.caption =
+        t < 6
+          ? '横に止める点を細かくして、横倒れは起きないようにしたはり'
+          : t < 10.5
+            ? 'それでも曲げを大きくすると、押される上のフランジの張り出しが、波のようにねじれる'
+            : t < 19
+              ? '張り出しは、腹板の側だけが支えられ、外の縁が自由な板。映像5「支え方」の右の板と同じ'
+              : '';
     } else {
       // 実験室: l/b に合わせて止めた点の数を変え、倒れやすさ(1 − 低減率)を形の大きさで見せる
       const { lb, sy } = this.lab;

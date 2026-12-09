@@ -37,6 +37,15 @@ export function writeStressColor(out: Float32Array, o: number, s: number, mix: n
   out[o + 2] = steel.b + (LUT[i + 2] - steel.b) * mix;
 }
 
+/** 圧縮の強さ c(0〜1)に応じて、鋼の地色から基本編と同じ圧縮の青へ。降伏の赤には入れない */
+export function compTint(target: THREE.Color, steel: THREE.Color, c: number, mix = 0.85) {
+  const s = Math.max(0, Math.min(0.92, c * 0.92));
+  const i = Math.round(((s + 1) / 2) * (LUT_N - 1)) * 3;
+  _tint.setRGB(LUT[i], LUT[i + 1], LUT[i + 2]);
+  return target.copy(steel).lerp(_tint, mix);
+}
+const _tint = new THREE.Color();
+
 /** 頂点の色(または個体ごとの色)がそのまま光って見える鋼の材質。glow.value で光の強さ */
 export function makeGlowMaterial(glow: { value: number }, opts: THREE.MeshStandardMaterialParameters = {}) {
   const m = new THREE.MeshStandardMaterial({ metalness: 0.5, roughness: 0.45, ...opts });

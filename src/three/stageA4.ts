@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bearingStiffener } from '../physics/bearing.ts';
 import type { BearingInput } from '../physics/bearing.ts';
 import { ShowBase, arrow, label, ramp, setArrow } from './kit.ts';
+import { compTint } from './common.ts';
 
 /*
  * 応用編 A4「集中荷重と支点上補剛材」。I桁の端の支点まわり。
@@ -20,7 +21,6 @@ const TS = 0.07;
 const BS = (BF - TW) / 2;
 const STRIP = 0.36; // 有効な腹板の幅(片側、誇張)
 const STEEL = new THREE.Color('#a9b8cc');
-const HOT = new THREE.Color('#e11d48');
 
 export class StageA4Show extends ShowBase {
   lab: LabA4 = { h: 2000, tw: 11, bs: 200, ts: 19, sy: 235, P: 1500 };
@@ -31,7 +31,7 @@ export class StageA4Show extends ShowBase {
   private stiffMat = new THREE.MeshStandardMaterial({ color: '#6d28d9', metalness: 0.3, roughness: 0.5 });
   private strip = new THREE.Group();
   private stripMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', transparent: true, opacity: 0.55, depthWrite: false });
-  private reaction = arrow('#0b6fc2');
+  private reaction = arrow('#475569');
   private flanges: THREE.Mesh[] = [];
   /** 実験室の寸法の倍率(既定の寸法 h 2000・tw 11・bs 200・ts 19 で 1) */
   private k = { hy: 1, tw: 1 };
@@ -114,11 +114,10 @@ export class StageA4Show extends ShowBase {
       s.m.geometry.computeVertexNormals();
     }
     this.strip.children.forEach((c) => (c.position.z = Math.sign(c.position.z) * ((TW * this.k.tw) / 2 + 0.008) + col));
-    const a = Math.min(1, (Math.abs(crip) + Math.abs(col)) / 0.25);
-    this.webMat.color.copy(STEEL).lerp(HOT, a * 0.4);
   }
 
   private forces(P: number) {
+    compTint(this.webMat.color, STEEL, Math.min(1, P), 0.7);
     const L = 0.4 + 0.9 * P;
     setArrow(this.reaction, 0, -0.3 - L, L, 1.05);
     const top = HW * this.k.hy;

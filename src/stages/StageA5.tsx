@@ -210,7 +210,7 @@ export default function StageA5() {
             items={[
               { label: lab.n > 1 ? 'パネルの RR' : 'R(リブなし)', value: v.RR.toFixed(2) },
               { label: '決まり方', value: lab.n === 1 ? '板' : v.overall ? '全体座屈' : 'パネル', color: v.overall ? '#e11d48' : undefined },
-              { label: '強さ σcr/σy', value: v.over ? '範囲外' : v.ratio.toFixed(2), big: true, color: v.over || v.ratio < 1 ? '#e11d48' : undefined },
+              { label: '強さ σcr/σy', value: v.over ? '範囲外' : v.ratio.toFixed(2), big: true, color: v.over ? '#e11d48' : undefined },
             ]}
           />
           {v.over && <p className="mt-1 text-xs font-bold text-comp">R が 1.4 を超えています。板を厚くするか、リブを増やします。</p>}
