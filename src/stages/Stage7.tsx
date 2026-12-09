@@ -6,9 +6,7 @@ import { EX2, Stage7Show, ex2Values, lab7Values } from '../three/stage7.ts';
 import type { Lab7 } from '../three/stage7.ts';
 import { Card, DeriveLink, LabMore, LabSlider, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
-import { FitTex, SymScope, Tex } from '../ui/Tex.tsx';
-import { OVER_LTB } from '../ui/symbols.ts';
-import { FigLTB } from '../doc/figs.tsx';
+import { FitTex, Tex } from '../ui/Tex.tsx';
 import { Term } from '../ui/glossary.tsx';
 
 const exb = exbValues();
@@ -45,11 +43,6 @@ const SCENES: SceneText[] = [
     body: '弱軸まわりは曲がりやすく、オイラー座屈応力 σe が小さい。同じ軸力でも σc/σe が大きくなり、増幅が大きくなります。曲げの使用割合を α で割ると、耐えられる範囲は三角の面から内側へへこみ、弱軸の側ほど大きくへこみます。',
   },
   {
-    kicker: '横倒れ座屈',
-    head: '強軸まわりの曲げには、もう1つの座屈がある',
-    body: 'H形のはりを強軸まわりに曲げると、圧縮される側のフランジが横へはらみ、はりがねじれながら倒れることがあります。横倒れ座屈です。そこで強軸まわりの曲げの限界値 σbagy は、横倒れを考えて下げます。弱軸まわりの曲げでは横倒れは起きません。ねじれに強い箱形断面では、限界値を下げません。',
-  },
-  {
     kicker: '照査①',
     head: '使用割合の合計 U ≦ 1(部材全体の照査)',
     body: `軸力の項は、局部座屈も考えた全体座屈の限界値 σcaz(映像6 の σcz)で割ります。曲げの項は、横倒れを考えた限界値で割り、さらに α で割ります。曲げの項は「曲げだけが働いたときの割合」ではなく、軸力で増幅された後の割合です。例の柱では U = ${exU.toFixed(2)}、その逆数 1/U = ${(1 / exU).toFixed(2)}。ただし、荷重を一緒に増やすと曲げの増幅も大きくなるので、紫の面に届くのは ${exLF.toFixed(2)}倍です。1/U は余裕の目安で、荷重を増やせる倍率そのものではありません。`,
@@ -72,7 +65,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '実験室',
     head: '①と②、どちらが厳しいか',
-    body: '細長さ・板の薄さ・軸力・2方向の曲げを動かして、照査①(部材全体)と照査②(角の局部座屈)のどちらが先に 1 に届くかを比べてください。次の映像8 では、柱から橋の桁へ移り、曲げとせん断が重なる腹板の座屈を見ます。',
+    body: '細長さ・板の薄さ・軸力・2方向の曲げを動かして、照査①(部材全体)と照査②(角の局部座屈)のどちらが先に 1 に届くかを比べてください。次のA3 では、柱から橋の桁へ移り、曲げとせん断が重なる腹板の座屈を見ます。',
   },
 ];
 
@@ -167,42 +160,6 @@ function Side({ scene }: { scene: number }) {
           0.8 = 1/1.25。オイラー座屈応力を 1.25 で割った値で増幅を見込む、と読めます。{SRC}(式4.3.6〜4.3.9)と、道路橋示方書(令和7年版)5.4.8(式5.4.34〜37)は、どちらもこの形です(ダム・堰施設技術基準 3-2-7 も同じ)。<Term id="ampl" />
         </p>
       </Box>
-    );
-  if (scene === 5)
-    return (
-      <SymScope over={OVER_LTB}>
-        <Box title="強軸まわりの曲げの限界値の出し方(横倒れで下げる)">
-          <ol className="mt-1 list-decimal space-y-1 pl-5 text-xs leading-relaxed">
-            <li>
-              倒れやすさの物差し <Tex>{'\\lambda_b'}</Tex>(柱の λ と同じ作り)を、<Tex>{'l/b'}</Tex> から出す
-              <FitTex block className="text-sm">{String.raw`\lambda_b=\dfrac{2}{\pi}\,K\sqrt{\dfrac{\sigma_y}{E}}\cdot\dfrac{l}{b}`}</FitTex>
-              <Tex>{'l'}</Tex> = 圧縮フランジを横に止めた点の間隔、<Tex>{'b'}</Tex> = そのフランジの幅。<Tex>{'K'}</Tex> = 2(腹板とフランジの断面積の比 <Tex>{'A_w/A_c\\le2'}</Tex> のとき)
-            </li>
-            <li>
-              柱と同じ形の線で下げる
-              <FitTex block className="text-sm">{String.raw`\dfrac{\sigma_{bag}}{\sigma_y}=1-0.412\,(\lambda_b-0.2)\quad(0.2<\lambda_b\le\sqrt2)`}</FitTex>
-              <Tex>{'\\lambda_b\\le0.2'}</Tex> なら下げない(1)。
-            </li>
-            <li>
-              安全率 1.7 で割ったものが基準の表。SM400 なら
-              <FitTex block className="text-sm">{String.raw`\sigma_{bagy}=140-2.4\left(\dfrac{l}{b}-4.5\right)\ \text{N/mm}^2\quad(4.5<l/b\le30)`}</FitTex>
-            </li>
-          </ol>
-          <FigLTB n="" compact />
-          <ul className="mt-1 space-y-0.5 text-xs leading-relaxed">
-            <li>
-              弱軸まわりの曲げは横倒れしない。上限値 <Tex>{'\\sigma_{bao}'}</Tex> で照査する
-            </li>
-            <li>箱形断面・π形断面と、床版で直接固定された圧縮フランジは下げない(上限値のまま。この映像の柱の例は箱形なので σy)</li>
-          </ul>
-          <div className="mt-1 flex items-start justify-between gap-2">
-            <p className="text-[11px] leading-relaxed text-ink-dim">
-              出典: 土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」pp.40–43(道路橋示方書 表-3.2.3)。出典の記号 α を、はり柱の α と区別して λb と書いています。
-            </p>
-            <DeriveLink id="ds-lt" />
-          </div>
-        </Box>
-      </SymScope>
     );
   if (scene === 3)
     return (
@@ -345,6 +302,9 @@ const LAB7_0: Lab7 = { lamY: 0.6, lamZ: 1.0, R: 0.9, n: 0.2, cy: 0.2, cz: 0.08 }
 const SY7 = 355;
 const abs7 = (r: number) => `${r.toFixed(2)}(${Math.round(r * SY7)} N/mm²)`;
 
+/** 画面の場面 → 3D の場面(横倒れ座屈の場面 5 は応用編 A1 へ移した) */
+const MAP3D = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10];
+
 export default function Stage7() {
   const [scene, setScene] = useState(0);
   const [lab, setLab] = useState<Lab7>(LAB7_0);
@@ -352,8 +312,9 @@ export default function Stage7() {
   const go = (n: number) => {
     const next = Math.max(0, Math.min(SCENES.length - 1, n));
     setScene(next);
-    show.current?.setScene(next);
+    show.current?.setScene(MAP3D[next]);
   };
+  const s3 = MAP3D[scene];
   const change = (p: Partial<Lab7>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -380,9 +341,9 @@ export default function Stage7() {
       hint="柱とはりの絵は、しくみを示す模式図です(曲がり・ねじれは見やすく誇張。色は応力の向きと大きさの目安)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
         <>
-          <Side scene={scene} />
-          {scene !== 2 && scene !== 9 && scene < 10 && (
-            <StressLegend note={scene === 5 ? 'はりの色 = 強軸まわりの曲げ。上のフランジが圧縮、下が引張。' : scene === 8 ? '柱の色 = 軸力の引張 + 曲げ。曲げの圧縮が打ち消される。' : '柱の色 = 軸力の圧縮 + 曲げ。曲がりの外側ほど圧縮が減り、引張になる。'} />
+          <Side scene={s3} />
+          {s3 !== 2 && s3 !== 9 && s3 < 10 && (
+            <StressLegend note={s3 === 8 ? '柱の色 = 軸力の引張 + 曲げ。曲げの圧縮が打ち消される。' : '柱の色 = 軸力の圧縮 + 曲げ。曲がりの外側ほど圧縮が減り、引張になる。'} />
           )}
         </>
       }

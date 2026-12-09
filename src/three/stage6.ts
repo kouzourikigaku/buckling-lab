@@ -615,10 +615,10 @@ export class Stage6Show extends ShowBase {
       const load = p * (1 - 0.6 * thin);
       this.box.update({ Dx, Al, m: 8, mode: 'panel', load, sig: { avg: 0.75 * load, el: thin > 0 ? 0.75 * 0.35 * (1 - 0.6 * thin) : undefined, bx: KB * Dx } });
     } else {
-      // 計算へ(3D の場面10): 箱形の柱をゆっくり回して見せる。③軸力と曲げの組合せは映像7
+      // 計算へ(3D の場面10): 箱形の柱をゆっくり回して見せる。③軸力と曲げの組合せはA2
       this.show(this.gOne);
       this.box.update(still);
-      this.caption = '①②の数字は計算ツールで。③ 軸力と曲げの組合せは映像7';
+      this.caption = '①②の数字は計算ツールで。③ 軸力と曲げの組合せはA2';
       this.look(0, 2.3, 2.6, 3.4, 28 + Math.sin(c * 0.3) * 10, 12);
     }
   }

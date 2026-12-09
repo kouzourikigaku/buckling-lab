@@ -9,19 +9,21 @@ import Stage6 from './stages/Stage6.tsx';
 import Stage7 from './stages/Stage7.tsx';
 import Stage8 from './stages/Stage8.tsx';
 import MapA0 from './stages/MapA0.tsx';
-import { MAP_NO } from './ui/lessons.tsx';
+import StageA1 from './stages/StageA1.tsx';
+import { MAP_NO, TAGS } from './ui/lessons.tsx';
 import { SymScope } from './ui/Tex.tsx';
 import { OVER_CURV, OVER_WEB } from './ui/symbols.ts';
 
-/** tag はナビに出す番号(地図は「A0」)。並びは lessons.tsx の ORDER と同じ */
-const STAGES: { no: number; title: string; sub: string; tag?: string }[] = [
+/** ナビの並びは lessons.tsx の ORDER と同じ。応用編の番号は TAGS(A0〜) */
+const STAGES: { no: number; title: string; sub: string }[] = [
   { no: 1, title: '曲げとテコ', sub: 'なぜ H形なのか' },
   { no: 2, title: 'オイラー座屈', sub: '全体座屈の式' },
   { no: 3, title: '理想と現実', sub: '理論より早い理由' },
   { no: 4, title: '設計曲線', sub: 'λ と設計式' },
   { no: 5, title: '板の座屈', sub: '局部座屈の式と R' },
   { no: 6, title: '座屈の照査', sub: '局部座屈と全体座屈' },
-  { no: MAP_NO, title: '座屈照査の地図', sub: '応用編の全体像', tag: 'A0' },
+  { no: MAP_NO, title: '座屈照査の地図', sub: '応用編の全体像' },
+  { no: 10, title: '横倒れ座屈', sub: 'はりが倒れる' },
   { no: 7, title: 'はり柱', sub: '軸力 + 曲げ' },
   { no: 8, title: '桁の腹板', sub: '曲げ + せん断' },
 ];
@@ -139,7 +141,7 @@ export default function App() {
             className={`rounded-xl border-2 px-4 py-1.5 text-left transition-colors ${movie ? 'border-comp bg-comp text-white' : 'border-comp bg-studio-900 text-comp'}`}
           >
             <span className="block text-[15px] font-bold leading-tight">映像で学ぶ</span>
-            <span className="block text-[11px] leading-tight opacity-80">{STAGES.filter((s) => !s.tag).length}本・全体 {pct(all)}</span>
+            <span className="block text-[11px] leading-tight opacity-80">{STAGES.filter((s) => s.no !== MAP_NO).length}本・全体 {pct(all)}</span>
           </button>
           <button
             onClick={() => (movie ? openDoc() : undefined)}
@@ -172,7 +174,7 @@ export default function App() {
                   }`}
                 >
                   <span className="block text-[15px] font-bold leading-tight">
-                    <span className="mr-1 text-xs opacity-60">{s.tag ?? s.no}</span>
+                    <span className="mr-1 text-xs opacity-60">{TAGS[s.no] ?? s.no}</span>
                     {s.title}
                   </span>
                   <span className="block text-[11px] leading-tight opacity-70">{s.sub}</span>
@@ -208,6 +210,8 @@ export default function App() {
           <Stage6 />
         ) : stage === MAP_NO ? (
           <MapA0 />
+        ) : stage === 10 ? (
+          <StageA1 />
         ) : stage === 7 ? (
           <Stage7 />
         ) : (
@@ -228,7 +232,7 @@ export default function App() {
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold leading-tight">映像に戻る</span>
             <span className="block truncate text-[11px] leading-tight opacity-90">
-              {st.tag ?? `映像${stage}`}「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
+              {TAGS[stage] ?? `映像${stage}`}「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
             </span>
           </span>
         </button>

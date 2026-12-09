@@ -103,6 +103,19 @@ export const LESSONS: Record<number, Lesson> = {
       { q: '照査①を満たせば、照査②は確かめなくてよいか。', a: 'よくありません。①は部材全体、②は最も圧縮される角の板の局部座屈を見ます。条件によって、どちらが厳しくなるかが変わります。' },
     ],
   },
+  10: {
+    title: 'はりの横倒れ座屈',
+    goals: ['曲げられたはりが、ねじれながら横へ倒れる理由', '横に止めた点の間隔 l とフランジ幅 b から、曲げの限界値を下げるしくみ'],
+    points: [
+      '曲げで押される上のフランジは、押される柱と同じ。横へ逃げようとし、下のフランジは引張でまっすぐなので、はりはねじれる。',
+      '止めた点の間隔 l が柱の長さにあたる。l/b から λb を出し、柱と同じ形の線で曲げの限界値を下げる。',
+      '床版で直接固定された圧縮フランジ・箱形断面・弱軸の曲げでは、横倒れで下げない。',
+    ],
+    quiz: [
+      { q: '横倒れしそうなはりで、フランジの幅 b を変えずに強くするには?', a: '圧縮フランジを横に止める点を増やし、間隔 l を短くします。l/b が小さくなり、λb が下がります。' },
+      { q: '同じ断面のはりで、上のフランジが床版で固定されている場合は?', a: '横へ出られないので横倒れは起きず、曲げの限界値は下げません。' },
+    ],
+  },
   8: {
     title: '桁の腹板',
     goals: ['腹板がせん断で斜めに波打つ理由', '補剛材で区切ると強くなる理由と、座屈の条件と強度の照査の違い'],
@@ -124,15 +137,18 @@ export const LESSON_COUNT = Object.keys(LESSONS).length;
 export const openStageNo = (n: number) => window.dispatchEvent(new CustomEvent('open-stage', { detail: n }));
 
 /** 章の並び(App の中の番号)。9 は応用編の入口の「座屈照査の地図」で、基本編6 の次に置く */
-export const ORDER = [1, 2, 3, 4, 5, 6, 9, 7, 8];
+export const ORDER = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8];
 export const MAP_NO = 9;
+/** 応用編の章の呼び方(App の中の番号 → A0〜)。基本編は「映像1〜6」 */
+export const TAGS: Record<number, string> = { 9: 'A0', 10: 'A1', 7: 'A2', 8: 'A3' };
+/** 章の呼び方「映像3「理想と現実」」「A1「はりの横倒れ座屈」」 */
+export const chapterName = (n: number) => `${TAGS[n] ?? `映像${n}`}「${n === MAP_NO ? '座屈照査の地図' : LESSONS[n]?.title ?? ''}」`;
 const nextOf = (no: number) => ORDER[ORDER.indexOf(no) + 1];
 
 /** 次の章の名前。最後の映像の次は、補足「式と Q&A」の最初の章 */
 export function nextChapterName(no: number) {
   const n = nextOf(no);
-  if (n === MAP_NO) return '応用編「座屈照査の地図」';
-  return n && LESSONS[n] ? `映像${n}「${LESSONS[n].title}」` : '補足「式と Q&A」';
+  return n ? chapterName(n) : '補足「式と Q&A」';
 }
 
 /** 次の章を開く(次の映像。最後の映像の次は補足の最初の章) */
@@ -182,8 +198,8 @@ export function LessonWrap({ no, onRestart }: { no: number; onRestart: () => voi
   const l = LESSONS[no];
   if (!l) return null;
   return (
-    <section className="mt-4 rounded-2xl border-2 border-studio-600 bg-studio-900 p-3 sm:p-4" aria-label={`映像${no} のまとめ`}>
-      <h3 className="text-base font-bold">映像{no} のまとめ</h3>
+    <section className="mt-4 rounded-2xl border-2 border-studio-600 bg-studio-900 p-3 sm:p-4" aria-label={`${TAGS[no] ?? `映像${no}`} のまとめ`}>
+      <h3 className="text-base font-bold">{TAGS[no] ?? `映像${no}`} のまとめ</h3>
       <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
         {l.points.map((p) => (
           <li key={p}>{p}</li>

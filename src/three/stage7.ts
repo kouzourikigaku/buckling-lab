@@ -225,10 +225,10 @@ function ampPts(f: (r: number) => number, rMax: number) {
 }
 
 // ---- H形のはり(横倒れ座屈)。x の向きに長く、y が上、z が横 ----
-const HB = { L: 6, h: 0.9, bf: 0.7, y0: 1.5 };
-class HBeam {
+export const HB = { L: 6, h: 0.9, bf: 0.7, y0: 1.5 };
+export class HBeam {
   group = new THREE.Group();
-  private plates: { mesh: THREE.Mesh; base: Float32Array; map: (px: number, py: number) => [number, number, number] }[] = [];
+  plates: { mesh: THREE.Mesh; base: Float32Array; map: (px: number, py: number) => [number, number, number] }[] = [];
   private tmp = new Float32Array(3);
   private load: THREE.Group;
 
@@ -261,7 +261,7 @@ class HBeam {
   }
 
   /** v: 下へのたわみ、u: 横へのずれ、phi: ねじれ(中央の値、rad)。m: 曲げの応力の大きさ(σ/σy、上の縁が圧縮) */
-  update(v: number, u: number, phi: number, m: number, loadLen: number) {
+  update(v: number, u: number, phi: number, m: number, loadLen: number, waves = 1) {
     const { L, h, y0 } = HB;
     for (const pl of this.plates) {
       const p = pl.mesh.geometry.attributes.position as THREE.BufferAttribute;
@@ -269,9 +269,11 @@ class HBeam {
       for (let k = 0; k < p.count; k++) {
         const [x, ys, zs] = pl.map(pl.base[k * 3], pl.base[k * 3 + 1]);
         const sn = Math.sin(Math.PI * (x / L + 0.5));
-        const f = phi * sn;
+        // 横へのずれ・ねじれは、横に止めた点の間ごとの山(waves 個)
+        const sw = waves === 1 ? sn : Math.sin(Math.PI * waves * (x / L + 0.5));
+        const f = phi * sw;
         const y = ys * Math.cos(f) - zs * Math.sin(f) - v * sn;
-        const z = ys * Math.sin(f) + zs * Math.cos(f) + u * sn;
+        const z = ys * Math.sin(f) + zs * Math.cos(f) + u * sw;
         p.setXYZ(k, x, y0 + y, z);
         writeStressColor(this.tmp, 0, Math.max(-1, Math.min(1, m * sn * (ys / (h / 2)))), 1, STEEL);
         ca[k * 3] = this.tmp[0];

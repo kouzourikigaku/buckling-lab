@@ -1,3 +1,4 @@
+import { TAGS } from '../ui/lessons.tsx';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { FitTex, Tex } from '../ui/Tex.tsx';
@@ -250,7 +251,7 @@ export function Toc({ items }: { items: [string, string][] }) {
 export function MovieLink(props: { n: number; label: string; onStage: (n: number) => void }) {
   return (
     <button onClick={() => props.onStage(props.n)} className="mt-3 mr-2 inline-flex items-center gap-2 rounded-lg border border-comp bg-studio-900 px-3 py-2 text-sm font-bold text-comp">
-      ▶ 映像{props.n}で見る: {props.label}
+      ▶ {TAGS[props.n] ?? `映像${props.n}`}で見る: {props.label}
     </button>
   );
 }

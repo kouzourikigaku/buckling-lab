@@ -325,7 +325,7 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
       <SymScope over={OVER_LTB}>
       <Section id="ds-lt" goal={String.raw`\dfrac{\sigma_{bag}}{\sigma_y}=1-0.412\,(\lambda_b-0.2)`} needs={[['ds-c2', '柱② λ'], ['ds-b2', '軸力×曲げ② σbgy']]} no="横倒れ" title="強軸まわりの曲げの限界値を、横倒れ座屈で下げる" lead="(21) の σbgy の出し方。柱の λ と同じ作りの物差し λb を l/b から作り、1本の直線で下げる。">
         <P>
-          H形・I形のはりを強軸まわりに曲げると、圧縮される側のフランジが横へはらみ、はりがねじれながら倒れることがあります(横倒れ座屈。映像7)。圧縮フランジを、横に動かない点(対傾構・横構・床版など)で止めた間隔を l、そのフランジの幅を b とすると、l/b が大きいほど倒れやすくなります。下げ方は、柱のときと同じ3段です。
+          H形・I形のはりを強軸まわりに曲げると、圧縮される側のフランジが横へはらみ、はりがねじれながら倒れることがあります(横倒れ座屈。A1)。圧縮フランジを、横に動かない点(対傾構・横構・床版など)で止めた間隔を l、そのフランジの幅を b とすると、l/b が大きいほど倒れやすくなります。下げ方は、柱のときと同じ3段です。
         </P>
         <Step n={1} title="理想のはりが倒れる応力を、l/b で近似する">
           <Eq tex={String.raw`\begin{gathered}\sigma_{cr}\approx\dfrac{\pi^2E}{4K^2\,(l/b)^2}\\ K=2\ \left(\dfrac{A_w}{A_c}\le2\right)\\ K=\sqrt{3+\dfrac{A_w}{2A_c}}\ \left(\dfrac{A_w}{A_c}>2\right)\end{gathered}`} note="Aw は腹板、Ac は圧縮フランジの断面積。オイラー座屈応力 π²E/(l/r)² の r の代わりに、フランジの幅 b を物差しにした形。腹板が大きいほど K が大きく、倒れやすい。" />
@@ -342,9 +342,9 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
           <Eq tex={String.raw`\begin{gathered}\sigma_{ba}=140-1.2\left(K\,\dfrac{l}{b}-9\right)\\ =140-2.4\left(\dfrac{l}{b}-4.5\right)\\ (\text{N/mm}^2,\ 4.5<l/b\le30)\end{gathered}`} note="l/b ≦ 4.5 では 140(= 235/1.7 を丸めた値)。表は板厚・鋼種・Aw/Ac で分かれる。箱形断面・π形断面と、床版で直接固定された圧縮フランジは、横倒れで下げず上限値を使う。" />
         </Step>
         <Callout tone="check" title="出典と、この節の位置づけ">
-          式の形・係数 0.412・√2・K・表の式は、土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」(野上邦栄、平成18年)pp.40–43 の説明(道路橋示方書 表-3.2.3(a)(b))によります。平成24年版の表の値は、同版の II 3.2.1 で確認してください。座屈ラボの柱の例(映像7)は箱形断面なので、横倒れでは下げていません(σbgy = σy)。
+          式の形・係数 0.412・√2・K・表の式は、土木学会 鋼構造委員会 座屈基礎講座「道路橋示方書と座屈設計事項」(野上邦栄、平成18年)pp.40–43 の説明(道路橋示方書 表-3.2.3(a)(b))によります。平成24年版の表の値は、同版の II 3.2.1 で確認してください。座屈ラボの柱の例(A2)は箱形断面なので、横倒れでは下げていません(σbgy = σy)。
         </Callout>
-        <MovieLink n={7} label="はり柱(横倒れ座屈)" onStage={onStage} />
+        <MovieLink n={10} label="はりの横倒れ座屈" onStage={onStage} />
       </Section>
       </SymScope>
 

@@ -65,7 +65,7 @@ export default function Symbols() {
           [T('U'), '使用割合の合計(3項の和)', 'U ≦ 1 で限界内。余裕の倍率 = 1/U'],
         ]}
       />
-      <Sub>桁の腹板(曲げ+せん断。映像8)</Sub>
+      <Sub>桁の腹板(曲げ+せん断。A3)</Sub>
       <SymScope over={OVER_WEB}>
       <Table
         head={['記号', '意味', '補足']}

@@ -89,7 +89,7 @@ export default function Overview({ go, onStage }: { go: (t: string) => void; onS
           <Eq n="13" tex={String.raw`-\sigma_t+\sigma_{bcy}+\sigma_{bcz}\le\sigma_{cl}`} note="圧縮の縁の局部座屈。" />
         </Step>
         <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-          (7)(8)(10)〜(13)の形は、道路橋示方書(平成24年版)II 4.3(式4.3.1〜4.3.9)と同じです(ダム・堰施設技術基準 3-2-7 も同じ形)。記号は座屈ラボの書き方(σcz・σbgy・σb0・σcl)にそろえました(出典では σcaz・σbagy・σbao・σcal)。道路橋示方書の令和7年版(部分係数法)の形は、映像7 の「基準の版」の場面にあります。
+          (7)(8)(10)〜(13)の形は、道路橋示方書(平成24年版)II 4.3(式4.3.1〜4.3.9)と同じです(ダム・堰施設技術基準 3-2-7 も同じ形)。記号は座屈ラボの書き方(σcz・σbgy・σb0・σcl)にそろえました(出典では σcaz・σbagy・σbao・σcal)。道路橋示方書の令和7年版(部分係数法)の形は、A2 の「基準の版」の場面にあります。
         </p>
         <Callout tone="warn" title="適用条件">
           αy &gt; 0、αz &gt; 0(σc が 0.8σe より小さいこと)。軸力が増えると α が小さくなり、曲げの使用割合が大きくなります。
