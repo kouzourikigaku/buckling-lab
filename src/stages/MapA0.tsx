@@ -200,14 +200,13 @@ export default function MapA0() {
         }}
         aria-pressed={on}
         className={`flex w-full items-center rounded-lg border bg-white shadow-sm transition ${
-          wide ? 'flex-row gap-2 px-2 py-1.5 text-left' : 'flex-col gap-0.5 px-1 py-1.5 text-center sm:flex-row sm:gap-1.5 sm:px-1.5 sm:text-left'
+          wide ? 'min-h-[87px] flex-row gap-1.5 px-1.5 py-1.5 text-left sm:min-h-0' : 'flex-col gap-0.5 px-1 py-1.5 text-center sm:flex-row sm:gap-1.5 sm:px-1.5 sm:text-left'
         } ${on ? 'ring-2' : lit(x) ? 'ring-2 ring-yield' : 'hover:shadow'}`}
         style={{ borderColor: on ? col : '#d5dce8', borderLeftWidth: 4, borderLeftColor: col, ...(on ? { boxShadow: `0 0 0 2px ${col}`, background: `${col}12` } : {}) }}
       >
         <Pict id={x.id} color={col} />
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-bold leading-tight sm:text-[12px]">{x.name}</span>
-          {wide && <span className="block text-[10px] leading-tight text-ink-dim">板の波打ち × 柱の曲がり。板と部材の両方にまたがる</span>}
           <span
             className={`mt-1 inline-block rounded-full px-1.5 text-[10px] font-bold leading-4 ${basic ? 'bg-studio-800 text-ink-dim' : 'text-white'}`}
             style={basic ? undefined : { background: chColor(x.ch.no!) }}
@@ -216,8 +215,10 @@ export default function MapA0() {
           </span>
         </span>
         {wide && (
-          <span className="hidden shrink-0 text-[10px] font-bold text-ink-dim sm:block" aria-hidden>
-            板 ⟷ 部材
+          <span className="shrink-0 text-[10px] font-bold leading-tight text-ink-dim" aria-hidden>
+            板 ⟷
+            <br />
+            部材
           </span>
         )}
       </button>
