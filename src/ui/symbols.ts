@@ -230,6 +230,56 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
     body: '合成応力度の照査(道示 II 11.2.5)で、許容引張応力度 σa と比べます。腹板の垂直補剛材の間隔の式(11.4.3)の σ は、腹板の縁の圧縮応力度です。',
     see: ['combined'],
   },
+  s_gl: {
+    title: 'γl(縦リブの剛比)',
+    short: '縦リブ1本の曲げの硬さを、板の硬さで割った値。',
+    body: 'γl = Il/(bt³/11)。Il は縦リブ1本の断面二次モーメント、b は補剛板の全幅、t は板厚。この値が必要剛比 γl,req 以上なら、板全体(リブごと)の座屈より先にリブの間のパネルが座屈し、リブが節として働きます(A5)。それ以上硬くしても強くはなりません。',
+    sym: 'γl = Il/(bt³/11)',
+    see: ['stiff'],
+  },
+  s_dl: {
+    title: 'δl(縦リブの断面積比)',
+    short: '縦リブ1本の断面積を、板の断面積 bt で割った値。',
+    body: 'δl = Al/(bt)。リブも押す力を受けるので、その分だけ板全体の座屈係数 kF を下げ、必要剛比を上げます(A5)。',
+    sym: 'δl = Al/(bt)',
+  },
+  s_np: {
+    title: 'n(パネルの数)',
+    short: '縦リブで区切られた、補剛板のパネルの数(縦リブの本数 + 1)。',
+    body: 'リブが節として働けば、幅 b の板が幅 b/n の板 n 枚に分かれます。幅が 1/n なので座屈係数は kR = 4n²、幅厚比パラメータは RR = R/n になります(A5)。',
+    sym: 'n = 縦リブの本数 + 1',
+  },
+  s_kRF: {
+    title: 'kR・kF(補剛板の座屈係数)',
+    short: 'kR はリブの間のパネルの、kF は板全体(リブごと)の座屈係数。',
+    body: 'どちらも補剛板の全幅 b を基準に書いた値です。kR = 4n²(パネル1枚の k = 4 を、幅 b/n で書き直した値)。kF は縦横比 α、リブの剛比 γl、断面積比 δl から決まり、γl が大きいほど大きい。kF が kR に届くと、パネルが先に座屈します(A5)。',
+    sym: 'kR = 4n²',
+    see: ['local'],
+  },
+  s_RRF: {
+    title: 'RR・RF(補剛板の幅厚比パラメータ)',
+    short: 'RR はリブの間のパネルの、RF は板全体の幅厚比パラメータ。',
+    body: 'R = (b/t)√{12(1 − ν²)σy/(π²kE)} の k に kR・kF を入れたもの。リブが十分に硬ければ RR で強さが決まります。RR ≦ 0.5 なら必要剛比のリブは求められません(A5)。',
+    sym: 'RR = R/n(リブが節のとき)',
+    see: ['R', 'local'],
+  },
+  s_Al: {
+    title: 'Il・Al(縦リブ1本の断面)',
+    short: '縦リブ1本の断面二次モーメントと断面積。',
+    body: 'Il は板の表面を軸にした、リブ1本の断面二次モーメント。Al はリブ1本の断面積(A5)。',
+  },
+  s_alphaP: {
+    title: 'α(補剛板の縦横比)',
+    short: '補剛板の長さ a(横リブ・ダイアフラムの間隔)を、全幅 b で割った値。',
+    body: 'α = a/b。α が小さいほど板全体は座屈しにくい。必要剛比の式は α の大きさで2つに分かれます(A5)。',
+    sym: 'α = a/b',
+  },
+  s_scrSt: {
+    title: 'σcr(補剛板の座屈の強さ)',
+    short: '補剛板が耐えられる圧縮応力(局部座屈の限界値)。',
+    body: 'RR から σcr/σy を選びます。RR ≦ 0.5 で 1、0.5〜1.0 で 1.5 − RR、1.0〜1.4 で 0.5/RR²。初めの反りや残留応力を見込んだ、安全率を含まない値です(A5)。',
+    see: ['R', 'local'],
+  },
   s_gam: {
     title: 'γv・γh(補剛材の必要剛比)',
     short: '補剛材が枠として働くために必要な剛さの、腹板に対する比。',
@@ -533,6 +583,11 @@ const SYMS: Sym[] = [
   { key: 'tau', re: `${g('tau', 'b')}|${g('tau')}`, id: 's_tau' },
   { key: 'sa', re: g('sigma', 'a'), id: 's_sab' },
   { key: 'sbw', re: g('sigma', 'b'), id: 's_sbw' },
+  { key: 'gl', re: `\\\\gamma_(?:\\{l(?:,\\\\text\\{req\\})?\\}|l(?![a-zA-Z]))`, id: 's_gl' },
+  { key: 'dl', re: `\\\\delta_(?:\\{l\\}|l(?![a-zA-Z]))`, id: 's_dl' },
+  { key: 'kRF', re: `k_(?:\\{[RF]\\}|[RF](?![a-zA-Z]))`, id: 's_kRF' },
+  { key: 'RRF', re: `R_(?:\\{[RF]\\}|[RF](?![a-zA-Z]))`, id: 's_RRF' },
+  { key: 'Al', re: `[IA]_(?:\\{l\\}|l(?![a-zA-Z]))`, id: 's_Al' },
   { key: 'gam', re: `${g('gamma', 'v')}|${g('gamma', 'h')}`, id: 's_gam' },
   { key: 'ktau', re: `k_(?:\\\\tau|\\{\\\\tau\\})`, id: 's_k' },
   { key: 'sy', re: g('sigma', 'y'), id: 's_sy' },
@@ -590,6 +645,7 @@ const SYMS: Sym[] = [
   { key: 'c', re: W('c'), id: 's_c' },
   { key: 's', re: W('s'), id: 's_s' },
   { key: 'm', re: W('m'), id: 's_m' },
+  { key: 'n', re: W('n'), id: '' },
   { key: 'W', re: L('W'), id: 's_W' },
   { key: 'eps', re: `${g('varepsilon')}|${g('epsilon')}`, id: 's_eps' },
   { key: 'theta', re: g('theta'), id: 's_theta' },
@@ -607,8 +663,8 @@ export function tagSymbols(tex: string, over?: SymOverride): string {
   return tex.replace(RE, (m: string, ...groups: unknown[]) => {
     const i = groups.findIndex((v, j) => j < SYMS.length && v !== undefined);
     const s = SYMS[i];
-    if (!s || !s.id) return m;
-    const id = over && s.key in over ? over[s.key] : s.id;
+    if (!s) return m;
+    const id = over && s.key && s.key in over ? over[s.key] : s.id;
     return id ? `\\htmlData{sym=${id}}{${m}}` : m;
   });
 }
@@ -621,3 +677,5 @@ export const OVER_IMP: SymOverride = { alpha: 's_alphaImp' };
 export const OVER_LTB: SymOverride = { scr: 's_scrLt' };
 /** A3: σcr はパネルの座屈応力 */
 export const OVER_WEB: SymOverride = { scr: 's_scrw' };
+/** A5: n はパネルの数、α は縦横比、σcr は補剛板の座屈の強さ */
+export const OVER_STIFF: SymOverride = { n: 's_np', alpha: 's_alphaP', scr: 's_scrSt' };

@@ -10,6 +10,7 @@ import Stage7 from './stages/Stage7.tsx';
 import Stage8 from './stages/Stage8.tsx';
 import MapA0 from './stages/MapA0.tsx';
 import StageA1 from './stages/StageA1.tsx';
+import StageA5 from './stages/StageA5.tsx';
 import { MAP_NO, TAGS } from './ui/lessons.tsx';
 import { SymScope } from './ui/Tex.tsx';
 import { OVER_CURV, OVER_WEB } from './ui/symbols.ts';
@@ -26,6 +27,7 @@ const STAGES: { no: number; title: string; sub: string }[] = [
   { no: 10, title: '横倒れ座屈', sub: 'はりが倒れる' },
   { no: 7, title: 'はり柱', sub: '軸力 + 曲げ' },
   { no: 8, title: '桁の腹板', sub: '寸法で決める' },
+  { no: 11, title: '補剛板', sub: 'リブで区切る' },
 ];
 /** ナビの区切り: 基本編(軸力だけ)と応用編(力の種類を足す) */
 const PARTS: Record<number, [string, string]> = { 1: ['基本編', '軸力だけ'], [MAP_NO]: ['応用編', '力を足す'] };
@@ -210,6 +212,8 @@ export default function App() {
           <Stage6 />
         ) : stage === MAP_NO ? (
           <MapA0 />
+        ) : stage === 11 ? (
+          <StageA5 />
         ) : stage === 10 ? (
           <StageA1 />
         ) : stage === 7 ? (

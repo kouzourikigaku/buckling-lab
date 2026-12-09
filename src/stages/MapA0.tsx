@@ -132,7 +132,7 @@ const ITEMS: Item[] = [
     id: 11, force: 'rib', scale: 'plate', name: '補剛板の座屈',
     what: '縦リブで区切った板。リブが硬ければリブの間だけが波打ち、柔らかいと板全体が波打つ。',
     check: 'リブの必要な硬さ(剛比)と、リブの間の板の局部座屈(基準の扱いは、その章で出典を確かめる)。',
-    ch: { label: 'A5 補剛板', planned: true }, parts: ['pierPlate'],
+    ch: { no: 11, label: 'A5 補剛板' }, parts: ['pierPlate'],
   },
 ];
 

@@ -129,6 +129,19 @@ export const LESSONS: Record<number, Lesson> = {
       { q: '座屈の条件と強度の条件は、なぜ両方要るのか。', a: '座屈は板の形が安定を保てるか、強度は材料そのものが降伏しないかを見るからです。薄い腹板では座屈が、厚い腹板では強度が先に問題になりえます。' },
     ],
   },
+  11: {
+    title: '補剛板',
+    goals: ['縦リブで区切ると、広い薄い板が強くなる理由', 'リブに必要な硬さと、補剛板の強さの決め方'],
+    points: [
+      'リブが節として働けば、幅 b の板が幅 b/n の板 n 枚になる。座屈係数は 4n²、幅厚比パラメータ RR は 1/n。',
+      'リブが柔らかいと、リブごと板全体が座屈する。必要剛比 γl,req 以上の硬さで、リブの間のパネルが先に座屈する。それ以上硬くしても強くはならない。',
+      '強さは RR で決める。リブのない板より控えめな線(0.5 < RR ≦ 1.0 で 1.5 − RR)で、RR ≦ 1.4 の範囲で使う。',
+    ],
+    quiz: [
+      { q: 'リブを必要剛比の3倍の硬さにした。強さは3倍になる?', a: 'なりません。必要剛比でリブはすでに節として働き、パネルが先に座屈します。強さは RR で決まり、それ以上は増えません。' },
+      { q: '同じ板で、縦リブを3本から5本に増やすと?', a: 'パネルの数 n が 4 から 6 になり、パネルの幅が狭くなります。RR が 2/3 倍になって強さが上がります(リブは必要剛比以上の硬さとして)。' },
+    ],
+  },
 };
 
 export const LESSON_COUNT = Object.keys(LESSONS).length;
@@ -137,10 +150,10 @@ export const LESSON_COUNT = Object.keys(LESSONS).length;
 export const openStageNo = (n: number) => window.dispatchEvent(new CustomEvent('open-stage', { detail: n }));
 
 /** 章の並び(App の中の番号)。9 は応用編の入口の「座屈照査の地図」で、基本編6 の次に置く */
-export const ORDER = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8];
+export const ORDER = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8, 11];
 export const MAP_NO = 9;
 /** 応用編の章の呼び方(App の中の番号 → A0〜)。基本編は「映像1〜6」 */
-export const TAGS: Record<number, string> = { 9: 'A0', 10: 'A1', 7: 'A2', 8: 'A3' };
+export const TAGS: Record<number, string> = { 9: 'A0', 10: 'A1', 7: 'A2', 8: 'A3', 11: 'A5' };
 /** 章の呼び方「映像3「理想と現実」」「A1「はりの横倒れ座屈」」 */
 export const chapterName = (n: number) => `${TAGS[n] ?? `映像${n}`}「${n === MAP_NO ? '座屈照査の地図' : LESSONS[n]?.title ?? ''}」`;
 const nextOf = (no: number) => ORDER[ORDER.indexOf(no) + 1];
