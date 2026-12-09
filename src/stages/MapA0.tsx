@@ -119,14 +119,14 @@ const ITEMS: Item[] = [
   {
     id: 10, force: 'point', scale: 'plate', name: '集中荷重による腹板の座屈',
     what: '支点の反力など、狭い所に集まった力の下で、腹板がつぶれるように波打つ。',
-    check: '集中荷重の位置に補剛材を置いて受けるかどうかを含め、その章で基準の扱いを確かめる。',
-    ch: { label: 'A4 集中荷重と支点上補剛材', planned: true }, parts: ['support'],
+    check: '支点や横桁の取付部など荷重の集まる点には垂直補剛材を設け、補剛材で受ける。',
+    ch: { no: 13, label: 'A4 集中荷重と支点上補剛材' }, parts: ['support'],
   },
   {
     id: 9, force: 'point', scale: 'member', name: '支点上補剛材の座屈',
     what: '支点の反力を受ける補剛材が、柱のように曲がって逃げる。',
-    check: '補剛材と腹板の一部を、柱として照査する(有効な幅などは、その章で出典を確かめる)。',
-    ch: { label: 'A4 集中荷重と支点上補剛材', planned: true }, parts: ['support'],
+    check: '補剛材 + 両側に腹板厚の 12 倍までの腹板を柱とし、有効座屈長 = 桁高の 1/2 で照査する。',
+    ch: { no: 13, label: 'A4 集中荷重と支点上補剛材' }, parts: ['support'],
   },
   {
     id: 11, force: 'rib', scale: 'plate', name: '補剛板の座屈',

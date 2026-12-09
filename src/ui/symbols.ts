@@ -291,6 +291,32 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
     short: '今の荷重を何倍すると骨組が座屈するか。',
     body: '|KE + κKG| = 0 を満たす最小の κ。各部材の座屈荷重は「その部材の軸力 × κ」で、これから有効座屈長を逆算します(A6)。',
   },
+  s_AsAe: {
+    title: 'As・Ae(補剛材の断面積・柱としての有効断面積)',
+    short: 'As は支点上の補剛材の断面積、Ae はそれに腹板の一部を足した、柱としての断面積。',
+    body: 'Ae = 補剛材の断面 + 取付部から両側に腹板厚の 12 倍までの腹板。ただし Ae は As の 1.7 倍まで(A4)。',
+    sym: 'Ae = As + 24tw²(≦ 1.7As)',
+  },
+  s_tw: {
+    title: 'tw(腹板の板厚)',
+    short: '桁の腹板の厚さ。',
+    body: '支点上の補剛材の柱では、取付部から両側に 12tw までの腹板を断面に数えます(A4)。',
+  },
+  s_bsts: {
+    title: 'bs・ts(補剛材の幅・板厚)',
+    short: '垂直補剛材1枚の、腹板から張り出した幅と、その板厚。',
+    body: '垂直補剛材の幅は 腹板高/30 + 50 mm 以上、板厚は幅の 1/13 以上(平成29年版の技術基準 13.4.4)。支点上では腹板の両側に1枚ずつ付けます(A4)。',
+  },
+  s_hg: {
+    title: 'h(桁高)',
+    short: '桁の高さ。支点上の補剛材の柱の有効座屈長は h/2。',
+    body: '上下のフランジと周りの腹板が補剛材を支えるので、柱の長さを桁高の半分とみなします(A4)。座屈ラボでは腹板の高さで代用しています。',
+  },
+  s_Pr: {
+    title: 'P(支点反力)',
+    short: '支承から桁に上向きに働く力。支点上の補剛材の柱を押す力。',
+    body: '補剛材が全集中荷重を受けるものとして、補剛材と腹板の溶接も設計します(A4)。',
+  },
   s_gam: {
     title: 'γv・γh(補剛材の必要剛比)',
     short: '補剛材が枠として働くために必要な剛さの、腹板に対する比。',
@@ -602,6 +628,9 @@ const SYMS: Sym[] = [
   { key: 'Icb', re: `I_(?:\\{[cb]\\}|[cb](?![a-zA-Z]))`, id: 'I' },
   { key: 'KEG', re: `K_(?:\\{[EG]\\}|[EG](?![a-zA-Z]))`, id: 's_KEG' },
   { key: 'kappa', re: `\\\\kappa(?![a-zA-Z])`, id: 's_kappa' },
+  { key: 'AsAe', re: `A_(?:\\{[se]\\}|[se](?![a-zA-Z]))`, id: 's_AsAe' },
+  { key: 'tw', re: `t_(?:\\{w\\}|w(?![a-zA-Z]))`, id: 's_tw' },
+  { key: 'bsts', re: `[bt]_(?:\\{s\\}|s(?![a-zA-Z]))`, id: 's_bsts' },
   { key: 'gam', re: `${g('gamma', 'v')}|${g('gamma', 'h')}`, id: 's_gam' },
   { key: 'ktau', re: `k_(?:\\\\tau|\\{\\\\tau\\})`, id: 's_k' },
   { key: 'sy', re: g('sigma', 'y'), id: 's_sy' },
@@ -692,4 +721,6 @@ export const OVER_LTB: SymOverride = { scr: 's_scrLt' };
 /** A3: σcr はパネルの座屈応力 */
 export const OVER_WEB: SymOverride = { scr: 's_scrw' };
 /** A5: n はパネルの数、α は縦横比、σcr は補剛板の座屈の強さ */
+/** A4: h は桁高、P は支点反力 */
+export const OVER_BEAR: SymOverride = { h: 's_hg', P: 's_Pr' };
 export const OVER_STIFF: SymOverride = { n: 's_np', alpha: 's_alphaP', scr: 's_scrSt' };

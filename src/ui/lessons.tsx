@@ -155,6 +155,19 @@ export const LESSONS: Record<number, Lesson> = {
       { q: '固有値解析で、軸力のほとんどない部材の有効座屈長がとても長く出た。どう扱う?', a: 'その部材は座屈を決める部材ではないので、そのまま使うと不合理に厳しくなります。適切な値で頭打ちにする、などの対策をとります。' },
     ],
   },
+  13: {
+    title: '集中荷重と支点上補剛材',
+    goals: ['支点の真上の腹板に、補剛材が要る理由', '支点上の補剛材を、腹板の一部と合わせた柱として照査する方法'],
+    points: [
+      '支点の反力は一点に集まる。補剛材がないと、その真上の腹板が局所的につぶれるように座屈する。',
+      '補剛材 + 取付部から両側に腹板厚の 12 倍までの腹板を、柱の断面とする(補剛材の断面積の 1.7 倍まで)。',
+      '断面二次半径は腹板の中心線まわり、有効座屈長は桁高の 1/2。あとは柱の線で限界値を出す。',
+    ],
+    quiz: [
+      { q: '支点上の補剛材の柱で、断面二次半径を腹板の中心線まわりにとるのはなぜ?', a: '腹板の面内には腹板そのものが硬いので、曲がるなら腹板の面の外へ曲がるからです。両側の補剛材と腹板が十字形の断面として一緒に曲がります。' },
+      { q: '補剛材を片側だけに付けてもよい?', a: '支点上は両側に対称に付けるのが原則です。片側だけだと、押す力が断面の中心からずれて曲げが加わります。' },
+    ],
+  },
 };
 
 export const LESSON_COUNT = Object.keys(LESSONS).length;
@@ -163,10 +176,10 @@ export const LESSON_COUNT = Object.keys(LESSONS).length;
 export const openStageNo = (n: number) => window.dispatchEvent(new CustomEvent('open-stage', { detail: n }));
 
 /** 章の並び(App の中の番号)。9 は応用編の入口の「座屈照査の地図」で、基本編6 の次に置く */
-export const ORDER = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8, 11, 12];
+export const ORDER = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8, 13, 11, 12];
 export const MAP_NO = 9;
 /** 応用編の章の呼び方(App の中の番号 → A0〜)。基本編は「映像1〜6」 */
-export const TAGS: Record<number, string> = { 9: 'A0', 10: 'A1', 7: 'A2', 8: 'A3', 11: 'A5', 12: 'A6' };
+export const TAGS: Record<number, string> = { 9: 'A0', 10: 'A1', 7: 'A2', 8: 'A3', 11: 'A5', 12: 'A6', 13: 'A4' };
 /** 章の呼び方「映像3「理想と現実」」「A1「はりの横倒れ座屈」」 */
 export const chapterName = (n: number) => `${TAGS[n] ?? `映像${n}`}「${n === MAP_NO ? '座屈照査の地図' : LESSONS[n]?.title ?? ''}」`;
 const nextOf = (no: number) => ORDER[ORDER.indexOf(no) + 1];
