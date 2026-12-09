@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { MAP_NO, openNextChapter, openStageNo } from '../ui/lessons.tsx';
+import { MAP_NO, TAGS, chapterName, openNextChapter, openStageNo } from '../ui/lessons.tsx';
+import { FORCE_COLOR, Pict, ScalePict } from './mapPicts.tsx';
 import { MapShow, type Part } from '../three/mapA0.ts';
 import { useShow, ViewControls } from '../ui/Story.tsx';
 
@@ -31,7 +32,7 @@ interface Item {
 const FORCES: [Force, string][] = [
   ['comp', '圧縮'],
   ['bend', '曲げ'],
-  ['combo', '圧縮 + 曲げ'],
+  ['combo', '圧縮 +\n曲げ'],
   ['shear', 'せん断'],
   ['point', '集中荷重'],
   ['rib', '板を補強'],
@@ -60,6 +61,19 @@ const PARTS: Record<Part, string> = {
   pierPlate: '橋脚の壁(板)',
   frame: '門形の橋脚',
 };
+
+/** 応用編の道順(章の番号と、その章の力の種類) */
+const ROUTE: { no: number; force: Force }[] = [
+  { no: 10, force: 'bend' },
+  { no: 7, force: 'combo' },
+  { no: 8, force: 'shear' },
+  { no: 13, force: 'point' },
+  { no: 11, force: 'rib' },
+  { no: 12, force: 'comp' },
+];
+
+/** 章の札の色(道順と同じ) */
+const chColor = (no: number) => FORCE_COLOR[ROUTE.find((r) => r.no === no)?.force ?? 'comp'];
 
 const ITEMS: Item[] = [
   {
@@ -131,7 +145,7 @@ const ITEMS: Item[] = [
   {
     id: 11, force: 'rib', scale: 'plate', name: '補剛板の座屈',
     what: '縦リブで区切った板。リブが硬ければリブの間だけが波打ち、柔らかいと板全体が波打つ。',
-    check: 'リブの必要な硬さ(剛比)と、リブの間の板の局部座屈(基準の扱いは、その章で出典を確かめる)。',
+    check: 'リブを必要剛比以上の硬さにし、リブの間のパネルの幅厚比パラメータ RR から強さを決める。',
     ch: { no: 11, label: 'A5 補剛板' }, parts: ['pierPlate'],
   },
 ];
@@ -217,7 +231,7 @@ export default function MapA0() {
             <div className="flex items-start gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold text-ink-dim">
-                  {FORCES.find((f) => f[0] === item.force)![1]} × {SCALES.find((s) => s[0] === item.scale)![1]}
+                  {FORCES.find((f) => f[0] === item.force)![1].replace('\n', ' ')} × {SCALES.find((s) => s[0] === item.scale)![1]}
                 </p>
                 <h3 className="text-lg font-bold leading-snug">{item.name}</h3>
                 <p className="mt-0.5 text-sm leading-relaxed">{item.what}</p>
@@ -239,37 +253,65 @@ export default function MapA0() {
 
         {/* 右: 力の種類 × 規模 のマス目 */}
         <div className="rounded-2xl border border-studio-600 bg-studio-900 p-2 sm:p-3">
-          <p className="px-1 text-sm font-bold">座屈照査の地図(力の種類 × 規模)</p>
-          <div className="mt-1 grid grid-cols-[3.6rem_repeat(3,minmax(0,1fr))] gap-1 text-[12px]">
+          <p className="px-1 text-base font-bold">座屈照査の地図</p>
+          <p className="px-1 text-[11px] text-ink-dim">縦 = どんな力で、横 = どこで座屈するか。マスを押すと、説明と章が出ます。</p>
+          {/* 応用編の道順 */}
+          <div className="mt-2 flex flex-wrap items-center gap-1 px-1">
+            <span className="mr-0.5 text-[11px] font-bold text-ink-dim">応用編の順</span>
+            {ROUTE.map((r, i) => (
+              <span key={r.no} className="flex items-center gap-1">
+                {i > 0 && <span className="text-[10px] text-ink-dim">→</span>}
+                <button onClick={() => openStageNo(r.no)} className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: FORCE_COLOR[r.force] }} title={chapterName(r.no)}>
+                  {TAGS[r.no]}
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="mt-2 grid grid-cols-[3.7rem_repeat(3,minmax(0,1fr))] gap-1 text-[12px] sm:grid-cols-[4.2rem_repeat(3,minmax(0,1fr))] sm:gap-1.5">
             <span />
             {SCALES.map(([s, a, b]) => (
               <span key={s} className="px-1 text-center font-bold leading-tight">
+                <ScalePict s={s} />
                 {a}
                 <span className="block text-[10px] font-normal text-ink-dim">{b}</span>
               </span>
             ))}
             {FORCES.map(([f, fl]) => (
-              <Row key={f} label={fl}>
+              <Row key={f} label={fl} color={FORCE_COLOR[f]}>
                 {SCALES.map(([s]) => {
                   const cell = ITEMS.filter((x) => x.force === f && x.scale === s);
                   return (
-                    <div key={s} className={`flex min-h-12 flex-col gap-1 rounded-lg p-1 ${cell.length ? 'bg-studio-800/70' : 'bg-studio-950/40'}`}>
-                      {cell.map((x) => (
-                        <button
-                          key={x.id}
-                          onClick={() => {
-                            setPick(x.id);
-                            setPart(x.parts[0]);
-                          }}
-                          aria-pressed={pick === x.id}
-                          className={`rounded-md border px-1.5 py-1 text-left text-[11px] font-bold leading-tight ${
-                            pick === x.id ? 'border-comp bg-comp text-white' : lit(x) ? 'border-yield bg-yield/15 text-ink' : x.ch.planned ? 'border-dashed border-studio-600 text-ink-dim' : 'border-studio-600 bg-studio-900'
-                          }`}
-                        >
-                          {x.name}
-                          <span className={`mt-0.5 block text-[10px] font-normal ${pick === x.id ? 'text-white/85' : 'text-ink-dim'}`}>{x.ch.planned ? '準備中' : !x.ch.planned && x.ch.no && x.ch.no <= 6 ? '✓ 基本編' : x.ch.label}</span>
-                        </button>
-                      ))}
+                    <div key={s} className={`flex flex-col gap-1 rounded-lg ${cell.length ? '' : 'border border-dashed border-studio-700/60'}`}>
+                      {cell.map((x) => {
+                        const col = FORCE_COLOR[x.force];
+                        const on = pick === x.id;
+                        const basic = !!x.ch.no && x.ch.no <= 6;
+                        return (
+                          <button
+                            key={x.id}
+                            onClick={() => {
+                              setPick(x.id);
+                              setPart(x.parts[0]);
+                            }}
+                            aria-pressed={on}
+                            className={`flex flex-col items-center gap-0.5 rounded-lg border bg-white px-1 py-1.5 text-center shadow-sm transition sm:flex-row sm:items-center sm:gap-1.5 sm:px-1.5 sm:text-left ${
+                              on ? 'ring-2' : lit(x) ? 'ring-2 ring-yield' : 'hover:shadow'
+                            }`}
+                            style={{ borderColor: on ? col : '#d5dce8', borderLeftWidth: 4, borderLeftColor: col, ...(on ? { boxShadow: `0 0 0 2px ${col}`, background: `${col}12` } : {}) }}
+                          >
+                            <Pict id={x.id} color={col} />
+                            <span className="min-w-0">
+                              <span className="block text-[11px] font-bold leading-tight sm:text-[12px]">{x.name}</span>
+                              <span
+                                className={`mt-1 inline-block rounded-full px-1.5 text-[10px] font-bold leading-4 ${basic ? 'bg-studio-800 text-ink-dim' : 'text-white'}`}
+                                style={basic ? undefined : { background: chColor(x.ch.no!) }}
+                              >
+                                {basic ? '✓ 基本編' : TAGS[x.ch.no!]}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   );
                 })}
@@ -277,7 +319,7 @@ export default function MapA0() {
             ))}
           </div>
           <p className="mt-2 px-1 text-[11px] leading-relaxed text-ink-dim">
-            「✓ 基本編」は軸力だけの世界で見た項目。応用編は、曲げ → 圧縮 + 曲げ → せん断 → 集中荷重 と力を1つずつ足し、そのあと補剛板・骨組へ広げます。点線の項目は、これから足す章です。
+            「✓ 基本編」は、軸力だけの世界で見た項目。応用編は 曲げ → 圧縮 + 曲げ → せん断 → 集中荷重 と力を1つずつ足し、そのあと補剛板・骨組へ広げます。色は力の種類、黄色の枠は 3D の図で選んだ部位で起きる座屈です。
           </p>
         </div>
       </div>
@@ -295,10 +337,13 @@ export default function MapA0() {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, color, children }: { label: string; color: string; children: ReactNode }) {
   return (
     <>
-      <span className="flex items-center px-1 text-[12px] font-bold leading-tight">{label}</span>
+      <span className="flex items-center gap-1 whitespace-pre-line text-[11px] font-bold leading-tight sm:text-[12px]" style={{ color }}>
+        <span className="h-full w-[3px] shrink-0 rounded-full" style={{ background: color }} />
+        {label}
+      </span>
       {children}
     </>
   );
