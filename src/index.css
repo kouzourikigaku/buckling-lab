@@ -121,15 +121,15 @@ input[type='range']::-moz-range-thumb {
   background-repeat: repeat-x;
   background-position: 0 100%;
 }
-.katex [data-sym]:hover {
-  background-color: rgb(2 132 199 / 0.12);
+.katex [data-sym].sym-hot {
+  background-color: rgb(2 132 199 / 0.14);
 }
 button .katex [data-sym],
 a .katex [data-sym] {
   cursor: inherit;
   background-image: none;
 }
-button .katex [data-sym]:hover,
-a .katex [data-sym]:hover {
+button .katex [data-sym].sym-hot,
+a .katex [data-sym].sym-hot {
   background-color: transparent;
 }
