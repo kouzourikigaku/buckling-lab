@@ -280,6 +280,17 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
     body: 'RR から σcr/σy を選びます。RR ≦ 0.5 で 1、0.5〜1.0 で 1.5 − RR、1.0〜1.4 で 0.5/RR²。初めの反りや残留応力を見込んだ、安全率を含まない値です(A5)。',
     see: ['R', 'local'],
   },
+  s_KEG: {
+    title: 'KE・KG(弾性剛性・幾何剛性)',
+    short: '骨組の、曲げ・伸び縮みの硬さ(KE)と、軸力による硬さの変化(KG)を表す行列。',
+    body: '骨組を部材の要素に分け、節点の変位と力の関係を行列で表したもの。KG は軸力に比例し、圧縮では骨組を柔らかくします。荷重を κ 倍したとき |KE + κKG| = 0 になれば、変位が決まらない(座屈する)状態です(A6)。',
+    see: ['le'],
+  },
+  s_kappa: {
+    title: 'κ(座屈の荷重倍率・固有値)',
+    short: '今の荷重を何倍すると骨組が座屈するか。',
+    body: '|KE + κKG| = 0 を満たす最小の κ。各部材の座屈荷重は「その部材の軸力 × κ」で、これから有効座屈長を逆算します(A6)。',
+  },
   s_gam: {
     title: 'γv・γh(補剛材の必要剛比)',
     short: '補剛材が枠として働くために必要な剛さの、腹板に対する比。',
@@ -588,6 +599,9 @@ const SYMS: Sym[] = [
   { key: 'kRF', re: `k_(?:\\{[RF]\\}|[RF](?![a-zA-Z]))`, id: 's_kRF' },
   { key: 'RRF', re: `R_(?:\\{[RF]\\}|[RF](?![a-zA-Z]))`, id: 's_RRF' },
   { key: 'Al', re: `[IA]_(?:\\{l\\}|l(?![a-zA-Z]))`, id: 's_Al' },
+  { key: 'Icb', re: `I_(?:\\{[cb]\\}|[cb](?![a-zA-Z]))`, id: 'I' },
+  { key: 'KEG', re: `K_(?:\\{[EG]\\}|[EG](?![a-zA-Z]))`, id: 's_KEG' },
+  { key: 'kappa', re: `\\\\kappa(?![a-zA-Z])`, id: 's_kappa' },
   { key: 'gam', re: `${g('gamma', 'v')}|${g('gamma', 'h')}`, id: 's_gam' },
   { key: 'ktau', re: `k_(?:\\\\tau|\\{\\\\tau\\})`, id: 's_k' },
   { key: 'sy', re: g('sigma', 'y'), id: 's_sy' },

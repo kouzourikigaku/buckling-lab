@@ -83,8 +83,8 @@ const ITEMS: Item[] = [
   {
     id: 12, force: 'comp', scale: 'frame', name: '骨組の座屈',
     what: '柱とはりでできた門形の骨組が、横へ揺れるように座屈する。',
-    check: '骨組のつながり方から柱の有効座屈長を決め、柱の照査につなぐ(基準の扱いは、その章で出典を確かめる)。',
-    ch: { label: 'A6 骨組の座屈', planned: true }, parts: ['frame'],
+    check: '骨組の座屈荷重から柱の有効座屈長 le を決め、λ を出して柱の照査につなぐ。',
+    ch: { no: 12, label: 'A6 骨組の座屈' }, parts: ['frame'],
   },
   {
     id: 4, force: 'bend', scale: 'plate', name: '圧縮フランジの局部座屈',

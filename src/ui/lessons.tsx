@@ -142,6 +142,19 @@ export const LESSONS: Record<number, Lesson> = {
       { q: '同じ板で、縦リブを3本から5本に増やすと?', a: 'パネルの数 n が 4 から 6 になり、パネルの幅が狭くなります。RR が 2/3 倍になって強さが上がります(リブは必要剛比以上の硬さとして)。' },
     ],
   },
+  12: {
+    title: '骨組の座屈と有効座屈長',
+    goals: ['骨組の中の柱の座屈を、有効座屈長 le = βh で柱の式につなぐ方法', 'はりの硬さ・横に止めるか・柱の脚で、β が変わる理由'],
+    points: [
+      '骨組の座屈荷重 Pcr と同じ力で座屈する両端ピンの柱の長さが、有効座屈長 le = π√(EI/Pcr)。β = le/h。',
+      '横に動ける骨組は β ≧ 1(はりが柔らかいほど、脚がピンなら大きい)。筋かいなどで横に止めると β ≦ 1。',
+      'le から λ を出せば、あとは基本編の柱の線と同じ。全体の固有値解析で le を出すときは、軸力の小さい部材で le が不合理に長くなる点に注意する。',
+    ],
+    quiz: [
+      { q: '固定脚の門形ラーメンで、はりを十分に硬くすると β はいくつに近づく?', a: '横に動けるときは 1、横に止めたときは 0.5 に近づきます。柱の頭の回転が止まるからです。' },
+      { q: '固有値解析で、軸力のほとんどない部材の有効座屈長がとても長く出た。どう扱う?', a: 'その部材は座屈を決める部材ではないので、そのまま使うと不合理に厳しくなります。適切な値で頭打ちにする、などの対策をとります。' },
+    ],
+  },
 };
 
 export const LESSON_COUNT = Object.keys(LESSONS).length;
@@ -150,10 +163,10 @@ export const LESSON_COUNT = Object.keys(LESSONS).length;
 export const openStageNo = (n: number) => window.dispatchEvent(new CustomEvent('open-stage', { detail: n }));
 
 /** 章の並び(App の中の番号)。9 は応用編の入口の「座屈照査の地図」で、基本編6 の次に置く */
-export const ORDER = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8, 11];
+export const ORDER = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8, 11, 12];
 export const MAP_NO = 9;
 /** 応用編の章の呼び方(App の中の番号 → A0〜)。基本編は「映像1〜6」 */
-export const TAGS: Record<number, string> = { 9: 'A0', 10: 'A1', 7: 'A2', 8: 'A3', 11: 'A5' };
+export const TAGS: Record<number, string> = { 9: 'A0', 10: 'A1', 7: 'A2', 8: 'A3', 11: 'A5', 12: 'A6' };
 /** 章の呼び方「映像3「理想と現実」」「A1「はりの横倒れ座屈」」 */
 export const chapterName = (n: number) => `${TAGS[n] ?? `映像${n}`}「${n === MAP_NO ? '座屈照査の地図' : LESSONS[n]?.title ?? ''}」`;
 const nextOf = (no: number) => ORDER[ORDER.indexOf(no) + 1];
