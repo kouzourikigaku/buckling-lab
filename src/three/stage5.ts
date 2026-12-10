@@ -85,6 +85,10 @@ export class Plate {
   private stripBase: Float32Array;
   private railMat: THREE.MeshStandardMaterial;
   private top: THREE.Mesh;
+  private bot: THREE.Mesh;
+  private rails: THREE.Mesh[] = [];
+  /** 見せる矢印の数(幅に合わせて変える) */
+  private nLoad = 0;
   private loadT: THREE.Group[] = [];
   private loadB: THREE.Group[] = [];
   private out: THREE.Group;
@@ -128,15 +132,17 @@ export class Plate {
       const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, a, d), this.railMat);
       r.position.set(side * (b / 2 + 0.025), a / 2, 0);
       this.group.add(r);
+      this.rails.push(r);
     }
-    const bot = new THREE.Mesh(new THREE.BoxGeometry(b + 0.12, 0.06, d), dark);
-    bot.position.y = -0.03;
+    this.bot = new THREE.Mesh(new THREE.BoxGeometry(b + 0.12, 0.06, d), dark);
+    this.bot.position.y = -0.03;
     this.top = new THREE.Mesh(new THREE.BoxGeometry(b + 0.12, 0.06, d), dark);
     this.top.position.y = a + 0.03;
-    this.group.add(bot, this.top);
+    this.group.add(this.bot, this.top);
     this.others.push(dark, this.railMat);
 
     const n = o.loads ?? 3;
+    this.nLoad = n;
     const sc = o.arrowScale ?? 0.7;
     for (let i = 0; i < n; i++) {
       const at = arrow(INK);
@@ -169,6 +175,43 @@ export class Plate {
     for (const m of [this.mat, this.edgeMat, ...this.others, this.grid.lines.material as THREE.Material, this.gridB.lines.material as THREE.Material]) {
       m.clippingPlanes = planes;
     }
+  }
+
+  /** 幅 b・厚み t を変える(実験室用)。支え・上下の板・格子・矢印の数も合わせる */
+  setSize(b: number, t: number) {
+    if (b === this.b && t === this.t) return;
+    const kb = b / this.b;
+    const kt = t / this.t;
+    const pos = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      this.base[i * 3] *= kb;
+      this.base[i * 3 + 2] *= kt;
+      pos.setX(i, this.base[i * 3]);
+    }
+    // 作ったときの大きさに対する倍率で伸び縮みさせる
+    const b0 = (this.bot.geometry as THREE.BoxGeometry).parameters;
+    for (const m of [this.bot, this.top]) m.scale.set((b + 0.12) / b0.width, 1, (t + 0.04) / b0.depth);
+    this.rails.forEach((r, i) => {
+      r.position.x = (i ? 1 : -1) * (b / 2 + 0.025);
+      r.scale.z = (t + 0.04) / b0.depth;
+    });
+    if (b !== this.b) {
+      // 格子のマス目が、いつも正方形に近くなるように引き直す
+      for (const g of [this.grid, this.gridB]) {
+        this.mesh.remove(g.lines);
+        g.lines.geometry.dispose();
+        (g.lines.material as THREE.Material).dispose();
+      }
+      const gu = Math.max(2, Math.round(b / 0.12));
+      const gv = Math.max(4, Math.round(this.a / 0.12));
+      this.grid = new SurfGrid(b, this.a, gu, gv);
+      this.gridB = new SurfGrid(b, this.a, gu, gv);
+      this.mesh.add(this.grid.lines, this.gridB.lines);
+      // 応力が同じなら、幅が広いほど押す力の合計は大きい → 矢印を多く
+      this.nLoad = Math.max(1, Math.min(this.loadT.length, Math.round(b / 0.27)));
+    }
+    this.b = b;
+    this.t = t;
   }
 
   private shape(u: number, v: number, m: number) {
@@ -232,10 +275,10 @@ export class Plate {
 
     // 外力と反力
     const L = o.load ?? 0;
-    const n = this.loadT.length;
-    for (let i = 0; i < n; i++) {
+    const n = this.nLoad;
+    for (let i = 0; i < this.loadT.length; i++) {
       const x = ((i + 0.5) / n - 0.5) * b;
-      const len = L > 0.005 ? 0.12 + 0.3 * Math.min(1.2, L) : 0;
+      const len = i < n && L > 0.005 ? 0.12 + 0.3 * Math.min(1.2, L) : 0;
       placeArrow(this.loadT[i], x, a + 0.08 + len, 0, 0, -len);
       placeArrow(this.loadB[i], x, -0.08 - len, 0, 0, len);
     }
@@ -343,6 +386,10 @@ const X = (R: number) => (R - 1.2) * 3.4;
 const Y = (s: number) => 1.95 + s * 2.3;
 const ZP = 0.6;
 const ZG = -0.5;
+/** 実験室の板: 絵の高さと、1 mm の絵での長さ(幅 2000 mm = 1.78)。厚みだけ 3 倍に見せる */
+const LAB_A = 1.0;
+const LAB_MM = 0.89 / 1000;
+const LAB_T = 3;
 /** 両縁支持(k = 4)、σy = 355、E = 2.0×10⁵、ν = 0.3 で R = 1 になる幅厚比 */
 export const BT1 = 1 / plateR(1, 1, 355, 4);
 const PB = 0.5; // 並べる板の幅(絵)
@@ -435,6 +482,7 @@ export class Stage5Show extends ShowBase {
   private gLab = new THREE.Group();
   private labPlates: Record<string, Plate> = {};
   private amp = [0, 0, 0];
+  private labM = 1;
   private gBars = new THREE.Group();
   private bars: THREE.Mesh[] = [];
   private barTags: THREE.Sprite[] = [];
@@ -605,7 +653,7 @@ export class Stage5Show extends ShowBase {
 
     // 実験室の板(両縁支持・自由突出)
     for (const k of ['both', 'free']) {
-      const p = new Plate(1.0, 1.0, 0.05, { loads: 3, free: k === 'free', nx: 18, ny: 18 });
+      const p = new Plate(1.0, LAB_A, 0.05, { loads: 6, free: k === 'free', nx: 18, ny: 48 });
       p.group.position.z = ZP;
       this.gLab.add(p.group);
       this.labPlates[k] = p;
@@ -1079,14 +1127,25 @@ export class Stage5Show extends ShowBase {
       const p = this.labPlates[isFree ? 'free' : 'both'];
       this.labPlates.both.group.visible = !isFree;
       this.labPlates.free.group.visible = isFree;
-      p.group.position.x = X(Math.min(2.3, Math.max(0.1, R)));
+      // 幅・厚みのスライダーを、板の形に反映する
+      const bw = L.b * LAB_MM;
+      p.setSize(bw, L.t * LAB_MM * LAB_T);
+      // 横の位置は R。幅の広い板は、画面からはみ出さない所で止める
+      const xm = 4.25 - bw / 2;
+      p.group.position.x = Math.max(-xm, Math.min(xm, X(Math.min(2.3, Math.max(0.1, R)))));
+      // 両縁支持の長い板は、ほぼ正方形のマスごとに波打つ。自由突出は縦に1つの波
+      const m = isFree ? 1 : Math.max(1, Math.round(LAB_A / bw));
+      if (m !== this.labM) {
+        this.labM = m;
+        this.amp[2] = 0;
+      }
       const el = plateTheory(R);
       const ult = isFree ? Math.min(1, el) : plateWinter(R);
       const onset = Math.min(el, ult);
       const waving = R > 0.673 && L.load >= onset && el < 1.05;
-      const goal = waving ? 0.06 + 0.12 * Math.min(1, (L.load - onset) / Math.max(0.05, ult - onset + 0.1)) : 0;
+      const goal = waving ? Math.min(1.2, bw) * (0.07 + 0.13 * Math.min(1, (L.load - onset) / Math.max(0.05, ult - onset + 0.1))) : 0;
       this.amp[2] += (goal - this.amp[2]) * k6;
-      p.update({ A: this.amp[2], load: L.load, level: Math.min(1, L.load), pattern: waving ? 1 : 0, edge: Math.min(1, L.load / Math.max(0.01, ult)) });
+      p.update({ A: this.amp[2], m, load: L.load, level: Math.min(1, L.load), pattern: waving ? 1 : 0, edge: Math.min(1, L.load / Math.max(0.01, ult)) });
       this.wall(1, 1, 1, isFree ? 0 : 1, 1, true, R);
       this.caption = '';
     }

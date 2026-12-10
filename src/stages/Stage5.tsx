@@ -434,7 +434,7 @@ export default function Stage5() {
       overlay={
         scene === 1 ? <PlateTugOverlay phase={phase} pRef={pRef} beamRef={beamRef} stateRef={stateRef} /> : scene === 2 ? <WidthOverlay phase={phase} /> : scene === 3 ? <KOverlay phase={phase} /> : undefined
       }
-      hint="板の厚みと波の高さは見やすく誇張しています(10枚並べた板の厚みは、どれも本当の 3 倍。厚みの比は正しい)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
+      hint="板の厚みと波の高さは見やすく誇張しています(10枚並べた板と実験室の板の厚みは、どれも本当の 3 倍。厚みの比は正しい)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
         <>
           {SIDE[scene]}
