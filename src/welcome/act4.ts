@@ -26,6 +26,7 @@ export class Act4 extends World {
     tags: [],
     pops: LAMS.slice(0, 9).map((_, i) => POP(i)),
     snap: true,
+    swap: [T.arrow + 0.1],
     settle: [0, T.arrow],
     seek: 0.06,
     K,
@@ -38,6 +39,7 @@ export class Act4 extends World {
   private yellow = mat('#f6b900', { roughness: 0.4 });
   private plate = mat(PURPLE, { roughness: 0.38 });
   private cols: { g: THREE.Group; col: HCol; cap: THREE.Mesh }[] = [];
+  private hold0 = new THREE.Group();
   private support: THREE.Group;
   private foot: THREE.Mesh;
   private slab: THREE.Mesh;
@@ -55,7 +57,7 @@ export class Act4 extends World {
       s.add(g);
       this.cols.push({ g, col, cap });
     });
-    const hold = new THREE.Group();
+    const hold = this.hold0;
     hold.position.x = PX;
     s.add(hold);
     this.support = this.stand(hold, 2.5, -0.6, true);
@@ -75,6 +77,7 @@ export class Act4 extends World {
     this.plate.color.copy(PURPLEC).lerp(DARKC, col);
     this.cols.forEach((c, i) => {
       const last = i === LAMS.length - 1;
+      if (last) c.g.position.x = PX + o.slide;
       const k = last ? 1 : back(go, POP(i), POP(i) + 0.35);
       const q = last ? thin : 1;
       c.g.visible = k > 0.01;
@@ -87,6 +90,7 @@ export class Act4 extends World {
       c.cap.position.set(x, y + t / 2, 0);
       c.cap.rotation.z = last ? o.th : 0;
     });
+    this.hold0.position.x = PX + o.slide;
     this.support.position.y = -14 * leave;
     this.support.visible = leave < 0.99;
     const shrink = 1 - ease(go, T.pair - 0.6, T.pair);

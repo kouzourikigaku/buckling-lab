@@ -66,6 +66,7 @@ export class Act5 extends World {
     tags: ['押す力', '青 = 押されている'],
     pops: [T.arrow + 0.75, T.pair + 0.6],
     snap: true,
+    swap: [],
     settle: [FULL, T.arrow],
     seek: 6.5 / 30, // 波打った所
     K: K5,
@@ -120,7 +121,9 @@ export class Act5 extends World {
 const K6 = 4.5 / 4.4;
 /** 映像6 の最初の場面の、つながる位置(秒。1回 24 秒) */
 const S6 = 0.15;
-const bump = (t: number, a: number, b: number) => Math.sin(Math.PI * clamp((t - a) / (b - a))) ** 2;
+/** 柱を入れ替える時刻(曲がった柱は戻らないので、ベコッの後も、ぐにゃの後も、新しい柱に) */
+const SWAP6 = [T.arrow + 0.1, T.pair + 1.15, T.pair + 2.45];
+const hit = (t: number, a: number, swap: number) => (t < swap + 0.35 ? ease(t, a, a + 0.28) : 0);
 export class Act6 extends World {
   readonly spec: Spec = {
     movie: 6,
@@ -128,12 +131,13 @@ export class Act6 extends World {
     again: 'さっきの柱。もう1回、',
     word: 'ベコぐにゃッ!',
     size: 13.6,
-    arrow: ['いったん、まっすぐに', '戻してから。'],
+    arrow: ['いったん、新しい柱に', '替えてから。'],
     pair: ['ベコッと、ぐにゃを', '順番に調べる。'],
     note: '※変形は見やすく誇張しています',
     tags: ['ベコッ', 'ぐにゃ'],
-    pops: [T.pair + 0.75, T.pair + 1.75],
+    pops: [T.pair + 0.6, T.pair + 1.95],
     snap: true,
+    swap: SWAP6,
     settle: [0, T.arrow],
     seek: S6 / 24,
     K: K6,
@@ -159,8 +163,8 @@ export class Act6 extends World {
   protected pose(o: Frame, { leave, col }: Parts) {
     const { go } = o;
     // ベコッ → ぐにゃ、と1つずつ見せる
-    const b1 = bump(go, T.pair + 0.6, T.pair + 1.6);
-    const b2 = bump(go, T.pair + 1.6, T.pair + 2.7);
+    const b1 = hit(go, T.pair + 0.5, SWAP6[1]);
+    const b2 = hit(go, T.pair + 1.85, SWAP6[2]);
     const q = o.th / FULL;
     const Al = 0.085 * clamp(Math.abs(q), 0, 1.3) + 0.1 * b1;
     const Dx = 0.55 * q + 0.5 * b2;
@@ -175,11 +179,12 @@ export class Act6 extends World {
     const w = lerp(0.78, 1, leave);
     bot.scale.set(w, 1, w);
     top.scale.set(w, 1, w);
+    this.box.group.position.x = this.support.position.x = o.slide;
     this.support.position.y = -14 * leave;
     this.support.visible = leave < 0.99;
     // 映像6 のカメラは、時計に合わせて左右にゆれる(stage6.ts)
     this.spec.lab.az = 28 + 10 * Math.sin((S6 + Math.max(0, go - T.fly - 0.25)) * 0.3);
-    this.marks = [V(1.3, 1.6, 0), V(1.9, 2.7, 0)].map((v, i) => ({ v: v.multiplyScalar(K6), o: clamp(1.6 * (i ? b2 : b1)) }));
+    this.marks = [V(1.3, 1.6, 0), V(1.9, 2.7, 0)].map((v, i) => ({ v: v.multiplyScalar(K6), o: o.slide ? 0 : clamp(1.6 * (i ? b2 : b1)) }));
     this.press(o, 0, top.position.y * K6 + 0.09, true);
   }
 }

@@ -132,30 +132,35 @@ export class StageA1Show extends ShowBase {
     this.look(0, 1.2, 4.6, 2.6, 40 + Math.sin(c * 0.25) * 8, 30);
     if (s === 0) {
       const t = this.cyc(16);
-      const p = ramp(t, 1.5, 7) * (1 - ramp(t, 13, 15));
-      this.beam.update(0.12 * p, 0.5 * ramp(t, 4, 9) * (1 - ramp(t, 13, 15)), 0.7 * ramp(t, 4, 9) * (1 - ramp(t, 13, 15)), 0.25 + 0.5 * p, 0.3 + 0.6 * p);
+      this.renew(t, 16);
+      const p = ramp(t, 1.5, 7);
+      this.beam.update(0.12 * p, 0.5 * ramp(t, 4, 9), 0.7 * ramp(t, 4, 9), 0.25 + 0.5 * p, 0.3 + 0.6 * p);
       this.caption =
-        t < 4 ? 'H形のはりを、強軸まわり(背の高い向き)に曲げる。上のフランジは圧縮(青)、下は引張(橙)' : t < 13 ? '曲げを大きくすると、はりが横へはらみ、ねじれながら倒れる = 横倒れ座屈' : '';
+        t < 4 ? 'H形のはりを、強軸まわり(背の高い向き)に曲げる。上のフランジは圧縮(青)、下は引張(橙)' : '曲げを大きくすると、はりが横へはらみ、ねじれながら倒れる = 横倒れ座屈';
     } else if (s === 1) {
       const t = this.cyc(26);
+      if (t < 11) this.renew(t, 11);
+      else this.renew(t, 26, 11);
       if (t < 11) {
         // 圧縮フランジだけを取り出すと、押される柱。弱い向き(横)へ曲がって逃げる
         this.only(ramp(t, 0.5, 1.5) > 0.5);
-        const p = ramp(t, 2.5, 7) * (1 - ramp(t, 9, 10.5));
+        const p = ramp(t, 2.5, 7);
         this.beam.update(0, 0.5 * p, 0, 0.6, 0);
         this.caption = t < 2.5 ? '曲げで押される上のフランジだけを取り出す' : t < 9 ? '押される板は柱と同じ。幅の狭い向き(横)へ曲がって逃げようとする' : 'でも、実際のフランジは腹板で下のフランジとつながっている';
       } else {
         // 下のフランジは引張でまっすぐ → 上だけが横へ = ねじれながら倒れる
-        const p = ramp(t, 12, 18) * (1 - ramp(t, 23.5, 25.5));
+        const p = ramp(t, 12, 18);
         const phi = 0.75 * p;
         this.beam.update(0.05 * p, (HB.h / 2) * Math.sin(phi), phi, 0.6, 0.6);
-        this.caption = t < 18 ? '引っ張られる下のフランジは、まっすぐのまま。上だけが横へ出るので、はりはねじれる' : t < 23.5 ? '横へのはらみと、ねじれが一緒に起きる。これが横倒れ座屈。腹板とねじれの踏ん張りが抵抗する' : '';
+        this.caption = t < 18 ? '引っ張られる下のフランジは、まっすぐのまま。上だけが横へ出るので、はりはねじれる' : '横へのはらみと、ねじれが一緒に起きる。これが横倒れ座屈。腹板とねじれの踏ん張りが抵抗する';
       }
     } else if (s === 2) {
       const t = this.cyc(30);
       const half = t >= 14;
+      if (half) this.renew(t, 30, 14);
+      else this.renew(t, 14);
       const tt = half ? t - 14 : t;
-      const p = ramp(tt, 2, 7) * (1 - ramp(tt, 11.5, 13.5));
+      const p = ramp(tt, 2, 7);
       this.setBraces(half ? 2 : 1, true);
       (half ? this.dimsL2 : this.dimsL1).visible = tt > 0.5 && tt < 13.5;
       const a = half ? 0.22 : 1;
@@ -166,9 +171,7 @@ export class StageA1Show extends ShowBase {
           : '止めた点の間隔 l が長いと、小さな曲げで倒れる'
         : tt < 2
           ? '真ん中にも止める点を足して、間隔 l を半分に'
-          : tt < 11.5
-            ? '同じ曲げでも、ほとんど倒れない。倒れ始める曲げは、理論では l の2乗に反比例(半分で約4倍)'
-            : '';
+          : '同じ曲げでも、ほとんど倒れない。倒れ始める曲げは、理論では l の2乗に反比例(半分で約4倍)';
     } else if (s === 3) {
       const t = this.cyc(18);
       this.setBraces(1, true);
@@ -185,10 +188,11 @@ export class StageA1Show extends ShowBase {
     } else if (s === 5) {
       // 横倒れは止めておき(止める点を細かく)、上のフランジの張り出しだけが波打つ
       const t = this.cyc(22);
-      const p = ramp(t, 1.5, 6) * (1 - ramp(t, 19, 21));
-      const w = ramp(t, 6, 10) * (1 - ramp(t, 19, 21));
+      this.renew(t, 22);
+      const p = ramp(t, 1.5, 6);
+      const w = ramp(t, 6, 10);
       this.setBraces(8, true);
-      this.dimO.visible = t > 10.5 && t < 19;
+      this.dimO.visible = t > 10.5;
       this.beam.update(0.1 * p, 0, 0, 0.3 + 0.62 * p, 0, 8, 0.13 * w);
       this.look(0, HB.y0 + 0.2, 2.8, 1.5, 28 + Math.sin(c * 0.25) * 6, 34);
       this.caption =
@@ -196,16 +200,14 @@ export class StageA1Show extends ShowBase {
           ? '横に止める点を細かくして、横倒れは起きないようにしたはり'
           : t < 10.5
             ? 'それでも曲げを大きくすると、押される上のフランジの張り出しが、波のようにねじれる'
-            : t < 19
-              ? '張り出しは、腹板の側だけが支えられ、外の縁が自由な板。映像5「支え方」の右の板と同じ'
-              : '';
+            : '張り出しは、腹板の側だけが支えられ、外の縁が自由な板。映像5「支え方」の右の板と同じ';
     } else {
       // 実験室: l/b に合わせて止めた点の数を変え、倒れやすさ(1 − 低減率)を形の大きさで見せる
       const { lb, sy } = this.lab;
       const r = ltbRatio(ltbLam(lb, 2, sy));
       const n = Math.max(1, Math.min(8, Math.round(26 / lb)));
       this.setBraces(n, true);
-      const a = 0.04 + 1.6 * (1 - r) * (0.92 + 0.08 * Math.sin(c * 1.6));
+      const a = 0.04 + 1.6 * (1 - r);
       this.beam.update(0.05, (0.5 * a) / n, (0.7 * a) / Math.sqrt(n), 0.6, 0.6, n);
       this.caption = `横に止める点 ${n + 1} か所(模式)。曲げの限界値 = σy × ${r.toFixed(2)}`;
     }

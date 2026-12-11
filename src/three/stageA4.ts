@@ -155,10 +155,11 @@ export class StageA4Show extends ShowBase {
     this.topMat.depthWrite = s !== 2;
     if (s === 0) {
       const t = this.cyc(14);
-      const P = ramp(t, 1, 7) * (1 - ramp(t, 12, 13.5));
-      this.shape(0.45 * ramp(t, 5, 8) * (1 - ramp(t, 12, 13.5)), 0, false);
+      this.renew(t, 14);
+      const P = ramp(t, 1, 7);
+      this.shape(0.45 * ramp(t, 5, 8), 0, false);
       this.forces(P);
-      this.caption = t < 5 ? '桁の端は支承の上に載る。桁が受けた荷重は、支点の反力としてこの一点に集まる' : t < 12 ? '補剛材がないと、支点の真上の腹板が局所的につぶれるように波打つ' : '';
+      this.caption = t < 5 ? '桁の端は支承の上に載る。桁が受けた荷重は、支点の反力としてこの一点に集まる' : '補剛材がないと、支点の真上の腹板が局所的につぶれるように波打つ';
       this.look(2.2, 1.0, 5.2, 3.0, 28 + sway, 14);
     } else if (s === 1) {
       const t = this.cyc(14);
@@ -179,12 +180,13 @@ export class StageA4Show extends ShowBase {
       this.look(0, 1.6, 2.2, 2.0, 30 + sway * 0.5, 62);
     } else if (s === 3) {
       const t = this.cyc(14);
-      const p = ramp(t, 2, 7) * (1 - ramp(t, 12, 13.5));
+      this.renew(t, 14);
+      const p = ramp(t, 2, 7);
       this.shape(0, 0.22 * p, true);
       this.strip.visible = true;
       this.tagLe.visible = true;
       this.forces(0.5 + 0.6 * p);
-      this.caption = t < 12 ? '柱が座屈するなら、腹板の面の外へ曲がる。曲がりは腹板の中心線まわり' : '';
+      this.caption = '柱が座屈するなら、腹板の面の外へ曲がる。曲がりは腹板の中心線まわり';
       this.look(0.6, 1.1, 3.6, 2.8, 70 + sway * 0.5, 12);
     } else if (s === 4) {
       this.shape(0, 0, true);
@@ -195,7 +197,7 @@ export class StageA4Show extends ShowBase {
       const v = bearingStiffener(this.lab);
       const u = Math.min(1.5, v.use);
       this.strip.visible = true;
-      this.shape(0, u > 1 ? 0.15 + 0.1 * Math.sin(c * 1.6) : 0.03 * u, true);
+      this.shape(0, u > 1 ? 0.2 : 0.03 * u, true);
       this.forces(Math.min(1.2, u));
       this.caption = u > 1 ? '支点反力が、補剛材の柱の限界を超えている' : `支点反力は、補剛材の柱の限界の ${Math.round(u * 100)}%`;
       const hh = HW * this.k.hy;

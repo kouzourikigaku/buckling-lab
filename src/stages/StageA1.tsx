@@ -8,6 +8,7 @@ import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, SymScope, Tex } from '../ui/Tex.tsx';
 import { OVER_LTB } from '../ui/symbols.ts';
 import { FigLTB } from '../doc/figs.tsx';
+import { LB_ZONES, ScaleBar } from '../ui/LabScale.tsx';
 
 const SCENES: SceneText[] = [
   {
@@ -163,6 +164,13 @@ export default function StageA1() {
       }
       lab={
         <Card title="l/b と曲げの限界値" onReset={() => change(LABA1_0)}>
+          <ScaleBar
+            label={<>横倒れの細長さ λ<sub>b</sub></>}
+            value={lam}
+            base={ltbLam(LABA1_0.lb, 2, LABA1_0.sy)}
+            zones={LB_ZONES}
+            dims={[{ label: 'l/b', show: lab.lb.toFixed(1), v: lab.lb, base: LABA1_0.lb }]}
+          />
           <div className="mt-1 flex gap-1.5">
             {[235, 355].map((sy) => (
               <button key={sy} onClick={() => change({ sy })} aria-pressed={lab.sy === sy} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${lab.sy === sy ? 'border-comp bg-comp text-white' : 'border-studio-600'}`}>
@@ -170,13 +178,11 @@ export default function StageA1() {
               </button>
             ))}
           </div>
-          <LabSlider label="止めた点の間隔 ÷ フランジ幅 l/b" value={lab.lb} min={2} max={25} step={0.5} show={lab.lb.toFixed(1)} color="#6d28d9" onChange={(x) => change({ lb: x })} />
+          <LabSlider label="止めた点の間隔 ÷ フランジ幅 l/b" value={lab.lb} min={2} max={25} step={0.5} show={lab.lb.toFixed(1)} base={LABA1_0.lb} color="#6d28d9" onChange={(x) => change({ lb: x })} />
           <Readout
-            cols={3}
             items={[
-              { label: 'λb', value: lam.toFixed(2) },
               { label: '限界値 ÷ σy', value: r.toFixed(2), big: true },
-              { label: '曲げの限界値', value: `${Math.round(r * lab.sy)} N/mm²` },
+              { label: '曲げの限界値', value: `${Math.round(r * lab.sy)} N/mm²`, times: [r * lab.sy, ltbRatio(ltbLam(LABA1_0.lb, 2, LABA1_0.sy)) * LABA1_0.sy] },
             ]}
           />
           <LabMore>

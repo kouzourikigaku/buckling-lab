@@ -6,6 +6,7 @@ import type { Lab5 } from '../three/stage5.ts';
 import { Card, LabMore, LabSlider, Readout, Steps, StoryShell, StressLegend, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
+import { R_ZONES, ScaleBar } from '../ui/LabScale.tsx';
 
 
 const SCENES: SceneText[] = [
@@ -403,6 +404,7 @@ export default function Stage5() {
   const R = labR(lab);
   const free = lab.k < 1;
   const design = plateStrength(R);
+  const design0 = plateStrength(labR(LAB5_0));
   const ps = plateState(lab.load, R);
   const state = free
     ? lab.load >= Math.min(1, plateTheory(R))
@@ -475,8 +477,16 @@ export default function Stage5() {
       }
       lab={
         <Card title="板と支え方" onReset={() => change(LAB5_0)}>
-          <LabSlider label="板の幅 b" term="bt" value={lab.b} min={200} max={2000} step={50} show={`${lab.b} mm`} color="#6d28d9" onChange={(v) => change({ b: v })} />
-          <LabSlider label="板の厚み t" value={lab.t} min={6} max={40} step={1} show={`${lab.t} mm`} color="#0284c7" onChange={(v) => change({ t: v })} />
+          <ScaleBar
+            label="幅厚比パラメータ R"
+            term="R"
+            value={R}
+            base={labR(LAB5_0)}
+            zones={R_ZONES}
+            dims={[{ label: '幅厚比 b/t', show: (lab.b / lab.t).toFixed(1), v: lab.b / lab.t, base: LAB5_0.b / LAB5_0.t }]}
+          />
+          <LabSlider label="板の幅 b" term="bt" value={lab.b} min={200} max={2000} step={50} show={`${lab.b} mm`} base={LAB5_0.b} color="#6d28d9" onChange={(v) => change({ b: v })} />
+          <LabSlider label="板の厚み t" value={lab.t} min={6} max={40} step={1} show={`${lab.t} mm`} base={LAB5_0.t} color="#0284c7" onChange={(v) => change({ t: v })} />
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">
             {[
               [4, '両縁支持 k = 4.0'],
@@ -493,18 +503,17 @@ export default function Stage5() {
             ))}
           </div>
           <div className="mt-1.5">
-            <LabSlider label="押す応力 σ" term="load" hint="板の幅・厚みを変えても、この応力のまま" value={lab.load} min={0} max={1.05} step={0.01} show={`${Math.round(lab.load * SIGMA_Y)} N/mm²(σy の ${Math.round(lab.load * 100)}%)`} color="#1f2a44" onChange={(v) => change({ load: v })} />
+            <LabSlider label="押す応力 σ" term="load" hint="板の幅・厚みを変えても、この応力のまま" value={lab.load} min={0} max={1.05} step={0.01} show={`${Math.round(lab.load * SIGMA_Y)} N/mm²(σy の ${Math.round(lab.load * 100)}%)`} base={LAB5_0.load} color="#1f2a44" onChange={(v) => change({ load: v })} />
           </div>
           <p className="text-[13px] font-bold text-gold">{state}</p>
           <Readout
             cols={3}
             items={[
-              { label: '幅厚比 b/t', value: (lab.b / lab.t).toFixed(1) },
-              { label: <>弾性座屈 σ<sub>el</sub></>, value: `${Math.round(sigmaEl(lab.b, lab.t, lab.k))}` },
-              { label: 'R(幅厚比パラメータ)', value: R.toFixed(2), big: true },
+              { label: <>弾性座屈 σ<sub>el</sub></>, value: `${Math.round(sigmaEl(lab.b, lab.t, lab.k))}`, times: [sigmaEl(lab.b, lab.t, lab.k), sigmaEl(LAB5_0.b, LAB5_0.t, LAB5_0.k)] },
               { label: '理想 1/R²', value: Math.min(1, plateTheory(R)).toFixed(2) },
               { label: '現実(Winter)', value: free ? '—' : plateWinter(R).toFixed(2) },
-              { label: <>設計式 σ<sub>cl</sub>/σy</>, value: design.toFixed(2), big: true },
+              { label: <>設計式 σ<sub>cl</sub>/σy</>, value: design.toFixed(2), big: true, times: [design, design0] },
+              { label: '耐えられる力(設計式)', value: `${Math.round((design * SIGMA_Y * lab.b * lab.t) / 1000).toLocaleString()} kN`, times: [design * lab.b * lab.t, design0 * LAB5_0.b * LAB5_0.t] },
             ]}
           />
           <LabMore>

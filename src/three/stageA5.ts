@@ -197,42 +197,46 @@ export class StageA5Show extends ShowBase {
     if (s === 0) {
       this.one();
       const t = this.cyc(14);
-      const p = ramp(t, 1, 6) * (1 - ramp(t, 12, 13.5));
-      this.a.update(0, 0.16 * ramp(t, 4, 7) * (1 - ramp(t, 12, 13.5)), true, 0.5 + 0.9 * p);
-      this.caption = t < 4 ? '箱形の柱の壁や桁のフランジは、縦の板(縦リブ)で区切った「補剛板」' : t < 12 ? '押すと、リブの間の板(パネル)だけが波打つ。リブの線は動かない' : '';
+      this.renew(t, 14);
+      const p = ramp(t, 1, 6);
+      this.a.update(0, 0.16 * ramp(t, 4, 7), true, 0.5 + 0.9 * p);
+      this.caption = t < 4 ? '箱形の柱の壁や桁のフランジは、縦の板(縦リブ)で区切った「補剛板」' : '押すと、リブの間の板(パネル)だけが波打つ。リブの線は動かない';
       this.look(0, 2.7, 2.4, 3.4, 0 + sway, 16);
     } else if (s === 1) {
       this.two();
       const t = this.cyc(20);
       const L = t < 9 ? ramp(t, 1, 5) : 1 + ramp(t, 10, 15);
-      const end = 1 - ramp(t, 18.5, 20);
+      const end = this.renew(t, 20);
       this.a.update(0.6 * ramp(L, 0.6, 1) * end, 0, false, 0.6 + 0.6 * L);
       this.b.update(0, 0.15 * ramp(L, 1.55, 1.95) * end, true, 0.6 + 0.6 * L);
       this.caption =
-        t < 9 ? '同じ板を、同じ力で押す。リブのない広い板は、全体が大きく波打つ' : t < 18.5 ? 'リブで幅を4つに区切った板は、もっと押してもなかなか波打たない。波打つのはリブの間だけ' : '';
+        t < 9 ? '同じ板を、同じ力で押す。リブのない広い板は、全体が大きく波打つ' : 'リブで幅を4つに区切った板は、もっと押してもなかなか波打たない。波打つのはリブの間だけ';
       this.look(0, 2.5, 4.6, 3.6, 4 + sway, 24);
     } else if (s === 2) {
       this.two();
       const t = this.cyc(16);
-      const p = ramp(t, 2, 7) * (1 - ramp(t, 14, 15.5));
+      this.renew(t, 16);
+      const p = ramp(t, 2, 7);
       this.a.update(0.3 * p, 0, true, 0.6 + 0.8 * p);
       this.b.update(0, 0.14 * p, true, 0.6 + 0.8 * p);
-      this.caption = t < 2 ? 'リブの硬さだけが違う2枚の板' : t < 14 ? '柔らかいリブは、板と一緒に曲がる(全体座屈)。硬いリブは動かず、リブの間だけが波打つ(局部座屈)' : '';
+      this.caption = t < 2 ? 'リブの硬さだけが違う2枚の板' : '柔らかいリブは、板と一緒に曲がる(全体座屈)。硬いリブは動かず、リブの間だけが波打つ(局部座屈)';
       this.look(0, 2.7, 4.6, 3.4, 3 + sway, 16);
     } else if (s === 3) {
       this.one();
       const t = this.cyc(18);
+      this.renew(t, 18);
       // リブの硬さを上げていく(必要剛比 = 1)
       const g = 0.2 + 1.6 * ramp(t, 1, 13);
       const go = Math.max(0, 1 - g) * 0.3;
       const lo = g >= 1 ? 0.15 : 0.15 * g * g;
       this.a.update(go, lo, true, 1.2);
-      this.caption = g < 1 ? `リブの硬さ ${g.toFixed(1)}(必要な硬さ = 1)。リブも一緒に曲がる` : t < 13.5 ? `リブの硬さ ${g.toFixed(1)}。必要な硬さを超えると、リブの間だけが波打つ形になり、それ以上は強くならない` : '';
+      this.caption = g < 1 ? `リブの硬さ ${g.toFixed(1)}(必要な硬さ = 1)。リブも一緒に曲がる` : `リブの硬さ ${g.toFixed(1)}。必要な硬さを超えると、リブの間だけが波打つ形になり、それ以上は強くならない`;
       this.look(0, 2.7, 2.4, 3.4, 5 + sway, 16);
     } else if (s === 4) {
       this.one();
       const t = this.cyc(12);
-      const p = ramp(t, 1, 5) * (1 - ramp(t, 10.5, 12));
+      this.renew(t, 12);
+      const p = ramp(t, 1, 5);
       this.a.update(0, 0.12 * p, true, 0.6 + 0.7 * p);
       this.caption = '耐荷力は、パネルの幅厚比パラメータ R で決める(右の図)。リブのない板より控えめな線';
       this.look(0, 2.7, 2.4, 3.4, 0 + sway, 16);
@@ -241,7 +245,7 @@ export class StageA5Show extends ShowBase {
       const l = this.lab;
       const v = labA5Values(l);
       this.a.n = l.n;
-      const amp = (0.05 + 0.25 * (1 - v.ratio)) * (0.85 + 0.15 * Math.sin(c * 1.6));
+      const amp = (0.05 + 0.25 * (1 - v.ratio));
       this.a.update(v.overall ? amp * 1.6 : 0, v.overall ? 0 : amp * (0.6 + 0.4 / l.n) * 0.7, l.n > 1, 1.2);
       this.caption = v.overall ? '全体座屈(リブごと)が先。リブの硬さが足りない' : l.n > 1 ? 'リブの間だけが波打つ(局部座屈)' : 'リブなし';
       this.look(0, 2.7, 2.4, 3.4, 0 + sway, 16);

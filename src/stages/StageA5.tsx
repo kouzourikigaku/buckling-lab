@@ -10,6 +10,7 @@ import { Card, LabMore, LabSlider, Readout, StoryShell, useShow } from '../ui/St
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, SymScope, Tex } from '../ui/Tex.tsx';
 import { OVER_STIFF } from '../ui/symbols.ts';
+import { RR_ZONES, R_ZONES, ScaleBar } from '../ui/LabScale.tsx';
 
 const SCENES: SceneText[] = [
   {
@@ -163,6 +164,7 @@ function Side({ scene }: { scene: number }) {
 }
 
 const LABA5_0: LabA5 = { bt: 160, n: 4, gr: 1, sy: 355 };
+const V0 = labA5Values(LABA5_0);
 
 export default function StageA5() {
   const [scene, setScene] = useState(0);
@@ -193,6 +195,14 @@ export default function StageA5() {
       side={<Side scene={scene} />}
       lab={
         <Card title="補剛板の強さ" onReset={() => change(LABA5_0)}>
+          <ScaleBar
+            label={lab.n === 1 ? '幅厚比パラメータ R' : v.overall ? <>全体座屈の R<sub>F</sub></> : <>パネルの R<sub>R</sub></>}
+            term="R"
+            value={v.R}
+            base={V0.R}
+            zones={lab.n === 1 ? R_ZONES : RR_ZONES}
+            dims={[{ label: lab.n === 1 ? '幅厚比 b/t' : 'パネルの幅厚比', show: (lab.bt / lab.n).toFixed(0), v: lab.bt / lab.n, base: LABA5_0.bt / LABA5_0.n }]}
+          />
           <div className="mt-1 flex gap-1.5">
             {[235, 355].map((sy) => (
               <button key={sy} onClick={() => change({ sy })} aria-pressed={lab.sy === sy} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${lab.sy === sy ? 'border-comp bg-comp text-white' : 'border-studio-600'}`}>
@@ -200,17 +210,15 @@ export default function StageA5() {
               </button>
             ))}
           </div>
-          <LabSlider label="板の全幅 ÷ 板厚 b/t" value={lab.bt} min={30} max={300} step={5} show={String(lab.bt)} color="#0b6fc2" onChange={(x) => change({ bt: x })} />
-          <LabSlider label="パネルの数 n(縦リブの本数 + 1)" value={lab.n} min={1} max={6} step={1} show={String(lab.n)} color="#6d28d9" onChange={(x) => change({ n: x })} />
+          <LabSlider label="板の全幅 ÷ 板厚 b/t" value={lab.bt} min={30} max={300} step={5} show={String(lab.bt)} base={LABA5_0.bt} color="#0b6fc2" onChange={(x) => change({ bt: x })} />
+          <LabSlider label="パネルの数 n(縦リブの本数 + 1)" value={lab.n} min={1} max={6} step={1} show={String(lab.n)} base={LABA5_0.n} color="#6d28d9" onChange={(x) => change({ n: x })} />
           {lab.n > 1 && (
-            <LabSlider label="リブの硬さ ÷ 必要剛比 γl/γl,req" value={lab.gr} min={0.1} max={2} step={0.05} show={lab.gr.toFixed(2)} color="#6d28d9" onChange={(x) => change({ gr: x })} />
+            <LabSlider label="リブの硬さ ÷ 必要剛比 γl/γl,req" value={lab.gr} min={0.1} max={2} step={0.05} show={lab.gr.toFixed(2)} base={LABA5_0.gr} color="#6d28d9" onChange={(x) => change({ gr: x })} />
           )}
           <Readout
-            cols={3}
             items={[
-              { label: lab.n > 1 ? 'パネルの RR' : 'R(リブなし)', value: v.RR.toFixed(2) },
               { label: '決まり方', value: lab.n === 1 ? '板' : v.overall ? '全体座屈' : 'パネル', color: v.overall ? '#e11d48' : undefined },
-              { label: '強さ σcr/σy', value: v.over ? '範囲外' : v.ratio.toFixed(2), big: true, color: v.over ? '#e11d48' : undefined },
+              { label: '強さ σcr/σy', value: v.over ? '範囲外' : v.ratio.toFixed(2), big: true, times: v.over ? undefined : [v.ratio, V0.ratio], color: v.over ? '#e11d48' : undefined },
             ]}
           />
           {v.over && <p className="mt-1 text-xs font-bold text-comp">R が 1.4 を超えています。板を厚くするか、リブを増やします。</p>}

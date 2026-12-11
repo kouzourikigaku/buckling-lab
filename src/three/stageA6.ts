@@ -217,14 +217,16 @@ export class StageA6Show extends ShowBase {
     if (s === 0) {
       this.one();
       const t = this.cyc(14);
-      const p = ramp(t, 1, 7) * (1 - ramp(t, 12, 13.5));
-      this.a.update(0.6 * ramp(t, 5, 8) * (1 - ramp(t, 12, 13.5)), 0.6 + 0.8 * p);
-      this.caption = t < 5 ? '柱とはりを剛につないだ骨組(門形ラーメン)の柱の頭を、上から押す' : t < 12 ? '限界を超えると、骨組全体が横へ揺れるように曲がる(座屈)' : '';
+      this.renew(t, 14);
+      const p = ramp(t, 1, 7);
+      this.a.update(0.6 * ramp(t, 5, 8), 0.6 + 0.8 * p);
+      this.caption = t < 5 ? '柱とはりを剛につないだ骨組(門形ラーメン)の柱の頭を、上から押す' : '限界を超えると、骨組全体が横へ傾くように曲がる(座屈)';
       this.look(0, S * 0.62, SPAN * S * 0.7, S * 0.85, 8 + sway, 10);
     } else if (s === 1 || s === 5) {
       this.one(true);
       const t = this.cyc(14);
-      const p = ramp(t, 1, 5) * (1 - ramp(t, 12.5, 13.8));
+      this.renew(t, 14);
+      const p = ramp(t, 1, 5);
       this.a.update(0.55 * p, 1.2, true);
       this.caption =
         s === 1
@@ -240,13 +242,15 @@ export class StageA6Show extends ShowBase {
       const i = Math.min(rs.length - 1, Math.floor(t / 3));
       this.a.set({ base: 'fix', braced: false, r: rs[i] });
       const lt = t - i * 3;
-      this.a.update(0.55 * ramp(lt, 0.2, 1.2) * (1 - ramp(lt, 2.5, 3)), 1.2);
+      this.renew(t, i * 3 + 3, i * 3);
+      this.a.update(0.55 * ramp(lt, 0.2, 1.2), 1.2);
       this.caption = `はりと柱の剛比 ${rs[i]}: β = ${fr(this.a.f.beta)}`;
       this.look(0, S * 0.62, SPAN * S * 0.7, S * 0.85, 8 + sway, 10);
     } else if (s === 3 || s === 4) {
       this.two();
       const t = this.cyc(14);
-      const p = ramp(t, 1, 6) * (1 - ramp(t, 12, 13.5));
+      this.renew(t, 14);
+      const p = ramp(t, 1, 6);
       this.a.update(0.55 * p, 0.6 + 0.8 * p);
       this.b.update(0.55 * p, 0.6 + 0.8 * p);
       this.caption = `β = ${fr(this.a.f.beta)}(左)と ${fr(this.b.f.beta)}(右)`;
@@ -255,7 +259,7 @@ export class StageA6Show extends ShowBase {
       this.one();
       const l = this.lab;
       this.a.set({ base: l.base, braced: l.braced, r: l.r });
-      this.a.update(0.45 * (0.85 + 0.15 * Math.sin(c * 1.6)), 1.2);
+      this.a.update(0.45, 1.2);
       this.caption = `β = ${fr(this.a.f.beta)}、有効座屈長 le = ${fr(this.a.f.beta)}h`;
       this.look(0, S * 0.62, SPAN * S * 0.7, S * 0.85, 8 + sway, 10);
     }

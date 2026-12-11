@@ -82,6 +82,8 @@ export interface Spec {
   tags: string[];
   /** 音を鳴らす時刻 */
   pops: number[];
+  /** 鋼の柱: 曲がったら戻らず、揺れない。横へ出ていき、新しい柱に入れ替わる。その始まりの時刻(1回 0.7 秒) */
+  swap?: number[];
   /** 急に曲がるか(はじめは耐えて、力がたまると曲がる) */
   snap: boolean;
   /** 曲がりが落ち着く先と、その時刻 */
@@ -107,6 +109,7 @@ export interface Frame {
   time: number;
   go: number; // 曲がってからの秒(まだなら 0)
   th: number; // 曲がり(ラジアン)
+  slide: number; // 柱の入れ替えの、横へのずれ
   touch: number; force: number; // 指が触れている度合い・押す力
   shift: number; // 枠の中で絵を下げる量(枠の高さに対する割合)
   fit: number; // 見出しの分だけ引く倍率(kit.ts の HeaderFit と同じ)

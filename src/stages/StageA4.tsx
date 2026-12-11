@@ -7,6 +7,7 @@ import { Card, LabMore, LabSlider, Readout, StoryShell, useShow } from '../ui/St
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, SymScope, Tex } from '../ui/Tex.tsx';
 import { OVER_BEAR } from '../ui/symbols.ts';
+import { LAM_DESIGN, ScaleBar } from '../ui/LabScale.tsx';
 
 const SCENES: SceneText[] = [
   {
@@ -128,6 +129,7 @@ function Side({ scene }: { scene: number }) {
 }
 
 const LABA4_0: LabA4 = { h: 2000, tw: 11, bs: 200, ts: 19, sy: 235, P: 1500 };
+const V0 = bearingStiffener(LABA4_0);
 
 export default function StageA4() {
   const [scene, setScene] = useState(0);
@@ -159,6 +161,25 @@ export default function StageA4() {
       side={<Side scene={scene} />}
       lab={
         <Card title="支点上補剛材の柱の照査" onReset={() => change(LABA4_0)}>
+          <ScaleBar
+            label="細長比パラメータ λ"
+            term="lambda"
+            value={v.lam}
+            base={V0.lam}
+            zones={LAM_DESIGN}
+            dims={[{ label: <>細長比 l<sub>e</sub>/r</>, show: (v.le / v.r).toFixed(1), v: v.le / v.r, base: V0.le / V0.r }]}
+          />
+          <ScaleBar
+            label={<>補剛材の幅厚比 b<sub>s</sub>/t<sub>s</sub></>}
+            term="bt"
+            value={lab.bs / lab.ts}
+            base={LABA4_0.bs / LABA4_0.ts}
+            digits={1}
+            zones={[
+              { to: 13, text: '厚さ OK', color: '#15803d' },
+              { to: 26, text: '薄すぎる', color: '#e11d48' },
+            ]}
+          />
           <div className="mt-1 flex gap-1.5">
             {[235, 355].map((sy) => (
               <button key={sy} onClick={() => change({ sy })} aria-pressed={lab.sy === sy} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${lab.sy === sy ? 'border-comp bg-comp text-white' : 'border-studio-600'}`}>
@@ -166,17 +187,16 @@ export default function StageA4() {
               </button>
             ))}
           </div>
-          <LabSlider label="桁高 h (mm)" value={lab.h} min={1000} max={3000} step={100} show={String(lab.h)} color="#1e3a8a" onChange={(x) => change({ h: x })} />
-          <LabSlider label="腹板の板厚 tw (mm)" value={lab.tw} min={9} max={22} step={1} show={String(lab.tw)} color="#55637b" onChange={(x) => change({ tw: x })} />
-          <LabSlider label="補剛材1枚の幅 bs (mm)" value={lab.bs} min={80} max={300} step={10} show={String(lab.bs)} color="#6d28d9" onChange={(x) => change({ bs: x })} />
-          <LabSlider label="補剛材の板厚 ts (mm)" value={lab.ts} min={6} max={32} step={1} show={String(lab.ts)} color="#6d28d9" onChange={(x) => change({ ts: x })} />
-          <LabSlider label="支点反力 P (kN)" value={lab.P} min={200} max={6000} step={100} show={String(lab.P)} color="#0b6fc2" onChange={(x) => change({ P: x })} />
+          <LabSlider label="桁高 h (mm)" value={lab.h} min={1000} max={3000} step={100} show={String(lab.h)} base={LABA4_0.h} color="#1e3a8a" onChange={(x) => change({ h: x })} />
+          <LabSlider label="腹板の板厚 tw (mm)" value={lab.tw} min={9} max={22} step={1} show={String(lab.tw)} base={LABA4_0.tw} color="#55637b" onChange={(x) => change({ tw: x })} />
+          <LabSlider label="補剛材1枚の幅 bs (mm)" value={lab.bs} min={80} max={300} step={10} show={String(lab.bs)} base={LABA4_0.bs} color="#6d28d9" onChange={(x) => change({ bs: x })} />
+          <LabSlider label="補剛材の板厚 ts (mm)" value={lab.ts} min={6} max={32} step={1} show={String(lab.ts)} base={LABA4_0.ts} color="#6d28d9" onChange={(x) => change({ ts: x })} />
+          <LabSlider label="支点反力 P (kN)" value={lab.P} min={200} max={6000} step={100} show={String(lab.P)} base={LABA4_0.P} color="#0b6fc2" onChange={(x) => change({ P: x })} />
           <Readout
             cols={3}
             items={[
-              { label: `Ae (mm²)${v.capped ? ' 1.7As で頭打ち' : ''}`, value: String(Math.round(v.Ae)) },
-              { label: 'λ', value: v.lam.toFixed(2) },
-              { label: '限界の力 (kN)', value: String(Math.round(v.Nlim)) },
+              { label: `Ae (mm²)${v.capped ? ' 1.7As で頭打ち' : ''}`, value: String(Math.round(v.Ae)), times: [v.Ae, V0.Ae] },
+              { label: '限界の力 (kN)', value: String(Math.round(v.Nlim)), times: [v.Nlim, V0.Nlim] },
               { label: '使用割合 P ÷ 限界', value: v.use.toFixed(2), big: true, color: v.use > 1 ? '#e11d48' : undefined },
               { label: '幅の下限 (mm)', value: `${Math.ceil(v.bsMin)}`, color: lab.bs < v.bsMin ? '#e11d48' : undefined },
               { label: '板厚の下限 (mm)', value: v.tsMin.toFixed(1), color: lab.ts < v.tsMin ? '#e11d48' : undefined },

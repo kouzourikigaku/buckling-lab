@@ -603,7 +603,7 @@ export class Stage8Show extends ShowBase {
       // 現象: 桁の中央を押す → 中ほどは上が波打ち(曲げ)、支点の近くは斜めのしわ(せん断)
       this.girder(12, 6);
       const t = this.cyc(18, c);
-      const fade = 1 - ramp(t, 17, 18);
+      const fade = this.renew(t, 18);
       const p = ramp(t, 1, 5) * fade;
       const sag = (x: number) => 0.25 * p * Math.cos((Math.PI * x) / 12);
       this.gir.update({
@@ -667,7 +667,7 @@ export class Stage8Show extends ShowBase {
       this.slices.position.x = OX;
       this.layers.position.set(RX, 0.6, 0);
       const t = this.cyc(20, c);
-      const fade = 1 - ramp(t, 19, 20);
+      const fade = this.renew(t, 20);
       const p = ramp(t, 1.5, 3.5) * fade;
       const slide = ramp(t, 4, 7) * (1 - ramp(t, 10, 12)) * fade;
       const Y0 = 0.6;
@@ -723,7 +723,7 @@ export class Stage8Show extends ShowBase {
       this.girder(4, 1);
       this.gir.update({});
       const t = this.cyc(15, c);
-      const fade = 1 - ramp(t, 14, 15);
+      const fade = this.renew(t, 15);
       const g = 0.38 * ramp(t, 2.5, 6) * fade;
       const h = 0.62;
       const X = (x: number, y: number) => x - g * y;
@@ -758,7 +758,7 @@ export class Stage8Show extends ShowBase {
       // 縮む斜めの向きは、細い柱を押すのと同じ → 波打つ。しわは伸びる向きに並ぶ
       this.girder(4, 1);
       const t = this.cyc(17, c);
-      const fade = 1 - ramp(t, 16, 17);
+      const fade = this.renew(t, 17);
       const grow = ramp(t, 5, 9) * fade;
       this.gir.update({ shear: 0.3 * grow, dirAt: () => 1 });
       this.edgeLoads('shear', 4, ramp(t, 0.3, 1.5) * fade);
@@ -781,7 +781,7 @@ export class Stage8Show extends ShowBase {
       // 曲げの座屈: 上は押され、下は引かれる → 上だけ波打つ
       this.girder(4, 1);
       const t = this.cyc(14, c);
-      const fade = 1 - ramp(t, 13, 14);
+      const fade = this.renew(t, 14);
       const p = ramp(t, 0.5, 3) * fade;
       this.gir.update({ bend: 0.32 * ramp(t, 5, 9) * fade, sBend: 0.7 * p });
       this.edgeLoads('bend', 4, p);
@@ -802,7 +802,7 @@ export class Stage8Show extends ShowBase {
       const t = this.cyc(24, c);
       const n = t < 7 ? 1 : 3;
       this.girder(6, n);
-      const fade = 1 - ramp(t, 23, 24);
+      const fade = this.renew(t, 24);
       // 荷重 L(長い板が波打つ荷重 = 1)。3つに区切ると、波打ち始める荷重が約 1.6倍(a = 3b → a = b)
       const L = t < 7 ? ramp(t, 0.5, 4) : t < 12 ? ramp(t, 7.5, 10) : 1 + ramp(t, 12.5, 16);
       const start = n === 1 ? 0.85 : 1.6;
@@ -836,7 +836,7 @@ export class Stage8Show extends ShowBase {
     } else if (s === 7) {
       // 座屈しにくさの倍率 k: 同じパネルでも、押され方で違う
       const t = this.cyc(16, c);
-      const fade = 1 - ramp(t, 15, 16);
+      const fade = this.renew(t, 16);
       const X = [-3.1, 0, 3.1];
       this.gir.build(2);
       this.gir.setStiff([-1, 1]);
@@ -880,7 +880,7 @@ export class Stage8Show extends ShowBase {
       // 相関: 曲げだけ 0.9 → せん断を足すと四分円に届いて座屈
       this.girder(2, 1);
       const t = this.cyc(18, c);
-      const fade = 1 - ramp(t, 17, 18);
+      const fade = this.renew(t, 18);
       const x = 0.9 * ramp(t, 1, 5) * fade;
       const y = Math.sqrt(1 - 0.81) * ramp(t, 7, 12) * fade;
       const r = x * x + y * y;
@@ -923,7 +923,7 @@ export class Stage8Show extends ShowBase {
       const t = this.cyc(16, c);
       const hs = t < 5.5 ? [] : t < 10.5 ? H_POS[1] : H_POS[2];
       this.girder(4, 2, hs);
-      const fade = 1 - ramp(t, 15, 16);
+      const fade = this.renew(t, 16);
       const ph = t < 5.5 ? t : t < 10.5 ? t - 5.5 : t - 10.5;
       this.gir.update({ bend: 0.34 * ramp(ph, 1, 3.5) * fade, sBend: 0.7 });
       this.gir.glow(0, hs.length ? 1 : 0);
@@ -944,7 +944,7 @@ export class Stage8Show extends ShowBase {
     } else if (s === 11) {
       // 座屈と強度は別: 左 = 板が波打つか、右 = 鋼が耐えるか
       const t = this.cyc(15, c);
-      const fade = 1 - ramp(t, 14, 15);
+      const fade = this.renew(t, 15);
       this.girder(3, 1);
       this.gir.group.position.x = -2.2;
       this.gir.update({ bend: 0.18 * ramp(t, 1, 4) * fade, shear: 0.18 * ramp(t, 1, 4) * fade, dirAt: () => 1, sBend: 0.4 * fade });
@@ -972,7 +972,7 @@ export class Stage8Show extends ShowBase {
       // 座屈のあと: 斜めの引張の帯 + 補剛材(圧縮の柱)+ フランジ = トラス
       this.girder(8, 4);
       const t = this.cyc(21, c);
-      const fade = 1 - ramp(t, 20, 21);
+      const fade = this.renew(t, 21);
       const p = ramp(t, 0.5, 3) * fade;
       const sag = (x: number) => 0.15 * p * Math.cos((Math.PI * x) / 8);
       this.gir.update({ shear: 0.26 * ramp(t, 2, 5) * fade, dirAt: left, sBend: (x) => 0.5 * p * (1 - Math.abs(x) / 4), sag });

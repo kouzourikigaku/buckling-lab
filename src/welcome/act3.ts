@@ -22,6 +22,7 @@ export class Act3 extends World {
     tags: ['理想の柱', '現実の柱'],
     pops: [T.arrow + 0.5, T.pair + 1.15],
     snap: true,
+    swap: [T.arrow + 0.1],
     settle: [0.05, T.arrow], // 現実の柱の、はじめからの少しの曲がり
     K,
     at: V(0, -BASE * K, 0),
@@ -73,7 +74,7 @@ export class Act3 extends World {
 
   protected pose(o: Frame, { turn, leave, col }: Parts) {
     const { go } = o;
-    const split = ease(go, T.arrow + 0.4, T.arrow + 1.5);
+    const split = ease(go, T.arrow + 0.8, T.arrow + 1.7);
     const thin = ease(go, T.pair, T.pair + 1.2);
     this.yellow.color.copy(GOLD).lerp(STEEL, col);
     this.yellow.metalness = 0.45 * col;
@@ -81,7 +82,7 @@ export class Act3 extends World {
     const b = lerp(1, SEC, thin);
     this.units.forEach((u, i) => {
       u.g.visible = i === 1 || split > 0.002;
-      u.g.position.x = i ? CX * K : lerp(CX, -CX, split) * K;
+      u.g.position.x = i ? CX * K + o.slide : lerp(CX, -CX, split) * K;
       u.col.set(i ? o.th : 0, CL, b, b, lerp(0.1, 0.0146, thin), lerp(0.09, 0.0092, thin));
       const [x, y] = u.col.top;
       const t = lerp(0.2, 0.07 * K, thin);

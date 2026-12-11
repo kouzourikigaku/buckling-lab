@@ -10,6 +10,12 @@ import { Act4 } from './act4.ts';
 import { Act5, Act6 } from './act5.ts';
 import { T, World, clamp, ease, lerp } from './world.ts';
 
+/** 柱の入れ替え: 0.35 秒で右へ出ていき、0.35 秒で新しい柱が右から入る */
+const slideAt = (go: number, times: number[]) => {
+  for (const a of times) if (go > a && go < a + 0.7) return 16 * (go < a + 0.35 ? (go - a) / 0.35 : (a + 0.7 - go) / 0.35) ** 2;
+  return 0;
+};
+
 const ACTS = [Act1, Act2, Act3, Act4, Act5, Act6];
 
 function el<E extends keyof HTMLElementTagNameMap>(name: E, cls: string, parent: Element, text = ''): HTMLElementTagNameMap[E] {
@@ -106,12 +112,18 @@ export async function startWelcome(hash: string) {
     st.force = st.k > 0.7 ? (pressing ? clamp(0.78 * (1 - Math.exp(-5 * st.hold)), 0.1) : nudge ? 0.12 : 0) : 0;
     // 定規: ばねの式を細かく進める
     const bent = spec.snap && !go && st.force < 0.62 ? 0 : st.force * 0.95;
-    const goal = lerp(bent, spec.settle[0], ease(go, spec.settle[1], spec.settle[1] + 0.8));
+    const steel = !!spec.swap;
+    const goal = steel ? bent : lerp(bent, spec.settle[0], ease(go, spec.settle[1], spec.settle[1] + 0.8));
     const w = 2 * Math.PI * (st.force > 0 ? 5 : 4.3);
-    const c = st.force > 0 ? w : 3.8;
+    const c = steel ? 1.7 * w : st.force > 0 ? w : 3.8;
     for (let i = 0; i < 4; i++) {
       st.v += ((-w * w * (st.th - goal) - c * st.v) * dt) / 4;
       st.th += (st.v * dt) / 4;
+    }
+    // 鋼の柱は曲がったまま。画面の外で、新しいまっすぐな柱に替わる
+    if (spec.swap?.length && go > spec.swap[0] + 0.35) {
+      st.th = spec.settle[0];
+      st.v = 0;
     }
     // 曲がったら、あとは自動で進む(すぐ放しても、力は残す)
     if (!go && pressing && st.th > 0.22) {
@@ -182,6 +194,7 @@ export async function startWelcome(hash: string) {
       // 映像の側で、見出しの分だけ絵を下げているのに合わせる(kit.ts の HeaderFit)
       shift: ((free - bot) * 0.5) / h,
       fit: 1 + (0.6 * (free + bot)) / h,
+      slide: spec.swap ? slideAt(go, spec.swap) : 0,
     });
     tags.forEach((e, i) => {
       const { x, y, o } = marks[i];

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { loadFactor2, terms2 } from '../physics/beamcolumn.ts';
+import { BT1 } from '../three/stage5.ts';
 import { EXB, exbValues } from '../three/stage6.ts';
 import { EX2, Stage7Show, ex2Values, lab7Values } from '../three/stage7.ts';
 import type { Lab7 } from '../three/stage7.ts';
@@ -8,6 +9,7 @@ import { Card, DeriveLink, LabMore, LabSlider, StoryShell, StressLegend, useShow
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 import { Term } from '../ui/glossary.tsx';
+import { LAM_DESIGN, R_ZONES, ScaleBar } from '../ui/LabScale.tsx';
 
 const exb = exbValues();
 const exTerms = terms2(EXB.n, EXB.my, EXB.mz, exb.pu, exb.pey, exb.pez);
@@ -349,13 +351,29 @@ export default function Stage7() {
       }
       lab={
         <Card title="照査①と②を比べる" onReset={() => change(LAB7_0)}>
+          <ScaleBar
+            label="細長比パラメータ λz(弱軸)"
+            term="lambda"
+            value={lab.lamZ}
+            base={LAB7_0.lamZ}
+            zones={LAM_DESIGN}
+            dims={[{ label: '細長比 l/r', show: (lab.lamZ * Math.PI * Math.sqrt(200000 / SY7)).toFixed(0), v: lab.lamZ, base: LAB7_0.lamZ }]}
+          />
+          <ScaleBar
+            label="幅厚比パラメータ R"
+            term="R"
+            value={lab.R}
+            base={LAB7_0.R}
+            zones={R_ZONES}
+            dims={[{ label: '幅厚比 b/t', show: (lab.R * BT1).toFixed(0), v: lab.R, base: LAB7_0.R }]}
+          />
           <div className="grid grid-cols-2 gap-x-3">
-            <LabSlider label="強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} color="#0d9488" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
-            <LabSlider label="弱軸 λz" term="lambda" value={lab.lamZ} min={0.2} max={2.0} step={0.05} show={lab.lamZ.toFixed(2)} color="#0284c7" onChange={(x) => change({ lamZ: x, lamY: Math.min(x, lab.lamY) })} />
-            <LabSlider label="板 R" term="R" value={lab.R} min={0.3} max={1.4} step={0.05} show={lab.R.toFixed(2)} color="#6d28d9" onChange={(x) => change({ R: x })} />
-            <LabSlider label="軸力 σc/σy" term="load" value={lab.n} min={0} max={0.6} step={0.01} show={abs7(lab.n)} color="#1f2a44" onChange={(x) => change({ n: x })} />
-            <LabSlider label="強軸の曲げ" value={lab.cy} min={0} max={0.6} step={0.01} show={abs7(lab.cy)} color="#0d9488" onChange={(x) => change({ cy: x })} />
-            <LabSlider label="弱軸の曲げ" value={lab.cz} min={0} max={0.6} step={0.01} show={abs7(lab.cz)} color="#0284c7" onChange={(x) => change({ cz: x })} />
+            <LabSlider label="強軸 λy" term="lambda" value={lab.lamY} min={0.2} max={1.5} step={0.05} show={lab.lamY.toFixed(2)} base={LAB7_0.lamY} color="#0d9488" onChange={(x) => change({ lamY: x, lamZ: Math.max(x, lab.lamZ) })} />
+            <LabSlider label="弱軸 λz" term="lambda" value={lab.lamZ} min={0.2} max={2.0} step={0.05} show={lab.lamZ.toFixed(2)} base={LAB7_0.lamZ} color="#0284c7" onChange={(x) => change({ lamZ: x, lamY: Math.min(x, lab.lamY) })} />
+            <LabSlider label="板 R" term="R" value={lab.R} min={0.3} max={1.4} step={0.05} show={lab.R.toFixed(2)} base={LAB7_0.R} color="#6d28d9" onChange={(x) => change({ R: x })} />
+            <LabSlider label="軸力 σc/σy" term="load" value={lab.n} min={0} max={0.6} step={0.01} show={abs7(lab.n)} base={LAB7_0.n} color="#1f2a44" onChange={(x) => change({ n: x })} />
+            <LabSlider label="強軸の曲げ" value={lab.cy} min={0} max={0.6} step={0.01} show={abs7(lab.cy)} base={LAB7_0.cy} color="#0d9488" onChange={(x) => change({ cy: x })} />
+            <LabSlider label="弱軸の曲げ" value={lab.cz} min={0} max={0.6} step={0.01} show={abs7(lab.cz)} base={LAB7_0.cz} color="#0284c7" onChange={(x) => change({ cz: x })} />
           </div>
           {v.ok ? (
             <div className="mt-2 text-[13px]">

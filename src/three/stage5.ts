@@ -702,7 +702,7 @@ export class Stage5Show extends ShowBase {
     // → ふくらんだ中央は力を受けにくくなり、増えた力は縁側へ → 縁側が σy に届いて限界(理想の σy より早い)
     this.show(this.gOne);
     const t = this.cyc(26, c);
-    const fade = 1 - ramp(t, 25, 26);
+    const fade = this.renew(t, 26);
     const res = ramp(t, 1, 3) * fade;
     const A0 = 0.035 * ramp(t, 6, 8) * fade;
     // 押す応力 σ/σy(この板は R ≒ 1 = σel ≒ σy の板として描く)。限界は約 0.78(Winter の式の R = 1 の値)
@@ -736,7 +736,7 @@ export class Stage5Show extends ShowBase {
   private tickEdge(c: number) {
     this.show(this.gOne, this.gBars);
     const t = this.cyc(24, c);
-    const fade = 1 - ramp(t, 23, 24);
+    const fade = this.renew(t, 24);
     const el = EDGE_EL;
     const ult = plateUlt(el);
     // 平均応力 σ/σy
@@ -782,6 +782,7 @@ export class Stage5Show extends ShowBase {
     if (s === 0) {
       // 現象(30 秒): 箱形の柱の板が波打ち、角から降伏する(0〜14 秒)→ 壁を1枚取り出して押す → 突然波打つ = σel(14〜30 秒)
       const T = this.cyc(30, c);
+      this.renew(T, 30);
       if (T < 14) {
         this.show(this.gBox);
         const t = T;
@@ -804,8 +805,8 @@ export class Stage5Show extends ShowBase {
       } else {
         this.show(this.gOne);
         const t = T - 14;
-        const p = Math.min(1, ramp(t, 2, 9)) * (1 - ramp(t, 14.5, 16));
-        const A = 0.2 * (ramp(t, 8.9, 9.6) - ramp(t, 14.5, 16));
+        const p = Math.min(1, ramp(t, 2, 9));
+        const A = 0.2 * ramp(t, 8.9, 9.6);
         this.one.update({ A, load: p, level: 0.5 * p, pattern: A > 0.02 ? 0.4 : 0, edge: 0.6, railGlow: ramp(t, 0.5, 2), tags: true });
         this.caption =
           t < 2 ? '箱の壁を1枚。両側の縁は、隣の板に支えられている(緑)' : t < 8.9 ? `押す力 ${Math.round(p * 100)}%。板は平らなまま` : '突然波打った。この応力が σel(弾性局部座屈応力)';

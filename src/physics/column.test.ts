@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solveColumn, viewAtLoad, dohshiOld } from './column.ts';
+import { solveColumn, unload, viewAtLoad, dohshiOld } from './column.ts';
 
 const E_FY = 200000 / 355;
 
@@ -14,6 +14,25 @@ test('弾性のうちは P = Pe·v/(v0+v) に一致する', () => {
     checked++;
   }
   assert.ok(checked > 100);
+});
+
+test('座屈した柱の力を抜くと、降伏していなければ元に戻り、降伏していれば曲がりが残る', () => {
+  const slender = solveColumn({ lambda: 2, resid: 0, imp: 1 / 1000, eOverFy: E_FY });
+  const el = slender.steps.filter((s) => s.yieldFrac === 0).at(-1)!;
+  assert.ok(el.v > 3 * slender.v0);
+  assert.ok(Math.abs(unload(slender, el, 0).v) < 1e-3 * el.v);
+  for (const lambda of [0.4, 0.9, 1.5, 2]) {
+    const p = solveColumn({ lambda, resid: 0.3, imp: 1 / 1000, eOverFy: E_FY });
+    const c = viewAtLoad(p, p.Pu + 0.08).step;
+    const r = unload(p, c, 0);
+    assert.ok(r.v > 0.05 * c.v && r.v < c.v, `λ=${lambda} 残り ${(r.v / c.v).toFixed(2)}`);
+    assert.equal(unload(p, c, c.P), c);
+    assert.ok(Math.abs(unload(p, c, c.P - 1e-6).v - c.v) < 1e-3);
+    // 抜いた後の中央の断面で、軸力の合計が 0 になる
+    let N = 0;
+    r.sig.forEach((s, i) => (N += s * p.w[i]));
+    assert.ok(Math.abs(N) < 0.02, `N=${N}`);
+  }
 });
 
 test('理想の柱(不整なし)は min(Py, Pe) に届く', () => {

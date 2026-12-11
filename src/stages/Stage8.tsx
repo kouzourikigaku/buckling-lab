@@ -9,6 +9,7 @@ import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 import { Term } from '../ui/glossary.tsx';
 import { Box, EXW, Quarter, QuarterMargin, SRC, SafetyBars, safety } from '../doc/webParts.tsx';
+import { ScaleBar } from '../ui/LabScale.tsx';
 
 const SCENES: SceneText[] = [
   {
@@ -374,11 +375,27 @@ export default function Stage8() {
               ))}
             </div>
           </div>
+          <div className="h-1.5" />
+          <ScaleBar
+            label="腹板の幅厚比 b/t"
+            term="bt"
+            value={lab.bt}
+            base={LAB8_0.bt}
+            digits={0}
+            zones={[
+              { to: MIN_THICK[lab.grade][lab.nh], text: '厚さ OK', color: '#15803d' },
+              { to: 330, text: '薄すぎる', color: '#e11d48' },
+            ]}
+            dims={[
+              { label: '厚さ t', show: `${v.t.toFixed(1)} mm`, v: v.t, base: v.b / LAB8_0.bt },
+              { label: '間隔 a', show: `${Math.round(v.a).toLocaleString()} mm`, v: lab.ab, base: LAB8_0.ab },
+            ]}
+          />
           <div className="mt-1.5 grid grid-cols-2 gap-x-3">
-            <LabSlider label="薄さ b/t" term="bt" value={lab.bt} min={80} max={320} step={2} show={`${lab.bt}`} color="#6d28d9" onChange={(x) => change({ bt: x })} />
-            <LabSlider label="間隔 a/b" value={lab.ab} min={0.4} max={1.5} step={0.05} show={lab.ab.toFixed(2)} color="#1f2a44" onChange={(x) => change({ ab: x })} />
-            <LabSlider label="縁の圧縮 σ" value={lab.sigma} min={0} max={260} step={5} show={`${lab.sigma}(${Math.round((lab.sigma / al.sa) * 100)}%)`} color="#1d4ed8" onChange={(x) => change({ sigma: x })} />
-            <LabSlider label="せん断 τ" value={lab.tau} min={0} max={150} step={5} show={`${lab.tau}(${Math.round((lab.tau / al.ta) * 100)}%)`} color="#6d28d9" onChange={(x) => change({ tau: x })} />
+            <LabSlider label="薄さ b/t" term="bt" value={lab.bt} min={80} max={320} step={2} show={`${lab.bt}`} base={LAB8_0.bt} color="#6d28d9" onChange={(x) => change({ bt: x })} />
+            <LabSlider label="間隔 a/b" value={lab.ab} min={0.4} max={1.5} step={0.05} show={lab.ab.toFixed(2)} base={LAB8_0.ab} color="#1f2a44" onChange={(x) => change({ ab: x })} />
+            <LabSlider label="縁の圧縮 σ" value={lab.sigma} min={0} max={260} step={5} show={`${lab.sigma}(${Math.round((lab.sigma / al.sa) * 100)}%)`} base={LAB8_0.sigma} color="#1d4ed8" onChange={(x) => change({ sigma: x })} />
+            <LabSlider label="せん断 τ" value={lab.tau} min={0} max={150} step={5} show={`${lab.tau}(${Math.round((lab.tau / al.ta) * 100)}%)`} base={LAB8_0.tau} color="#6d28d9" onChange={(x) => change({ tau: x })} />
           </div>
           <div className="mt-2 grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] items-start gap-2">
             <Quarter xl="曲げ" yl="せん断" dot={[Math.sqrt(v.xs), Math.sqrt(v.xt)]} curveLabel="= 1" />

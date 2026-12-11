@@ -90,6 +90,7 @@ export default function Stage1() {
   // 降伏するまでは M = EI/R。それを超えると、長方形断面では My·(1.5 − 0.5/(縁の比)²) で頭打ち(最大 1.5 My)
   const M = edge <= 1 ? (200000 * I * (lab.k / 1000)) / 1e6 : My * (1.5 - 0.5 / (edge * edge));
 
+  const M0 = (200000 * I0 * (LAB1_0.k / 1000)) / 1e6; // はじめの断面・曲げ具合のとき(降伏する前)
   return (
     <StoryShell
       lesson={1}
@@ -142,8 +143,8 @@ export default function Stage1() {
       }
       lab={
         <Card title="断面と曲げ具合" onReset={() => change(LAB1_0)}>
-          <LabSlider label="高さ h" term="I" hint="曲げる向きの寸法。3乗で効く" value={lab.h} min={50} max={300} step={10} show={`${lab.h} mm`} color="#6d28d9" onChange={(v) => change({ h: v })} />
-          <LabSlider label="幅 b" hint="1乗で効く" value={lab.b} min={50} max={300} step={10} show={`${lab.b} mm`} color="#0284c7" onChange={(v) => change({ b: v })} />
+          <LabSlider label="高さ h" term="I" hint="曲げる向きの寸法。3乗で効く" value={lab.h} min={50} max={300} step={10} show={`${lab.h} mm`} base={LAB1_0.h} color="#6d28d9" onChange={(v) => change({ h: v })} />
+          <LabSlider label="幅 b" hint="1乗で効く" value={lab.b} min={50} max={300} step={10} show={`${lab.b} mm`} base={LAB1_0.b} color="#0284c7" onChange={(v) => change({ b: v })} />
           <LabSlider
             label="曲げ具合(曲率)"
             term="curv"
@@ -154,13 +155,14 @@ export default function Stage1() {
             step={0.001}
             show={lab.k > 0 ? `ρ = ${Math.round(1 / lab.k)} m` : 'まっすぐ'}
             color="#ea580c"
+            base={LAB1_0.k}
             onChange={(v) => change({ k: v })}
           />
           <Readout
             items={[
               { label: 'はじめの断面(100×150)の', value: `${(I / I0).toFixed(I / I0 < 10 ? 2 : 1)} 倍`, big: true },
-              { label: <>踏ん張りやすさ I = bh³/12</>, value: `${(I / 1e4).toLocaleString(undefined, { maximumFractionDigits: 0 })} cm⁴` },
-              { label: <>抵抗する力 M{edge > 1 ? '(降伏後)' : ''}</>, value: `${M.toFixed(M < 10 ? 1 : 0)} kN·m`, color: edge > 1 ? '#e11d48' : undefined },
+              { label: <>踏ん張りやすさ I = bh³/12</>, value: `${(I / 1e4).toLocaleString(undefined, { maximumFractionDigits: 0 })} cm⁴`, times: [I, I0] },
+              { label: <>抵抗する力 M{edge > 1 ? '(降伏後)' : ''}</>, value: `${M.toFixed(M < 10 ? 1 : 0)} kN·m`, times: [M, M0], color: edge > 1 ? '#e11d48' : undefined },
               { label: '縁のひずみ ÷ 降伏ひずみ', value: `${Math.round(Math.min(edge, 9.99) * 100)}%`, color: edge >= 1 ? '#e11d48' : undefined },
             ]}
           />

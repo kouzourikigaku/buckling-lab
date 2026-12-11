@@ -289,11 +289,20 @@ export class Stage4Show extends ShowBase {
     let best = 0;
     for (let i = 1; i < N; i++) if (Math.abs(LAMS[i] - this.labLam) < Math.abs(LAMS[best] - this.labLam)) best = i;
     this.pressIdx = best;
+    this.bent.delete(best); // もう一度押すときは、新しい柱で
     this.pressAt = this.clock;
   }
 
-  protected onScene() {
+  /** 実験室で押して、曲がったまま残っている柱 */
+  private bent = new Set<number>();
+  /** すべて新しい柱に替える */
+  renewAll() {
+    this.bent.clear();
     this.pressAt = -1;
+  }
+
+  protected onScene() {
+    this.renewAll();
   }
 
   protected tick(dt: number) {
@@ -315,6 +324,7 @@ export class Stage4Show extends ShowBase {
     let fy = 0;
     let fi = 0;
     let mark = false;
+    let slide = 0;
     const hold = (i: number) => 0.997 * (useReal ? this.real : this.ideal)[i].Pu;
     // 全体(柱の列+グラフ)と、グラフだけ。上は説明文、下はテロップの分をあける
     const WHOLE: [number, number, number, number, number, number] = [0.05, 3.2, 4.3, 5.2, 8, 6];
@@ -416,7 +426,9 @@ export class Stage4Show extends ShowBase {
             this.caption =
               c < 8.6
                 ? '現実の柱(残留応力+初期たわみ)を押す。耐えきれずに座屈した、最大の力を点で打つ'
-                : '点は理想の線の下に落ちる。落ち込みが大きいのは、境目のあたり';
+                : c < 10.6
+                  ? '理想の柱と違って、降伏した柱は、力を抜いても元には戻らない'
+                  : '点は理想の線の下に落ちる。落ち込みが大きいのは、境目のあたり';
           } else {
             for (let j = 0; j < N; j++) {
               pR[j] = 1;
@@ -429,6 +441,10 @@ export class Stage4Show extends ShowBase {
             if (s === 6) {
               this.once(23);
               // 代表の柱(λ̄ = 1.0)を、不整を変えて何度もつぶす。点は紫で、同じ横の位置に縦に並ぶ
+              // つぶした柱は戻らない。右へ出ていき、次の柱が右から入る
+              const q0 = c < RUN0 ? c - RUN0 + RUN : c - RUN0 - Math.floor((c - RUN0) / RUN) * RUN;
+              if (c < RUN0 + (VARIANTS.length - 1) * RUN) slide += 5 * ramp(q0, RUN - 0.45, RUN) ** 2;
+              if (c >= RUN0 && c < RUN0 + VARIANTS.length * RUN) slide += 5 * (1 - ramp(q0, 0, 0.45)) ** 2;
               const k = Math.floor((c - RUN0) / RUN);
               const tr = c - RUN0 - k * RUN;
               if (c >= RUN0 && k < VARIANTS.length) {
@@ -461,8 +477,12 @@ export class Stage4Show extends ShowBase {
               if (this.pressAt >= 0) {
                 const t = c - this.pressAt;
                 const i = this.pressIdx;
+                // 押した柱は、曲がったまま残る
                 load[i] = (this.real[i].Pu + 0.085) * ramp(t, 0, 4.5);
-                if (t > 7.5) this.pressAt = -1;
+                if (t > 4.5) this.bent.add(i);
+              }
+              for (const i of this.bent) {
+                if (this.pressAt < 0 || i !== this.pressIdx) load[i] = this.real[i].Pu + 0.085;
               }
             }
           }
@@ -538,6 +558,7 @@ export class Stage4Show extends ShowBase {
       const W = L0.clone().lerp(RIG_AT, k);
       this.rig.scale.setScalar(sc);
       this.rig.position.copy(W.sub(L0.multiplyScalar(sc)));
+      this.rig.position.x += slide;
       this.plinth.visible = k > 0.05;
     }
     this.repTag.visible = s === 6 && repIdx >= 0 && this.bandK < 0.5;

@@ -5,6 +5,7 @@ import type { Lab2, Support } from '../three/stage2.ts';
 import { Card, LabMore, LabSlider, Readout, Steps, StoryShell, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex } from '../ui/Tex.tsx';
+import { LAM_IDEAL, ScaleBar } from '../ui/LabScale.tsx';
 
 const SIDE2: Record<number, React.ReactNode> = {
   1: (
@@ -230,6 +231,9 @@ const PY = (355 * (2 * 300 * 16 + 268 * 10)) / 1000; // kN
 const peOf = (sup: Support, L: number) => (Math.PI ** 2 * E * I) / (SUPPORTS[sup].le * L * 1000) ** 2 / 1000; // kN
 /** 実験室の初期値。押す力は kN で持ち、支え方・長さを変えてもそのまま(条件の効き方が分かるように) */
 const LAB2_0 = { sup: 'pp' as Support, L: 8, P: 1100 };
+const PE0 = peOf(LAB2_0.sup, LAB2_0.L);
+/** 断面二次半径 r = √(I/A)(mm) */
+const RG = Math.sqrt(I / ((PY * 1000) / 355));
 const P_MAX = 5000; // kN(降伏荷重 約 4,360 kN より少し上まで)
 /** 3D に渡す形(押す力 ÷ 理想の柱の上限) */
 const toShow = (v: typeof LAB2_0): Lab2 => {
@@ -318,6 +322,14 @@ export default function Stage2() {
       }
       lab={
         <Card title="支え方と長さ" onReset={() => change(LAB2_0)}>
+          <ScaleBar
+            label="細長比パラメータ λ"
+            term="lambda"
+            value={Math.sqrt(PY / pe)}
+            base={Math.sqrt(PY / PE0)}
+            zones={LAM_IDEAL}
+            dims={[{ label: <>細長比 l<sub>e</sub>/r</>, show: ((le * 1000) / RG).toFixed(0), v: le, base: SUPPORTS[LAB2_0.sup].le * LAB2_0.L }]}
+          />
           <div className="grid grid-cols-2 gap-1.5">
             {(['cf', 'pp', 'fp', 'ff'] as Support[]).map((k) => (
               <button
@@ -333,7 +345,7 @@ export default function Stage2() {
             ))}
           </div>
           <div className="mt-2">
-            <LabSlider label="柱の長さ L" value={lab.L} min={4} max={16} step={0.5} show={`${lab.L.toFixed(1)} m`} color="#6d28d9" onChange={(v) => change({ L: v })} />
+            <LabSlider label="柱の長さ L" value={lab.L} min={4} max={16} step={0.5} show={`${lab.L.toFixed(1)} m`} base={LAB2_0.L} color="#6d28d9" onChange={(v) => change({ L: v })} />
             <LabSlider
               label="押す力 P"
               term="pe"
@@ -344,6 +356,7 @@ export default function Stage2() {
               step={10}
               show={`${lab.P.toLocaleString()} kN`}
               color="#0284c7"
+              base={LAB2_0.P}
               onChange={(v) => change({ P: v })}
             />
           </div>
@@ -357,7 +370,7 @@ export default function Stage2() {
               },
               { label: '両端ピンに比べた強さ', value: `${info.gain.toFixed(2)} 倍` },
               { label: <>有効座屈長 l<sub>e</sub></>, value: `${info.le.toFixed(info.le === 1 || info.le === 2 ? 1 : 2)}L = ${le.toFixed(2)} m` },
-              { label: <>座屈荷重 P<sub>e</sub> = π²EI/l<sub>e</sub>²</>, value: `${Math.round(pe).toLocaleString()} kN`, color: pe > PY ? '#e11d48' : undefined },
+              { label: <>座屈荷重 P<sub>e</sub> = π²EI/l<sub>e</sub>²</>, value: `${Math.round(pe).toLocaleString()} kN`, times: [pe, PE0], color: pe > PY ? '#e11d48' : undefined },
               { label: '降伏荷重(材料の限界)', value: `${Math.round(PY).toLocaleString()} kN` },
             ]}
           />

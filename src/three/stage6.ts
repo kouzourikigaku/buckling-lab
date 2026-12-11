@@ -434,7 +434,7 @@ export class Stage6Show extends ShowBase {
     } else if (s === 1) {
       this.show(this.gOne);
       const t = this.cyc(19, c);
-      const fade = 1 - ramp(t, 18, 19);
+      const fade = this.renew(t, 19);
       const p = ramp(t, 1, 4.6) * fade;
       const D = 0.95 * ramp(t, 4.6, 6) * fade;
       // 細長い柱: 降伏の 35% で座屈。曲がると、内側は圧縮が増えて降伏、外側は引張に(曲げの応力は曲がりに比例)
@@ -451,7 +451,7 @@ export class Stage6Show extends ShowBase {
     } else if (s === 2) {
       this.show(this.gOne);
       const t = this.cyc(16, c);
-      const fade = 1 - ramp(t, 15, 16);
+      const fade = this.renew(t, 16);
       const A = 0.15 * ramp(t, 4.6, 6) * fade;
       // 平均の応力: σel(降伏の 40%)まで一様 → 波打った後に増えた分は角が受ける
       const el = 0.4;
@@ -551,7 +551,7 @@ export class Stage6Show extends ShowBase {
       // 影響し合う(38 秒): はじめに2本を輪切りにして板の厚みを見せ(0〜9 秒)、元に戻してから押す
       this.show(this.gPair);
       const t = this.cyc(38, c);
-      const fade = 1 - ramp(t, 37, 38);
+      const fade = this.renew(t, 38);
       const p = ramp(t, 10, 32) * fade;
       const Al = 0.075 * ramp(p, 0.3, 0.37) * fade;
       const DgThin = 0.9 * ramp(p, 0.52, 0.6) * fade;
@@ -588,7 +588,8 @@ export class Stage6Show extends ShowBase {
       else this.look(0.4, 2.0, 4.0, 3.5, 22, 9);
     } else if (s === 5) {
       // 柱の絵を左に小さく置き、右に λ のグラフ
-      this.gOne.position.set(-2.3, 0.75, 0);
+      // 座屈した柱は戻らない。12 秒ごとに左へ出ていき、新しい柱が入る
+      this.gOne.position.set(-2.3 - 5 * (ramp(c % 12, 11.3, 12) + (c >= 12 ? 1 - ramp(c % 12, 0, 0.6) : 0)), 0.75, 0);
       this.gOne.scale.setScalar(0.62);
       this.look(0.55, 2.2, 4.1, 3.0, 12, 7);
       const t12 = c % 12;
@@ -607,10 +608,10 @@ export class Stage6Show extends ShowBase {
                 : 'もっと薄い(R = 1.4)と × 0.26。これが σcz';
       }
       this.setR(R);
-      const p = ramp(t12, 1, 7) * (1 - ramp(t12, 11, 12));
+      const p = ramp(t12, 1, 7);
       const thin = Math.max(0, Math.min(1, (R - 0.7) / 0.7));
-      const Al = 0.08 * thin * ramp(p, 0.35, 0.5) * (1 - ramp(t12, 11, 12));
-      const Dx = 0.85 * ramp(p, 0.85, 1) * (1 - ramp(t12, 11, 12));
+      const Al = 0.08 * thin * ramp(p, 0.35, 0.5);
+      const Dx = 0.85 * ramp(p, 0.85, 1);
       // 押す応力は降伏の 75% × 押す力。薄い板は p = 0.35 で波打つ
       const load = p * (1 - 0.6 * thin);
       this.box.update({ Dx, Al, m: 8, mode: 'panel', load, sig: { avg: 0.75 * load, el: thin > 0 ? 0.75 * 0.35 * (1 - 0.6 * thin) : undefined, bx: KB * Dx } });

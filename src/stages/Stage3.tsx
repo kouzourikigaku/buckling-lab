@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { solveColumn, viewAtLoad, dohshiOld } from '../physics/column.ts';
-import type { ColumnPath } from '../physics/column.ts';
+import { solveColumn, unload, viewAtLoad, dohshiOld } from '../physics/column.ts';
+import type { ColumnPath, ColumnView } from '../physics/column.ts';
 import { Stage3D, DEFL_AMP } from '../three/stage.ts';
 import type { CameraPose } from '../three/stage.ts';
 import { Section3D } from '../three/section.ts';
@@ -8,11 +8,19 @@ import { FitTex, Tex } from '../ui/Tex.tsx';
 import { ClipBar, LabMore, Readout, ResetButton, SceneDots, VideoHeader, ViewControls, isPaused, setPaused, updateClip } from '../ui/Story.tsx';
 import { Rich, Term } from '../ui/glossary.tsx';
 import { LessonGoals, LessonWrap, openNextChapter } from '../ui/lessons.tsx';
+import { LAM_ZONES, ScaleBar, Times } from '../ui/LabScale.tsx';
 
 const E_OVER_FY = 200000 / 355; // E = 2.0×10^5 N/mm²、σy = 355 N/mm²(SM490Y 相当)
 const IMP_CHOICES = [0, 5000, 2000, 1000, 500, 250]; // 初期たわみ L/n(0 は無し)
 const DEFAULTS = { lambda: 0.9, resid: 0.3, impIdx: 3 };
 /** 降伏荷重(H-300×300×10×16、σy = 355 N/mm²)。kN。押す力の絶対値の表示に使う */
+/** λ = 1 のときの細長比 l/r(= π√(E/σy)) */
+const LR1 = Math.PI * Math.sqrt(E_OVER_FY);
+/** 実験室のはじめの条件での強さ(降伏荷重に対する割合) */
+const PU0 = {
+  ideal: solveColumn({ lambda: DEFAULTS.lambda, resid: 0, imp: 0, eOverFy: E_OVER_FY }).Pu,
+  real: solveColumn({ lambda: DEFAULTS.lambda, resid: DEFAULTS.resid, imp: 1 / IMP_CHOICES[DEFAULTS.impIdx], eOverFy: E_OVER_FY }).Pu,
+};
 const PY3 = (355 * (2 * 300 * 16 + 268 * 10)) / 1000;
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -177,7 +185,7 @@ export default function Stage3() {
   const [slow, setSlow] = useState(false);
   const [secMode, setSecMode] = useState<SecMode>('real');
   const focusReal = secMode !== 'ideal';
-  const [hud, setHud] = useState({ s: 0, ie: 1, limit: 1, yf: 0, pR: 0, pI: 0, cR: false, cI: false });
+  const [hud, setHud] = useState({ s: 0, ie: 1, limit: 1, yf: 0, pR: 0, pI: 0, vR: 0, vI: 0, cR: false, cI: false });
 
   const isLab = scene === LAB;
   const ideal = useMemo(
@@ -211,6 +219,8 @@ export default function Stage3() {
     slow,
     secMode,
     // 押し終えてから寄る場面の進み具合(t: 押し終えてからの秒、after: 寄ってからの秒)
+    // 実験室で座屈させた柱(理想・現実)。座屈した鋼の柱は、力を抜いても曲がったまま
+    worst: [null, null] as (null | { path: ColumnPath; s: number; view: ColumnView })[],
     zoom: null as null | { to: CameraPose; t: number; done: boolean; after: number },
     pose: null as null | CameraPose,
   });
@@ -232,6 +242,8 @@ export default function Stage3() {
       L.auto = true;
       L.from = L.load;
       L.target = sc.target(ctx);
+      // 座屈した柱は戻らない。前の場面へ戻るときは、新しい柱に替わったことにする
+      if (L.target < L.load && viewAtLoad(ctx.real, L.load).collapsed) L.load = L.from = L.target;
       L.speed = sc.speed;
       L.mixTarget = sc.stress ? 1 : 0;
       L.zoom = sc.zoomTo ? { to: sc.zoomTo, t: 0, done: false, after: 0 } : null;
@@ -280,8 +292,15 @@ export default function Stage3() {
       }
       L.load = Math.max(0, Math.min(c.loadMax, L.load));
       L.mix += (L.mixTarget - L.mix) * (1 - Math.exp(-dt * 3));
-      const vI = viewAtLoad(c.ideal, L.load);
-      const vR = viewAtLoad(c.real, L.load);
+      const [vI, vR] = [c.ideal, c.real].map((path, i) => {
+        const now = viewAtLoad(path, L.load);
+        if (L.auto || L.worst[i]?.path !== path) L.worst[i] = null;
+        if (L.auto) return now;
+        const w = L.worst[i];
+        if (now.collapsed && (!w || L.load >= w.s) && unload(path, now.step, 0).v > 0.05) L.worst[i] = { path, s: L.load, view: now };
+        else if (w) return { step: unload(path, w.view.step, L.load), collapsed: true, collapse: 0 };
+        return now;
+      });
       // 押し終えてから寄る場面: 降伏が始まった所で一言 → 少し置いて輪切りへ寄る
       const Z = L.zoom;
       let note = '';
@@ -327,10 +346,12 @@ export default function Stage3() {
         yf: fv.step.yieldFrac,
         pR: vR.step.P,
         pI: vI.step.P,
+        vR: vR.step.v,
+        vI: vI.step.v,
         cR: vR.collapsed,
         cI: vI.collapsed,
       };
-      const key = `${h.s.toFixed(3)}|${h.ie.toFixed(3)}|${h.pR.toFixed(3)}|${h.pI.toFixed(3)}|${h.cR}|${h.cI}|${L.secMode}`;
+      const key = `${h.s.toFixed(3)}|${h.ie.toFixed(3)}|${h.pR.toFixed(3)}|${h.pI.toFixed(3)}|${h.vR.toFixed(3)}|${h.vI.toFixed(3)}|${h.cR}|${h.cI}|${L.secMode}`;
       if (key !== lastHud) {
         lastHud = key;
         setHud(h);
@@ -409,14 +430,20 @@ export default function Stage3() {
     setPlaying(false);
     live.current.load = v;
   };
+  /** 曲がったままの柱を、まっすぐな新しい柱に替える */
+  const newColumn = () => {
+    live.current.worst = [null, null];
+    setLoad(0);
+  };
   // 条件を変えても押す力はそのまま(同じ力で、条件の違いだけが見えるように)
   const changeParam = (p: Partial<typeof DEFAULTS>) => {
     setPlaying(false);
+    live.current.worst = [null, null];
     setParams((old) => ({ ...old, ...p }));
   };
   const resetLab = () => {
     setParams(DEFAULTS);
-    setLoad(0);
+    newColumn();
   };
 
   const sc = isLab ? null : SCENES[scene];
@@ -462,10 +489,21 @@ export default function Stage3() {
                   <h3 className="min-w-0 flex-1 text-sm font-bold">押す力と条件</h3>
                   <ResetButton onClick={resetLab} />
                 </div>
+                <ScaleBar
+                  label="細長比パラメータ λ"
+                  term="lambda"
+                  value={params.lambda}
+                  base={DEFAULTS.lambda}
+                  zones={LAM_ZONES}
+                  dims={[
+                    { label: '細長比 l/r', show: (params.lambda * LR1).toFixed(0), v: params.lambda, base: DEFAULTS.lambda },
+                    { label: '柱の長さ', show: `${(real.Lmm / 1000).toFixed(1)} m`, v: params.lambda, base: DEFAULTS.lambda },
+                  ]}
+                />
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => {
-                      if (hud.s >= loadMax - 1e-6) live.current.load = 0;
+                      if (hud.s >= loadMax - 1e-6) newColumn();
                       setPlaying((p) => !p);
                     }}
                     className="h-10 min-w-20 whitespace-nowrap rounded-lg bg-comp px-3 text-base font-bold text-studio-950"
@@ -502,6 +540,14 @@ export default function Stage3() {
                     aria-label="押す力"
                   />
                 </label>
+                {(hud.cR || hud.cI) && (
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-yield/10 px-2 py-1.5 text-[13px] font-bold">
+                    <span className="min-w-0 flex-1">座屈した鋼の柱は、力を抜いても元に戻りません</span>
+                    <button onClick={newColumn} className="h-9 shrink-0 rounded-lg bg-comp px-3 text-studio-950">
+                      新しい柱に替える
+                    </button>
+                  </p>
+                )}
                 <Slider
                   label="細長比パラメータ"
                   term="lambda"
@@ -512,6 +558,7 @@ export default function Stage3() {
                   max={2}
                   step={0.05}
                   show={params.lambda.toFixed(2)}
+                  times={[params.lambda, DEFAULTS.lambda]}
                   color="#6d28d9"
                   onChange={(v) => changeParam({ lambda: v })}
                 />
@@ -525,6 +572,7 @@ export default function Stage3() {
                   max={0.4}
                   step={0.05}
                   show={`${pct(params.resid)} σy`}
+                  times={[params.resid, DEFAULTS.resid]}
                   color="#e11d48"
                   onChange={(v) => changeParam({ resid: v })}
                 />
@@ -538,13 +586,14 @@ export default function Stage3() {
                   max={IMP_CHOICES.length - 1}
                   step={1}
                   show={IMP_CHOICES[params.impIdx] ? `L/${IMP_CHOICES[params.impIdx]}` : 'なし'}
+                  times={[IMP_CHOICES[params.impIdx] ? IMP_CHOICES[DEFAULTS.impIdx] / IMP_CHOICES[params.impIdx] : 0, 1]}
                   color="#ea580c"
                   onChange={(v) => changeParam({ impIdx: v })}
                 />
                 <Readout
                   items={[
-                    { label: '理想の柱(理論値)', value: `${pct(ideal.Pu)}(${Math.round(ideal.Pu * PY3).toLocaleString()} kN)`, color: '#16a34a' },
-                    { label: '現実の柱', value: `${pct(real.Pu)}(${Math.round(real.Pu * PY3).toLocaleString()} kN)` },
+                    { label: '理想の柱(理論値)', value: `${pct(ideal.Pu)}(${Math.round(ideal.Pu * PY3).toLocaleString()} kN)`, times: [ideal.Pu, PU0.ideal], color: '#16a34a' },
+                    { label: '現実の柱', value: `${pct(real.Pu)}(${Math.round(real.Pu * PY3).toLocaleString()} kN)`, times: [real.Pu, PU0.real] },
                     { label: '現実 ÷ 理論値', value: pct(real.Pu / ideal.Pu), big: true },
                     { label: '道示の設計曲線', value: pct(dohshiOld(params.lambda)), color: '#0284c7' },
                   ]}
@@ -559,9 +608,10 @@ export default function Stage3() {
                     降伏した(赤い)部分は力を保ったまま、それ以上の曲がりには踏ん張れない。残った健全な部分の <Tex>{'I_e'}</Tex>
                     (断面の踏ん張りやすさ)だけでこれ以上の曲がりに抵抗するので、赤が広がるほど限界の目安が下がる(中央の断面で見た目安)。
                   </p>
+                  <p>力を抜いたときの戻り方も計算した値です。降伏していない分だけ少し戻り、降伏した分の曲がりが残ります(理想の柱も、大きく曲げて降伏させれば残ります)。</p>
                 </LabMore>
               </div>
-              <LoadGraph ideal={ideal} real={real} s={hud.s} />
+              <LoadGraph ideal={ideal} real={real} at={[{ v: hud.vI, P: hud.pI }, { v: hud.vR, P: hud.pR }]} />
             </div>
           )}
 
@@ -795,8 +845,8 @@ function useNarrow(): boolean {
   return narrow;
 }
 
-function LoadGraph(props: { ideal: ColumnPath; real: ColumnPath; s: number }) {
-  const { ideal, real, s } = props;
+function LoadGraph(props: { ideal: ColumnPath; real: ColumnPath; at: { v: number; P: number }[] }) {
+  const { ideal, real, at } = props;
   const narrow = useNarrow();
   const W = narrow ? 360 : 640;
   const Hh = narrow ? 240 : 250;
@@ -814,8 +864,7 @@ function LoadGraph(props: { ideal: ColumnPath; real: ColumnPath; s: number }) {
     }
     return pts.join(' ');
   };
-  const dot = (path: ColumnPath, color: string) => {
-    const st = viewAtLoad(path, s).step;
+  const dot = (path: ColumnPath, st: { v: number; P: number }, color: string) => {
     return <circle cx={X((path.v0 + st.v) / path.L)} cy={Y(st.P)} r={6} fill={color} stroke="#ffffff" strokeWidth={2} />;
   };
   return (
@@ -852,8 +901,8 @@ function LoadGraph(props: { ideal: ColumnPath; real: ColumnPath; s: number }) {
         )}
         <polyline points={line(ideal)} fill="none" stroke="#16a34a" strokeWidth={2.2} opacity={0.9} />
         <polyline points={line(real)} fill="none" stroke="#1f2a44" strokeWidth={2.2} />
-        {dot(ideal, '#16a34a')}
-        {dot(real, '#1f2a44')}
+        {dot(ideal, at[0], '#16a34a')}
+        {dot(real, at[1], '#1f2a44')}
         <text x={(W + m.l) / 2} y={Hh - 8} fill="#64748b" fontSize={12} textAnchor="middle">
           {narrow ? '中央のたわみ → 右端で L/40' : '中央のたわみ(柱の長さ L に対する割合)→ 右端で L/40'}
         </text>
@@ -873,6 +922,8 @@ function Slider(props: {
   step: number;
   show: string;
   color: string;
+  /** いまの値と、はじめの値(何倍かを添える) */
+  times?: [number, number];
   onChange: (v: number) => void;
 }) {
   return (
@@ -886,6 +937,7 @@ function Slider(props: {
         </span>
         <span className="num ml-auto shrink-0 text-base font-bold" style={{ color: props.color }}>
           {props.show}
+          {props.times && <Times v={props.times[0]} base={props.times[1]} />}
         </span>
       </span>
       <input

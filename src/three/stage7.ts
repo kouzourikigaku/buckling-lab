@@ -560,7 +560,7 @@ export class Stage7Show extends ShowBase {
       // 現象: 押しながら横から押す
       this.show(true);
       const t = this.cyc(20, c);
-      const fade = 1 - ramp(t, 19, 20);
+      const fade = this.renew(t, 20);
       const p = ramp(t, 1, 4) * fade;
       const q = ramp(t, 5, 8) * fade;
       const D = (0.3 * q) / (1 - 0.5 * p * q);
@@ -577,7 +577,7 @@ export class Stage7Show extends ShowBase {
       // 付加曲げ: 先に横から押して δ₀、次に上から押すと P × δ が足されて δ が増える
       this.show(true);
       const t = this.cyc(22, c);
-      const fade = 1 - ramp(t, 21, 22);
+      const fade = this.renew(t, 22);
       const q = ramp(t, 1, 4) * fade;
       const p = ramp(t, 6, 13) * fade;
       const r = 0.6 * p; // σc/σe
@@ -618,7 +618,7 @@ export class Stage7Show extends ShowBase {
       this.gOne.position.set(-1.6, 0.2, 0);
       this.gOne.scale.setScalar(0.7);
       const t = this.cyc(24, c);
-      const fade = 1 - ramp(t, 23, 24);
+      const fade = this.renew(t, 24);
       const r = 0.92 * ramp(t, 2, 18) * fade;
       const k = 1 / (1 - r);
       const D = Math.min(1.2, 0.15 * k);
@@ -726,7 +726,7 @@ export class Stage7Show extends ShowBase {
       // 横倒れ座屈: H形のはりを強軸まわりに曲げると、圧縮側のフランジが横へはらみ、ねじれて倒れる
       this.show(false, 'beam');
       const t = this.cyc(26, c);
-      const fade = 1 - ramp(t, 25, 26);
+      const fade = this.renew(t, 26);
       const p = ramp(t, 1, 6) * fade;
       // 倒れたあと、物差し(l と b)を見せる前に、まっすぐに戻す
       const lt = ramp(t, 6.5, 10) * (1 - ramp(t, 13, 14.5));
@@ -789,7 +789,7 @@ export class Stage7Show extends ShowBase {
       // 引張のとき: 引っ張ると、曲げの圧縮を打ち消す。曲がりは増えないので α は使わない
       this.show(true);
       const t = this.cyc(20, c);
-      const fade = 1 - ramp(t, 19, 20);
+      const fade = this.renew(t, 20);
       const q = ramp(t, 1, 4) * fade;
       const p = ramp(t, 5, 9) * fade;
       const D = 0.4 * q;

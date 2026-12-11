@@ -305,6 +305,25 @@ export function viewAtDeflection(path: ColumnPath, d: number): ColumnView {
   return { step: lerpStep(steps, i - 1 + t), collapsed: false, collapse: 0 };
 }
 
+/**
+ * 座屈した柱(from の状態)から、力を P まで抜いたときの状態。除荷は弾性(曲がりとつり合いの式を解いたもの)。
+ *  P·(v0+v) − Pc·(v0+vc) = Pe·(v − vc) → 降伏していなければ元の形に戻り、降伏していれば曲がりが残る。
+ *  抜いていく途中で逆向きに降伏することは考えない(表示用に応力を ±1 で止める)。
+ */
+export function unload(path: ColumnPath, from: ColumnStep, P: number): ColumnStep {
+  if (P >= from.P) return from;
+  const { Pe, v0, r2, z, nf, nw, ns } = path;
+  const n = nf + nw;
+  const v = (Pe * from.v - from.P * (v0 + from.v) + P * v0) / (Pe - P);
+  const dN = P - from.P;
+  const dM = (v - from.v) * Pe;
+  const off = (i: number, k: number) => dN + ((dM * k) / r2) * z[i];
+  const cap = (s: number) => Math.max(-1, Math.min(1, s));
+  const sig = from.sig.map((s, i) => cap(s + off(i, 1)));
+  const sigS = from.sigS.map((s, i) => cap(s + off(i % n, Math.sin((Math.PI * Math.floor(i / n)) / (2 * (ns - 1))))));
+  return { ...from, v, P, sig, sigS };
+}
+
 function lerpArr(a: Float32Array, b: Float32Array, t: number): Float32Array {
   const o = new Float32Array(a.length);
   for (let k = 0; k < a.length; k++) o[k] = a[k] + (b[k] - a[k]) * t;

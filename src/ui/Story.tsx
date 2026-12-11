@@ -1,3 +1,4 @@
+import { Times } from './LabScale.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { panView, resetView, zoomView } from '../three/view.ts';
 import type { ReactNode, RefObject } from 'react';
@@ -527,6 +528,10 @@ export function LabSlider(props: {
   step: number;
   show: string;
   color: string;
+  /** はじめの値(渡すと「はじめの何倍か」を添える) */
+  base?: number;
+  /** スライダーの値そのものでない量で「何倍か」を出すとき: [いまの値, はじめの値] */
+  times?: [number, number];
   onChange: (v: number) => void;
 }) {
   return (
@@ -537,6 +542,7 @@ export function LabSlider(props: {
         {props.hint && <span className="min-w-0 flex-[1_1_0] truncate text-[11px] text-ink-dim" title={props.hint}>{props.hint}</span>}
         <span className="num ml-auto shrink-0 text-base font-bold" style={{ color: props.color }}>
           {props.show}
+          {props.times ? <Times v={props.times[0]} base={props.times[1]} /> : <Times v={props.value} base={props.base} />}
         </span>
       </span>
       <input
@@ -576,7 +582,7 @@ export function ResetButton({ onClick }: { onClick: () => void }) {
 }
 
 /** 実験室の数値を小さな札で並べる(映像・スライダーと一緒に見えるように)。big で目立たせる */
-export function Readout(props: { items: { label: ReactNode; value: ReactNode; color?: string; big?: boolean }[]; cols?: 2 | 3 | 4 }) {
+export function Readout(props: { items: { label: ReactNode; value: ReactNode; color?: string; big?: boolean; times?: [number, number] }[]; cols?: 2 | 3 | 4 }) {
   const cols = props.cols ?? 2;
   return (
     <dl className={`mt-2 grid gap-1.5 ${cols === 4 ? 'grid-cols-2 @md:grid-cols-4' : cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -585,6 +591,7 @@ export function Readout(props: { items: { label: ReactNode; value: ReactNode; co
           <dt className="truncate text-[11px] leading-tight text-ink-dim">{it.label}</dt>
           <dd className={`num font-bold leading-tight ${it.big ? 'text-xl text-gold' : 'text-base'}`} style={it.color ? { color: it.color } : undefined}>
             {it.value}
+            {it.times && <Times v={it.times[0]} base={it.times[1]} />}
           </dd>
         </div>
       ))}

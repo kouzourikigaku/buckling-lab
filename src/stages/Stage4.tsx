@@ -7,6 +7,7 @@ import { Card, DeriveLink, LabMore, LabSlider, Steps, StoryShell, useShow } from
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex } from '../ui/Tex.tsx';
 import { Rich } from '../ui/glossary.tsx';
+import { LAM_ZONES, ScaleBar } from '../ui/LabScale.tsx';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -144,8 +145,20 @@ export default function Stage4() {
             changeLam(LAM0);
             setOn(ON0);
             if (show.current) show.current.overlays = ON0;
+            show.current?.renewAll();
           }}
         >
+          <ScaleBar
+            label="細長比パラメータ λ̄"
+            term="lambda"
+            value={lam}
+            base={LAM0}
+            zones={LAM_ZONES}
+            dims={[
+              { label: '細長比 l/r', show: (lam * Math.PI * Math.sqrt(200000 / 355)).toFixed(0), v: lam, base: LAM0 },
+              { label: '柱の長さ', show: `${(real.Lmm / 1000).toFixed(1)} m`, v: lam, base: LAM0 },
+            ]}
+          />
           <LabSlider
             label="細長比パラメータ λ̄"
             term="lambda"
@@ -156,14 +169,10 @@ export default function Stage4() {
             step={0.05}
             show={lam.toFixed(2)}
             color="#6d28d9"
+            base={LAM0}
             onChange={changeLam}
           />
-          <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-[13px]">
-            <span className="font-bold text-gold">{regime}</span>
-            <span className="text-ink-dim">
-              柱の長さ <span className="num text-ink">{(real.Lmm / 1000).toFixed(1)} m</span>
-            </span>
-          </p>
+          <p className="text-[13px] font-bold text-gold">{regime}</p>
           <dl className="mt-1.5 space-y-0.5 text-[13px]">
             <Row label="理想の柱" value={idealCurve(lam)} color="#16a34a" />
             <Row label="現実の柱(不整あり)" value={real.Pu} color="#1f2a44" />

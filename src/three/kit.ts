@@ -202,6 +202,16 @@ export abstract class ShowBase {
     }
     return c % T;
   }
+  private curtain = 1;
+  /**
+   * 座屈した鋼の部材は、力を抜いても元に戻らない。くり返しの変わり目(t0 秒に始まり T 秒で終わる)では、
+   * ゆっくり戻る動きを見せず、絵をさっと切り替えて新しい部材から始める。「力の残り具合」として 1 を返す
+   */
+  protected renew(t: number, T: number, t0 = 0) {
+    const later = t0 > 0 || this.clock >= T;
+    this.curtain = Math.max(0, Math.min(1, (T - t) / 0.35, later ? (t - t0) / 0.35 : 1));
+    return 1;
+  }
   /** 一度だけ流れる動き(T 秒で終わる)。c をそのまま返し、場面の長さを記録する */
   protected once(T: number, c = this.clock) {
     if (!this.durSet) {
@@ -241,7 +251,10 @@ export abstract class ShowBase {
     this.time += adv;
     this.durSet = false;
     this.dur = 0;
+    this.curtain = 1;
     this.tick(adv);
+    const op = this.paused || this.curtain >= 1 ? '' : this.curtain.toFixed(2);
+    if (this.canvas.style.opacity !== op) this.canvas.style.opacity = op;
     const k = this.first ? 1 : 1 - Math.exp(-dt * 2.4);
     const kAz = this.first ? 1 : 1 - Math.exp(-dt * 5);
     this.first = false;

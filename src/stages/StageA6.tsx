@@ -8,6 +8,7 @@ import { C } from '../doc/ui.tsx';
 import { Card, LabMore, LabSlider, Readout, StoryShell, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
+import { LAM_DESIGN, ScaleBar } from '../ui/LabScale.tsx';
 
 const SCENES: SceneText[] = [
   {
@@ -148,6 +149,7 @@ function Side({ scene }: { scene: number }) {
 }
 
 const LABA6_0: LabA6 = { base: 'fix', braced: false, r: 1, hr: 60, sy: 355 };
+const V0 = labA6Values(LABA6_0);
 const RS = [0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10];
 
 export default function StageA6() {
@@ -181,6 +183,14 @@ export default function StageA6() {
       side={<Side scene={scene} />}
       lab={
         <Card title="骨組の柱の有効座屈長" onReset={() => change(LABA6_0)}>
+          <ScaleBar
+            label="細長比パラメータ λ"
+            term="lambda"
+            value={v.lam}
+            base={V0.lam}
+            zones={LAM_DESIGN}
+            dims={[{ label: <>細長比 l<sub>e</sub>/r</>, show: (v.beta * lab.hr).toFixed(0), v: v.beta * lab.hr, base: V0.beta * LABA6_0.hr }]}
+          />
           <div className="mt-1 flex flex-wrap gap-1.5">
             <button onClick={() => change({ base: 'fix' })} aria-pressed={lab.base === 'fix'} className={btn(lab.base === 'fix')}>
               脚: 固定
@@ -192,8 +202,8 @@ export default function StageA6() {
               横に止める(筋かい)
             </button>
           </div>
-          <LabSlider label="はりと柱の剛比 (Ib/L)/(Ic/h)" value={ri} min={0} max={RS.length - 1} step={1} show={String(lab.r)} color="#1e3a8a" onChange={(x) => change({ r: RS[Math.round(x)] })} />
-          <LabSlider label="柱の細長比 h/r" value={lab.hr} min={20} max={120} step={5} show={String(lab.hr)} color="#0b6fc2" onChange={(x) => change({ hr: x })} />
+          <LabSlider label="はりと柱の剛比 (Ib/L)/(Ic/h)" value={ri} min={0} max={RS.length - 1} step={1} show={String(lab.r)} times={[lab.r, LABA6_0.r]} color="#1e3a8a" onChange={(x) => change({ r: RS[Math.round(x)] })} />
+          <LabSlider label="柱の細長比 h/r" value={lab.hr} min={20} max={120} step={5} show={String(lab.hr)} base={LABA6_0.hr} color="#0b6fc2" onChange={(x) => change({ hr: x })} />
           <div className="mt-1 flex gap-1.5">
             {[235, 355].map((sy) => (
               <button key={sy} onClick={() => change({ sy })} aria-pressed={lab.sy === sy} className={btn(lab.sy === sy)}>
@@ -202,11 +212,9 @@ export default function StageA6() {
             ))}
           </div>
           <Readout
-            cols={3}
             items={[
-              { label: 'β = le/h', value: v.beta.toFixed(2), big: true },
-              { label: 'λ', value: v.lam.toFixed(2) },
-              { label: '限界値 ÷ σy', value: v.ratio.toFixed(2) },
+              { label: 'β = le/h', value: v.beta.toFixed(2), big: true, times: [v.beta, V0.beta] },
+              { label: '限界値 ÷ σy', value: v.ratio.toFixed(2), times: [v.ratio, V0.ratio] },
             ]}
           />
           <LabMore>
