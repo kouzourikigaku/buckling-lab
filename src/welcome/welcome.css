@@ -24,3 +24,5 @@
 .wl-coach::after { content: ''; position: absolute; right: 2.6em; top: 100%; margin-top: -1px; border: 8px solid transparent; border-top-color: #6d28d9; }
 .wl-coach.on { opacity: 1; animation: wl-bob 1.2s infinite ease-in-out; }
 @keyframes wl-bob { 50% { translate: 0 -6px; } }
+/* 端末で動きを減らしている人には、飾りの動きを出さない(話を進める動きは残す) */
+@media (prefers-reduced-motion: reduce) { .wl-say span, .wl-coach.on { animation: none; } }

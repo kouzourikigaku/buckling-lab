@@ -36,6 +36,7 @@ const letters = (s: string) =>
 
 export async function startWelcome(hash: string) {
   const again = hash.includes('again'); // 定規をもう見たことがある人
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // 端末で動きを減らしている人には、飾りの動きを出さない
   const quiet = hash.includes('quiet'); // 音を消している人
   const app = document.getElementById('root')!;
   const root = document.createElement('section');
@@ -99,7 +100,7 @@ export async function startWelcome(hash: string) {
     const go = st.go;
     const pressing = st.down || go > 0;
     // 放っておくと、ときどき軽く触れて誘う
-    const nudge = !pressing && st.t > 1.6 && (st.idle + 1) % 2.6 < 0.34;
+    const nudge = !calm && !pressing && st.t > 1.6 && (st.idle + 1) % 2.6 < 0.34;
     st.k += ((pressing || nudge ? 1 : 0) - st.k) * (1 - Math.exp(-(pressing ? 26 : 16) * dt));
     if (pressing) st.hold += dt;
     st.force = st.k > 0.7 ? (pressing ? clamp(0.78 * (1 - Math.exp(-5 * st.hold)), 0.1) : nudge ? 0.12 : 0) : 0;
@@ -175,7 +176,7 @@ export async function startWelcome(hash: string) {
     const free = Math.max(0, hdr - 36);
     const bot = w / h < 1.2 ? 56 : 0;
     const p = world.draw({
-      w, h, time: t, th: st.th, touch: st.k, force: st.force, col, fly,
+      w, h, time: calm ? 0 : t, th: st.th, touch: st.k, force: st.force, col, fly,
       gone: ease(go, T.arrow + 0.35, T.arrow + 0.75),
       a1: back(go, T.arrow + 0.6, T.arrow + 1.05),
       a2: back(go, T.pair + 1.1, T.pair + 1.5),

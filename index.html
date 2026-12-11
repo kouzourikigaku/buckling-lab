@@ -9,7 +9,12 @@
       .welcome::before { content: ''; position: fixed; inset: 0; z-index: 70; background: #ffc928; }
     </style>
     <script>
-      if (/^#welcome/.test(location.hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('welcome');
+      (() => {
+        const on = () => /^#welcome/.test(location.hash);
+        if (on()) document.documentElement.classList.add('welcome');
+        // すでに開いている画面で、#welcome のリンクを開いたとき
+        addEventListener('hashchange', () => on() && location.reload());
+      })();
     </script>
     <title>座屈ラボ — 柱はなぜ理論より早く折れるのか</title>
   </head>
