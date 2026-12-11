@@ -307,7 +307,7 @@ export class Plate {
 }
 
 /** 薄い板4枚でできた箱形の柱。押すと板が交互に波打つ */
-class BoxCol {
+export class BoxCol {
   group = new THREE.Group();
   private walls: { mesh: THREE.Mesh; base: Float32Array; grid: SurfGrid; gridB: SurfGrid }[] = [];
   /** 壁の厚さ(絵)。厚みが見えるよう、縁の面は濃い色 */

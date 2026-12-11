@@ -58,8 +58,8 @@ function save(key: string, v: unknown) {
 }
 const seenFrac = (v?: { total: number; scenes: number[] }) => (v && v.total > 0 ? Math.min(1, v.scenes.length / v.total) : 0);
 function loadLast(): number {
-  // 迎え入れの場面は、映像1 につながる
-  if (document.documentElement.classList.contains('welcome')) return 1;
+  // 迎え入れの場面は、アドレスの番号の映像につながる
+  if (document.documentElement.classList.contains('welcome')) return Number(/^#welcome-([1-6])/.exec(location.hash)?.[1] ?? 1);
   const n = Number(load<number>(LAST, 1));
   return Number.isInteger(n) && STAGES.some((s) => s.no === n) ? n : 1;
 }

@@ -1,24 +1,17 @@
-// はじめての人を迎える場面(アドレスに #welcome を付けて開いたときだけ)。
-// 黄色い定規を押す → 指が力の矢印に変わる → 映像1 の枠にぴったり収まり、そのまま映像が続く。
+// はじめての人を迎える場面(アドレスに #welcome・#welcome-2 のように付けて開いたときだけ。番号は、つながる先の映像)。
+// 黄色い物を押す → 映像の最初の場面と同じ形・色に変わる → 映像の枠にぴったり収まり、そのまま映像が続く。
 // 画面の上に重ねるだけで、下の画面には手を加えない。終わったら、すべて取り除く
 import './welcome.css';
 import { makeSound } from './sound.ts';
-import { World, clamp, lerp } from './world.ts';
+import { Act1 } from './act1.ts';
+import { Act2 } from './act2.ts';
+import { Act3 } from './act3.ts';
+import { Act4 } from './act4.ts';
+import { Act5, Act6 } from './act5.ts';
+import { T, World, clamp, ease, lerp } from './world.ts';
 
-/** 始まってからの秒(押した瞬間 = 0) */
-const T = { arrow: 1.3, pair: 3.5, why: 6.3, fly: 8.4, land: 9.6, off: 10.1 };
-/** 映像1 の最初の場面で、定規がしなっている所(17 秒のうち 3.55 秒) */
-const SEEK = 3.55 / 17;
+const ACTS = [Act1, Act2, Act3, Act4, Act5, Act6];
 
-const ease = (t: number, a: number, b: number) => {
-  const x = clamp((t - a) / (b - a));
-  return x * x * x * (x * (6 * x - 15) + 10);
-};
-/** 少し行き過ぎて戻る */
-const back = (t: number, a: number, b: number) => {
-  const x = clamp((t - a) / (b - a)) - 1;
-  return t <= a ? 0 : 1 + 2.4 * x * x * x + 1.4 * x * x;
-};
 function el<E extends keyof HTMLElementTagNameMap>(name: E, cls: string, parent: Element, text = ''): HTMLElementTagNameMap[E] {
   const e = document.createElement(name);
   e.className = cls;
@@ -35,7 +28,8 @@ const letters = (s: string) =>
   });
 
 export async function startWelcome(hash: string) {
-  const again = hash.includes('again'); // 定規をもう見たことがある人
+  const no = /^#welcome-([1-6])/.exec(hash)?.[1]; // つながる先の映像の番号(なければ1)
+  const again = !!no || hash.includes('again'); // 最初の物を、もう見たことがある人
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // 端末で動きを減らしている人には、飾りの動きを出さない
   const quiet = hash.includes('quiet'); // 音を消している人
   const app = document.getElementById('root')!;
@@ -43,7 +37,7 @@ export async function startWelcome(hash: string) {
   root.className = 'wl';
   root.tabIndex = -1;
   root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', '黄色い定規。押すと曲がり、映像1 につながります。スペースキーでも押せます');
+  root.setAttribute('aria-label', `押すと曲がり、映像${no ?? 1} につながります。スペースキーでも押せます`);
   document.body.append(root);
   const veil = el('div', 'wl-veil', root);
   const box = el('div', 'wl-box', root);
@@ -52,32 +46,36 @@ export async function startWelcome(hash: string) {
   const frame = el('div', 'wl-frame', box);
   const say = el('div', 'wl-say', frame);
   const word = el('p', 'wl-word', frame);
-  const note = el('p', 'wl-note', frame, '※曲がりは見やすく誇張しています');
-  const push = el('div', 'wl-tag', root, '押す力');
+  const note = el('p', 'wl-note', frame, '');
   const curtain = el('div', 'wl-curtain', root);
   const skip = el('button', 'wl-skip', root, 'とばす');
   skip.type = 'button';
   say.setAttribute('aria-live', 'polite');
   word.setAttribute('aria-hidden', 'true');
-  const chars = letters('ぐにゃ。');
-  word.append(...chars);
 
   let world: World;
   try {
     // 書体を待つ(遅いときは待たずに始める)
     await Promise.race([document.fonts.load('900 40px "Welcome Gothic"', 'ぐ0').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
-    world = new World(gl);
+    world = new ACTS[Number(no ?? 1) - 1](gl);
   } catch (e) {
     root.remove();
     throw e;
   }
+  const { spec } = world;
+  note.textContent = spec.note ?? '※曲がりは見やすく誇張しています';
+  const tags = spec.tags.map((text) => el('div', 'wl-tag', box, text));
+  const chars = letters(spec.word);
+  word.append(...chars);
+  if (spec.movie > 1) frame.classList.add('wl-side');
+  word.style.fontSize = `calc(${spec.size} * var(--u))`;
   const sound = makeSound(quiet);
   app.inert = true;
   document.documentElement.style.overflow = 'hidden';
   window.scrollTo(0, 0);
   root.focus({ preventScroll: true });
 
-  const st = { t: 0, th: 0, v: 0, k: 0, down: false, hold: 0, force: 0, idle: 0, go: 0, word: 0 };
+  const st = { t: 0, th: 0, v: 0, k: 0, down: false, tap: 0, hold: 0, force: 0, idle: 0, go: 0, word: 0 };
   let raf = 0;
   let over = false;
   const cues = new Set<string>();
@@ -91,21 +89,24 @@ export async function startWelcome(hash: string) {
     el('p', 'dim', say).append(...letters(dim));
     el('p', 'big', say).append(...letters(big));
   };
-  line(again ? 'さっきの定規。もう1回、' : 'この定規を、', '押してみて。');
+  line(again ? spec.again : spec.first, '押してみて。');
 
   function step(dt: number) {
     st.t += dt;
     st.idle += dt;
     if (st.go) st.go += dt;
     const go = st.go;
-    const pressing = st.down || go > 0;
+    // 軽くたたいただけでも、少しの間は押していることにする
+    const pressing = st.down || go > 0 || st.tap > 0;
+    st.tap -= dt;
     // 放っておくと、ときどき軽く触れて誘う
     const nudge = !calm && !pressing && st.t > 1.6 && (st.idle + 1) % 2.6 < 0.34;
     st.k += ((pressing || nudge ? 1 : 0) - st.k) * (1 - Math.exp(-(pressing ? 26 : 16) * dt));
     if (pressing) st.hold += dt;
     st.force = st.k > 0.7 ? (pressing ? clamp(0.78 * (1 - Math.exp(-5 * st.hold)), 0.1) : nudge ? 0.12 : 0) : 0;
     // 定規: ばねの式を細かく進める
-    const goal = lerp(st.force * 0.95, 0.88, ease(go, T.pair, T.pair + 0.8));
+    const bent = spec.snap && !go && st.force < 0.62 ? 0 : st.force * 0.95;
+    const goal = lerp(bent, spec.settle[0], ease(go, spec.settle[1], spec.settle[1] + 0.8));
     const w = 2 * Math.PI * (st.force > 0 ? 5 : 4.3);
     const c = st.force > 0 ? w : 3.8;
     for (let i = 0; i < 4; i++) {
@@ -113,7 +114,7 @@ export async function startWelcome(hash: string) {
       st.th += (st.v * dt) / 4;
     }
     // 曲がったら、あとは自動で進む(すぐ放しても、力は残す)
-    if (!go && st.down && st.th > 0.22) {
+    if (!go && pressing && st.th > 0.22) {
       st.go = 0.001;
       st.word = 1;
       line('押すと、', '');
@@ -122,21 +123,22 @@ export async function startWelcome(hash: string) {
     if (go > T.arrow)
       cue('arrow', () => {
         st.word = 0;
-        line('この、押す力を', '矢印にすると。');
+        line(...spec.arrow);
       });
-    if (go > T.arrow + 0.75) cue('pop', () => sound.play('pop'));
-    if (go > T.pair) cue('pair', () => line('真ん中で、支えて', '両側から、押す。'));
-    if (go > T.pair + 1.15) cue('pop2', () => sound.play('pop'));
+    if (go > T.pair) cue('pair', () => line(...spec.pair));
+    spec.pops.forEach((t, i) => {
+      if (go > t) cue(`pop${i}`, () => sound.play('pop', spec.pops.length > 3 ? 0.35 : 0.8));
+    });
     if (go > T.why)
       cue('why', () => {
-        line('この「なんで」を、', 'とことん、見る。');
+        line(...(spec.why ?? ['この「なんで」を、', 'とことん、見る。'] as [string, string]));
         sound.play('ding');
       });
     if (go > T.fly)
       cue('fly', () => {
         say.style.opacity = skip.style.opacity = '0';
       });
-    if (go > T.fly + 0.25) cue('seek', () => window.dispatchEvent(new CustomEvent('seek-scene', { detail: SEEK })));
+    if (go > T.fly + 0.25 && spec.seek !== undefined) cue('seek', () => window.dispatchEvent(new CustomEvent('seek-scene', { detail: spec.seek })));
     if (go > T.off) finish(true);
   }
 
@@ -146,7 +148,7 @@ export async function startWelcome(hash: string) {
     const col = ease(go, T.why - 0.2, T.why + 0.9);
     // 黄色い幕が開く
     curtain.style.clipPath = `circle(${150 * (1 - ease(t, 0.35, 1.05))}% at 50% 88%)`;
-    // 枠: 画面いっぱい → 映像1 の場所
+    // 枠: 画面いっぱい → 映像の場所
     const W = innerWidth;
     const H = innerHeight;
     const vbox = document.querySelector<HTMLElement>('[data-vbox]');
@@ -175,21 +177,17 @@ export async function startWelcome(hash: string) {
     note.style.opacity = String(1 - fly);
     const free = Math.max(0, hdr - 36);
     const bot = w / h < 1.2 ? 56 : 0;
-    const p = world.draw({
-      w, h, time: calm ? 0 : t, th: st.th, touch: st.k, force: st.force, col, fly,
-      gone: ease(go, T.arrow + 0.35, T.arrow + 0.75),
-      a1: back(go, T.arrow + 0.6, T.arrow + 1.05),
-      a2: back(go, T.pair + 1.1, T.pair + 1.5),
-      pair: ease(go, T.pair, T.pair + 1.4),
-      turn: ease(go, T.pair - 0.1, T.pair + 1.5),
-      leave: ease(go, T.pair + 0.35, T.pair + 1.3),
-      ful: back(go, T.pair + 0.25, T.pair + 0.75),
+    const marks = world.draw({
+      w, h, go, time: calm ? 0 : t, th: st.th, touch: st.k, force: st.force,
       // 映像の側で、見出しの分だけ絵を下げているのに合わせる(kit.ts の HeaderFit)
       shift: ((free - bot) * 0.5) / h,
       fit: 1 + (0.6 * (free + bot)) / h,
     });
-    push.style.opacity = String(clamp((go - T.arrow - 0.8) * 4) * (1 - clamp((go - T.pair) * 4)));
-    push.style.transform = `translate(${p[0]}px, ${p[1]}px) translate(-50%, -100%)`;
+    tags.forEach((e, i) => {
+      const { x, y, o } = marks[i];
+      e.style.opacity = String(o);
+      e.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    });
     // しなる「ぐにゃ。」
     word.style.opacity = String(st.word);
     if (st.word) {
@@ -215,6 +213,7 @@ export async function startWelcome(hash: string) {
     sound.play('tap');
     st.down = true;
     st.hold = st.idle = 0;
+    st.tap = 0.55;
   };
   const release = () => {
     st.down = false;

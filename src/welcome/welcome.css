@@ -14,9 +14,11 @@
 .wl-say span { display: inline-block; animation: wl-pop 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) both; animation-delay: calc(var(--i) * 28ms); }
 @keyframes wl-pop { from { opacity: 0; transform: translateY(0.55em); } }
 .wl-word { position: absolute; top: 25%; left: calc(8.5 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1; opacity: 0; }
+/* 横長の画面で、真ん中に縦長の物があるときは、文を左へよける */
+@media (min-aspect-ratio: 8/5) { .wl-side .wl-say, .wl-side .wl-word { margin-left: calc(-90 * var(--u)); } }
 .wl-word span { position: absolute; left: 0; top: -0.5em; }
 .wl-note { position: absolute; left: 0; right: 0; bottom: calc(1.8% + env(safe-area-inset-bottom)); text-align: center; font-size: max(11px, calc(2.7 * var(--u))); color: #55637b; }
-.wl-tag { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; font-size: max(15px, calc(5 * var(--u))); padding: 0.2em 0.8em; border-radius: 9em; background: #1f2a44; color: #fff; white-space: nowrap; }
+.wl-tag { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; font-size: max(15px, calc(5 * var(--u))); padding: 0.2em 0.8em; border-radius: 9em; background: #1f2a44; color: #fff; white-space: nowrap; }
 .wl-curtain { position: fixed; inset: 0; background: #ffc928; pointer-events: none; }
 .wl-skip { position: fixed; right: 14px; top: calc(14px + env(safe-area-inset-top)); font: inherit; font-size: 14px; line-height: 1; min-height: 44px; padding: 0 18px; border: 0; border-radius: 9em; background: #ffffffb0; color: #55637b; cursor: pointer; transition: opacity 0.3s; }
 .wl-skip:focus-visible { outline: 3px solid #1b2740; outline-offset: 2px; }
