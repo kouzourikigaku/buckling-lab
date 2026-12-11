@@ -1,0 +1,26 @@
+/* 迎え入れの場面。--u: 画面の幅 100 に対する長さ。横長の画面では、真ん中の縦長の枠に収める */
+@font-face { font-family: 'Welcome Gothic'; src: url('./zen-kaku-900.woff') format('woff'); font-weight: 900; font-display: swap; }
+.wl { --u: min(1vw, 0.56dvh); position: fixed; inset: 0; z-index: 60; font-family: 'Welcome Gothic', sans-serif; font-weight: 900; color: #1b2740; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.wl p { margin: 0; }
+.wl-veil { position: fixed; inset: 0; background: #f3f6fa; }
+.wl-box { position: fixed; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(#e6eefb, #d3e0f5 45%, #b4c8e8); }
+.wl-bg { position: absolute; inset: 0; background: linear-gradient(#eef2f8 38%, #e1e4e9 85%); opacity: 0; }
+.wl-gl { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.wl-frame { position: fixed; top: 0; bottom: 0; left: 50%; width: calc(100 * var(--u)); transform: translateX(-50%); pointer-events: none; }
+.wl-say { position: absolute; top: 12.5%; left: calc(8.5 * var(--u)); right: 0; transition: opacity 0.3s; }
+.wl-say p { white-space: nowrap; line-height: 1.35; min-height: 1.35em; }
+.wl-say .dim { font-size: calc(6.8 * var(--u)); color: #55637b; }
+.wl-say .big { font-size: calc(11.4 * var(--u)); letter-spacing: -0.06em; }
+.wl-say span { display: inline-block; animation: wl-pop 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) both; animation-delay: calc(var(--i) * 28ms); }
+@keyframes wl-pop { from { opacity: 0; transform: translateY(0.55em); } }
+.wl-word { position: absolute; top: 25%; left: calc(8.5 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1; opacity: 0; }
+.wl-word span { position: absolute; left: 0; top: -0.5em; }
+.wl-note { position: absolute; left: 0; right: 0; bottom: calc(1.8% + env(safe-area-inset-bottom)); text-align: center; font-size: max(11px, calc(2.7 * var(--u))); color: #55637b; }
+.wl-tag { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; font-size: max(15px, calc(5 * var(--u))); padding: 0.2em 0.8em; border-radius: 9em; background: #1f2a44; color: #fff; white-space: nowrap; }
+.wl-curtain { position: fixed; inset: 0; background: #ffc928; pointer-events: none; }
+.wl-skip { position: fixed; right: 14px; top: calc(14px + env(safe-area-inset-top)); font: inherit; font-size: 14px; line-height: 1; min-height: 44px; padding: 0 18px; border: 0; border-radius: 9em; background: #ffffffb0; color: #55637b; cursor: pointer; transition: opacity 0.3s; }
+.wl-skip:focus-visible { outline: 3px solid #1b2740; outline-offset: 2px; }
+.wl-coach { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.3s; background: #6d28d9; color: #fff; font: 900 16px/1.4 'Welcome Gothic', sans-serif; padding: 0.45em 1.1em; border-radius: 9em; white-space: nowrap; box-shadow: 0 6px 18px #1b357055; }
+.wl-coach::after { content: ''; position: absolute; right: 2.6em; top: 100%; margin-top: -1px; border: 8px solid transparent; border-top-color: #6d28d9; }
+.wl-coach.on { opacity: 1; animation: wl-bob 1.2s infinite ease-in-out; }
+@keyframes wl-bob { 50% { translate: 0 -6px; } }

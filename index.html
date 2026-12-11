@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f6fa" />
+    <style>
+      /* 迎え入れの場面(#welcome)の用意ができるまで、黄色い幕で覆う */
+      .welcome::before { content: ''; position: fixed; inset: 0; z-index: 70; background: #ffc928; }
+    </style>
+    <script>
+      if (/^#welcome/.test(location.hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('welcome');
+    </script>
     <title>座屈ラボ — 柱はなぜ理論より早く折れるのか</title>
   </head>
   <body>
