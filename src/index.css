@@ -112,6 +112,11 @@ input[type='range']::-moz-range-thumb {
   text-wrap: balance;
 }
 
+/* 映像に重ねて、時計に合わせて現れる絵(Stage1 の式の場面)。描いた直後の一瞬だけ見えないように */
+.sym-plain [data-at] {
+  opacity: 0;
+}
+
 /* 式の中の記号(押すと説明が出る)。下に細い点線、触れると薄く色づく。ボタンの中の式では印を出さない */
 .katex [data-sym] {
   cursor: help;
@@ -125,7 +130,8 @@ input[type='range']::-moz-range-thumb {
   background-color: rgb(2 132 199 / 0.14);
 }
 button .katex [data-sym],
-a .katex [data-sym] {
+a .katex [data-sym],
+.sym-plain .katex [data-sym] {
   cursor: inherit;
   background-image: none;
 }
