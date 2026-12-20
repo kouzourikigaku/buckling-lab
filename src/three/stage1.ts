@@ -243,146 +243,14 @@ export const E_CMP = [
   { name: 'ダイヤモンド', e: 1000000, text: '約100万', color: '#a5ecfa', metal: 0.05, rough: 0.05, opacity: 0.7 },
 ];
 
-/**
- * 輪切りのバネのモデル(「だから H形」の棒の横に置く)。断面は x-y 面(x = 幅、y = 高さ)、バネは +z へ伸びる。
- * バネ1本 ≒ 同じ量の鉄(長方形 6段×5列 = 約409 mm²、H形はフランジ 12本ずつ = 400 mm²・腹板 6本 = 約447 mm²)。
- * setMorph(p) で、長方形の上・中・下の 1/3 が H形のフランジ・腹板・フランジへ移る(棒の断面の変形と同じ)
- */
-class SpringSlice {
-  group = new THREE.Group();
-  private springs: THREE.Mesh[] = [];
-  private mats: THREE.MeshStandardMaterial[] = [];
-  private from: [number, number][] = [];
-  private to: [number, number][] = [];
-  private ys: number[] = [];
-  private back: THREE.Mesh[] = [];
-  private front = new THREE.Group();
-  private frontParts: THREE.Mesh[] = [];
-  private col = new Float32Array(3);
-  readonly S = 1 / 165;
-  readonly L0 = 1.5;
-  axis: THREE.Line;
-  axisTag: THREE.Sprite;
-  name: THREE.Sprite;
-  /** 変形し終えたあとの名前(奥の棒 → H形) */
-  name2: THREE.Sprite | null = null;
-
-  constructor(geo: THREE.BufferGeometry, morph: boolean, title: string, title2 = '') {
-    const rect: [number, number][] = [];
-    for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) rect.push([-RECT.b / 2 + (RECT.b / 5) * (i + 0.5), RECT.h / 2 - (RECT.h / 6) * (j + 0.5)]);
-    this.from = rect;
-    if (!morph) this.to = rect;
-    else {
-      // 上から 12本 → 上のフランジ、次の 6本 → 腹板、残り 12本 → 下のフランジ(左右の順を保つ)
-      const yf = (H.hw + H.tf) / 2;
-      const byX = (a: [number, number], b: [number, number]) => a[0] - b[0];
-      const top = rect.slice(0, 12).map((p, k) => ({ p, k })).sort((a, b) => byX(a.p, b.p));
-      const bot = rect.slice(18).map((p, k) => ({ p, k: k + 18 })).sort((a, b) => byX(a.p, b.p));
-      this.to = new Array(30);
-      top.forEach((o, i) => (this.to[o.k] = [-H.b / 2 + (H.b / 12) * (i + 0.5), yf]));
-      bot.forEach((o, i) => (this.to[o.k] = [-H.b / 2 + (H.b / 12) * (i + 0.5), -yf]));
-      for (let i = 0; i < 6; i++) this.to[12 + i] = [0, H.hw / 2 - (H.hw / 6) * (i + 0.5)];
-    }
-    const plate = (c: string, z: number) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.06), new THREE.MeshStandardMaterial({ color: c, metalness: 0.6, roughness: 0.45 }));
-      m.position.z = z;
-      return m;
-    };
-    for (let i = 0; i < 3; i++) {
-      const b = plate('#6f7d94', -0.03);
-      this.back.push(b);
-      this.group.add(b);
-      const f = plate('#b9c3d2', 0.03);
-      this.frontParts.push(f);
-      this.front.add(f);
-    }
-    this.group.add(this.front);
-    for (let i = 0; i < 30; i++) {
-      const m = new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.35 });
-      const s = new THREE.Mesh(geo, m);
-      s.rotation.x = Math.PI / 2;
-      s.scale.set(0.27, this.L0, 0.27);
-      this.group.add(s);
-      this.springs.push(s);
-      this.mats.push(m);
-      this.ys.push(0);
-    }
-    // 中立軸(紫の点線)と札
-    this.axis = line('#6d28d9', true);
-    setLine(this.axis, -1.15, 0, 1.15, 0, this.L0 / 2);
-    this.axisTag = tag('中立軸', '#6d28d9', 0.6, 1, true);
-    this.axisTag.position.set(-1.45, 0, this.L0 / 2);
-    this.name = tag(title, '#1f2a44', 0.75, 1.4, true);
-    this.group.add(this.axis, this.axisTag, this.name);
-    if (title2) {
-      this.name2 = tag(title2, '#1f2a44', 0.75, 1.4, true);
-      this.group.add(this.name2);
-    }
-    this.setMorph(0);
-  }
-
-  /** p: 0 = 長方形、1 = H形 */
-  setMorph(p: number) {
-    const S = this.S;
-    const L = (a: number, b: number) => a + (b - a) * p;
-    const e = p * p * (3 - 2 * p);
-    this.springs.forEach((s, i) => {
-      const x = L(this.from[i][0], this.to[i][0]) * S;
-      const y = (this.from[i][1] + (this.to[i][1] - this.from[i][1]) * e) * S;
-      s.position.set(x, y, 0);
-      this.ys[i] = y;
-    });
-    const morph = this.to !== this.from;
-    const third = RECT.h / 3;
-    const q = morph ? p : 0;
-    const tf = third + (H.tf - third) * q;
-    const bf = RECT.b + (H.b - RECT.b) * q;
-    const hw = third + (H.hw - third) * q;
-    const tw = RECT.b + (H.tw - RECT.b) * q;
-    const parts: [number, number, number][] = [
-      [bf, tf, (hw + tf) / 2],
-      [tw, hw, 0],
-      [bf, tf, -(hw + tf) / 2],
-    ];
-    parts.forEach(([w, h, yc], i) => {
-      for (const m of [this.back[i], this.frontParts[i]]) {
-        m.scale.set(w * S, h * S, 1);
-        m.position.x = 0;
-        m.position.y = yc * S;
-      }
-    });
-    this.name.position.set(0, (hw / 2 + tf) * S + 0.42, this.L0 / 2);
-    this.name2?.position.copy(this.name.position);
-  }
-
-  /** tilt: 輪切りの面の傾き(正で上側が伸びる) */
-  update(tilt: number) {
-    this.springs.forEach((s, i) => {
-      const len = this.L0 + tilt * this.ys[i];
-      s.scale.y = len;
-      const st = ((this.L0 - len) / 0.45) * 0.8;
-      writeStressColor(this.col, 0, Math.max(-1, Math.min(0.95, st)), Math.min(1, Math.abs(st) * 6), NEUTRAL);
-      const m = this.mats[i];
-      m.color.setRGB(this.col[0], this.col[1], this.col[2]);
-      m.emissive.copy(m.color);
-      m.emissiveIntensity = 0.25 + 0.5 * Math.min(1, Math.abs(st) * 2);
-    });
-    this.front.position.z = this.L0;
-    this.front.rotation.x = Math.atan(tilt);
-  }
-}
-
 // 曲げ比べの棒の長さ・置き場所・支点の高さ(絵の単位)
 const BEND_L = 6;
 const BEND_Z = { rect: 1.3, h: -1.3 };
 const FUL_H = 0.55;
 /** 長方形の棒の曲率(絵の上で誇張)。H形は同じ力なので 1/H_GAIN */
 const BEND_K = 0.13;
-/** 棒の横のバネのモデルの置き場所(固定の板の位置)と、曲率 → 輪切りの面の傾きの倍率(誇張) */
-const SLICE_X = 3.8;
-/** 画面の並びと同じく、手前の長方形の棒の横は低く、奥の棒の横は高く置く(重ならないように) */
-const SLICE_AT = { rect: [0.75, BEND_Z.rect], h: [2.9, BEND_Z.h] } as const;
-const SLICE_TILT = 1.0 / BEND_K;
+/** バネの束の後ろの薄い棒の濃さ */
+const GHOST = 0.22;
 
 export interface LabState {
   b: number; // mm
@@ -408,6 +276,8 @@ export class Stage1Show extends ShowBase {
   private stripes: THREE.Mesh[] = [];
   private sliceBox: THREE.LineSegments;
   private bank7: Bank;
+  /** バネの束の後ろに薄く残す元の棒。束と一緒に曲がる */
+  private ghost: BendBeam;
   private bars: THREE.Mesh[] = [];
   private barTags: THREE.Sprite[] = [];
   private arm: THREE.Line;
@@ -426,7 +296,6 @@ export class Stage1Show extends ShowBase {
   private bendGauges: THREE.Mesh[] = [];
   private bendGTags: THREE.Sprite[] = [];
   /** 棒の横のバネのモデル(長方形・H形) */
-  private slices: SpringSlice[] = [];
   private morphKey = -1;
   /** 式の場面の進み: part 0 = E、1 = I、2 = 1/ρ、3 = 式のまとめ(-1 は式の場面の外)。t はその中の秒 */
   formula = { part: -1, t: 0 };
@@ -440,6 +309,9 @@ export class Stage1Show extends ShowBase {
   private iTags: THREE.Sprite[] = [];
   private iCells: THREE.Group[] = [];
   private iFoot!: THREE.Sprite;
+  /** 断面ごとの重さの札(4つとも同じ)と、その間の「=」 */
+  private iKg: THREE.Sprite[] = [];
+  private iEq: THREE.Sprite[] = [];
   /** 式の場面で注目する記号(-1 で自動で順に) */
   focus = -1;
   lab: LabState = { b: 100, h: 150, k: 0.006 };
@@ -514,6 +386,10 @@ export class Stage1Show extends ShowBase {
     this.bank7 = new Bank(7, 0.4, 1.9, geo);
     this.bank7.group.position.set(-2.6, 1.6, 0);
     this.gBank.add(this.bank7.group);
+    // 元の棒を、束の後ろに薄く(束は棒の一部。棒の高さ = 束の高さ、束は棒の真ん中あたり)
+    this.ghost = new BendBeam(4.4, 7 * 0.4, 0.6, true);
+    this.ghost.group.position.set(-2.6 + 1.9 / 2, 1.6, -0.75);
+    this.gBank.add(this.ghost.group);
     for (let i = 0; i < 7; i++) {
       const b = gauge('#6d28d9');
       this.gBank.add(b);
@@ -581,20 +457,13 @@ export class Stage1Show extends ShowBase {
       this.gBend.add(s);
       this.bendGTags.push(s);
     }
-    // 棒の横に、それぞれの輪切りのバネのモデル(棒と同じ向き: バネは棒の長手方向 = +x へ伸びる)
-    for (const [morph, title, title2, z] of [[false, '長方形のバネ', '', SLICE_AT.rect], [true, '奥の棒のバネ', 'H形のバネ', SLICE_AT.h]] as const) {
-      const s = new SpringSlice(geo, morph, title, title2);
-      s.group.rotation.y = Math.PI / 2;
-      s.group.position.set(SLICE_X, z[0], z[1]);
-      this.gBend.add(s.group);
-      this.slices.push(s);
-    }
     this.setScene(0);
   }
 
   private showOnly(...gs: THREE.Group[]) {
     for (const g of [this.gRuler, this.gBlock, this.gBank, this.gPair, this.gBend, this.gSlice, this.gE, this.gI]) g.visible = gs.includes(g);
     if (!gs.includes(this.gSlice)) this.fadeBlock(1);
+    this.block.group.visible = true;
     this.neutral.group.visible = false;
     this.neutralLead.visible = false;
     this.radius.visible = false;
@@ -680,7 +549,11 @@ export class Stage1Show extends ShowBase {
 
   /** 太い棒の透明度(導入で一切れだけを残すとき) */
   private fadeBlock(a: number) {
-    this.block.group.traverse((o) => {
+    this.fade(this.block, a);
+  }
+
+  private fade(b: BendBeam, a: number) {
+    b.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
       if (!m) return;
       const tr = a < 0.999;
@@ -706,8 +579,9 @@ export class Stage1Show extends ShowBase {
     this.block.update(k, (y) => (-k * y) / (0.36 * hh) * 0.8, Math.min(1, (k / kMax) * 3));
     for (const tg of this.blockTags) tg.visible = false;
     this.radius.visible = false;
-    // 棒を薄くして、一切れだけを残す
-    this.fadeBlock(1 - 0.92 * ramp(t, 4, 5));
+    // 棒を薄くして、一切れだけを残す。束が出るときに、束の後ろの薄い棒に入れかわる
+    this.fadeBlock((1 - 0.92 * ramp(t, 4, 5)) * (1 - ramp(t, 6.8, 7.8)));
+    this.block.group.visible = t < 7.8;
     const y0 = this.block.group.position.y;
     // 枠: 2.3 秒から出て、取り出し始めたら消える
     (this.sliceBox.material as THREE.LineBasicMaterial).opacity = ramp(t, 2.3, 2.8) * (1 - ramp(t, 5.2, 5.8));
@@ -739,6 +613,7 @@ export class Stage1Show extends ShowBase {
     if (t > 6.8) {
       this.gBank.visible = true;
       b.update(0, 0);
+      this.tickGhost(0, GHOST * ramp(t, 6.8, 7.8));
       for (const g of this.bars) g.visible = false;
       for (const g of this.barTags) g.visible = false;
       this.arm.visible = false;
@@ -757,10 +632,21 @@ export class Stage1Show extends ShowBase {
     else this.look(-0.9, 1.6, 2.6, 2.4, 10, 8);
   }
 
+  /** 背景の薄い棒を、束の傾き tilt に合わせて曲げる(輪切り2枚の間の回転 = 曲率 × 束の長さ)。a: 濃さ */
+  private tickGhost(tilt: number, a: number) {
+    const g = this.ghost;
+    g.group.visible = a > 0.01;
+    const k = tilt / this.bank7.L0;
+    const hh = g.h / 2;
+    g.update(k, (y) => ((-k * y) / ((0.15 / this.bank7.L0) * hh)) * 0.8, 1);
+    this.fade(g, a);
+  }
+
   private tickBank(c: number, lever: boolean) {
     const t = this.cyc((lever ? 20 : 15), c);
     const tilt = 0.15 * (lever ? 1 : ramp(t, 1, 3.5));
     this.bank7.update(tilt, lever ? 1 : ramp(t, 7, 8.5));
+    this.tickGhost(tilt, GHOST);
     const bx = this.bank7.group.position.x;
     const by = this.bank7.group.position.y;
     const x0 = bx + this.bank7.L0 + 1.35;
@@ -884,32 +770,20 @@ export class Stage1Show extends ShowBase {
       this.bendGTags[j].position.set(1.4, gy + 0.42, z);
       this.bendGTags[j].visible = gShow && (j === 0 || t > 8);
     });
-    // 横のバネのモデル: 奥のバネは断面と一緒に上下へ移り、曲げ比べでは本体の曲率に合わせて輪切りの面が傾く
-    const mp = ramp(t, 2.5, 7.5);
-    this.slices[1].setMorph(mp);
-    this.slices[1].name.visible = t <= 7.5;
-    if (this.slices[1].name2) this.slices[1].name2.visible = t > 7.5;
-    beams.forEach(([, k], j) => this.slices[j].update(k * SLICE_TILT));
-    this.slices.forEach((s) => (s.group.visible = t > 0.3));
     this.caption =
       t < 2.5
-        ? '同じ量の鉄でできた、2本の長い棒。右は輪切りのバネ(1本 = 同じ量の鉄)'
+        ? '同じ量の鉄でできた、2本の長い棒'
         : t < 8
           ? '奥の棒の鉄を、全長にわたって上下の端へ移していく'
           : t < 13.5
             ? `同じ量の鉄で、踏ん張りは約${Math.round(H_GAIN)}倍`
             : t < 17.5
               ? '両端を、同じ力で押し下げる'
-              : t < 21.5
+              : t < 24
                 ? `H形の曲がりは約1/${Math.round(H_GAIN)}(曲がりは誇張)`
-                : t < 26
-                  ? 'H形は遠くのバネが踏ん張るので、少しの伸び縮みで足りる'
-                  : '鉄の量は同じ。違うのは、鉄の置き場所だけ';
-    // スマホの縦長に近い画面では、右のバネまで入るように少し引く
-    const narrow = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight) < 1.2;
-    if (t < 13) this.look(1.3, 1.75, 4.9, 2.5, 42, 16);
-    else if (narrow) this.look(1.6, 1.75, 5.7, 2.6, 26, 14);
-    else this.look(1.2, 1.75, 5.0, 2.6, 26, 14);
+                : '鉄の量は同じ。違うのは、鉄の置き場所だけ';
+    if (t < 13) this.look(0.4, 1.0, 3.6, 2.2, 52, 20);
+    else this.look(-0.2, 1.1, 4.1, 2.4, 34, 18);
   }
 
   /** E: 同じ形の棒を3つの材料で作り、真ん中で支えて両端を同じ力で押し下げる */
@@ -1008,7 +882,19 @@ export class Stage1Show extends ShowBase {
         cell.add(s);
       }
     });
-    this.iFoot = tag('どれも同じ量の鉄・上下に曲げる', '#6d28d9', 0.75, 2.6);
+    // 重さ(長さ 1 m あたり、鋼の密度 7.85 t/m³)。4つとも同じ数字を並べ、間に「=」
+    const kg = Math.round(AREA * 7.85e-3);
+    this.iCells.forEach((cell) => {
+      const s = tag(`1mで 約${kg} kg`, '#1f2a44', 1.0, 2.2, true);
+      cell.add(s);
+      this.iKg.push(s);
+    });
+    for (let i = 0; i < 3; i++) {
+      const s = tag('=', '#1f2a44', 1.5);
+      this.gI.add(s);
+      this.iEq.push(s);
+    }
+    this.iFoot = tag('4つとも同じ重さ(同じ量の鉄)。違うのは並べ方だけ・上下に曲げる', '#6d28d9', 0.75, 4.6);
     this.gI.add(this.iFoot);
   }
 
@@ -1047,15 +933,20 @@ export class Stage1Show extends ShowBase {
       bar.scale.y = h;
       bar.position.set(0, 1.75 + h / 2, -0.1);
       this.iTags[i * 2].position.set(0, -0.4, 0.5);
+      this.iKg[i].position.set(0, -0.85, 0.5);
       const vt = this.iTags[i * 2 + 1];
       vt.position.set(0, 1.75 + h + 0.35, 0);
       vt.visible = g > 0.95;
     });
-    this.iFoot.position.set(0, -1.05, 0.5);
+    const dx = wide ? 2.5 : 2.05;
+    this.iEq.forEach((e, i) => e.position.set((i - 1) * dx, -0.85, 0.5));
+    this.iFoot.position.set(0, -1.35, 0.5);
+    // 縦長の画面では左下の記号の札と重なるので出さない(字幕にも同じことを書いている)
+    this.iFoot.visible = wide;
     this.caption =
-      t < 5.5 ? 'I = 断面の踏ん張りやすさ。同じ量の鉄でも、並べ方で変わる' : '中心線から遠くに鉄があるほど大きい。H形も向きで約3倍違う';
-    if (wide) this.look(0, 1.65, 5.4, 2.9, 0, 10);
-    else this.look(0, 1.45, 4.3, 3.3, 0, 10);
+      t < 5.5 ? 'I = 断面の踏ん張りやすさ。4つとも同じ重さの鉄で、並べ方だけが違う' : '中心線から遠くに鉄があるほど大きい。H形も向きで約3倍違う';
+    if (wide) this.look(0, 1.45, 5.4, 3.1, 0, 10);
+    else this.look(0, 1.3, 4.3, 3.45, 0, 10);
   }
 
   protected tick() {
