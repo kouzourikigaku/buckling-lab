@@ -129,7 +129,7 @@ export abstract class World {
   /** 札の位置と濃さ(spec.tags の順) */
   protected marks: { v: THREE.Vector3; o: number }[] = [];
   private r: THREE.WebGLRenderer;
-  private cam = new THREE.PerspectiveCamera(26, 1, 0.5, 260);
+  protected cam = new THREE.PerspectiveCamera(26, 1, 0.5, 260);
   private floor: THREE.Mesh<THREE.BufferGeometry, THREE.ShadowMaterial>;
   private grid = new THREE.GridHelper(80, 80, '#bfcada', '#d3dbe6');
   private dir = DIR.clone();

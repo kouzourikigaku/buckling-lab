@@ -1,7 +1,7 @@
 // 映像3 へ: H形の鉄の柱を押す → 2本(理想の柱・現実の柱)に分かれ、試験機に入る(stage.ts の最初の場面)
 import * as THREE from 'three';
 import { HCol } from './hcol.ts';
-import { DARK, GOLD, PURPLE, T, V, World, add, ease, lerp, mat, round } from './world.ts';
+import { DARK, GOLD, PURPLE, T, V, World, add, back, ease, lerp, mat, round } from './world.ts';
 import type { Frame, Parts, Spec } from './world.ts';
 
 const CL = 4.7;
@@ -9,6 +9,20 @@ const K = CL / 4; // 映像3 の柱の長さは 4
 const BASE = 0.95, BEAM = BASE + 4 + 0.95, CX = 1.45; // 映像3 の柱の足元・梁の高さ・柱の位置
 const SEC = 0.233 * K; // 映像3 の柱の太さ
 const STEEL = new THREE.Color('#8794aa'), DARKC = new THREE.Color(DARK), PURPLEC = new THREE.Color(PURPLE);
+
+/** 理想の柱のまわりのキラキラ: [左右(画面で見て。-1 = 左、1 = 右), 高さ, 大きさ, またたきのずれ(0〜1)] */
+const STARS: [number, number, number, number][] = [
+  [1.1, 4.2, 0.46, 0], [-1.1, 3.75, 0.36, 0.45], [1.2, 3.35, 0.27, 0.7], [-1.05, 2.7, 0.44, 0.2], [1.05, 2.55, 0.38, 0.55], [-1.25, 4.55, 0.24, 0.85],
+];
+/** 4つ角の星 */
+function starShape() {
+  const s = new THREE.Shape().moveTo(0, 1);
+  for (let i = 1; i <= 4; i++) {
+    const a = (i * Math.PI) / 2;
+    s.quadraticCurveTo(0.13 * (Math.sin(a) + Math.sin(a - Math.PI / 2)), 0.13 * (Math.cos(a) + Math.cos(a - Math.PI / 2)), Math.sin(a), Math.cos(a));
+  }
+  return new THREE.ShapeGeometry(s, 10);
+}
 
 export class Act3 extends World {
   readonly spec: Spec = {
@@ -43,6 +57,8 @@ export class Act3 extends World {
     this.s.add(g);
     return { g, col, stand, foot, cap };
   });
+  private glow = new THREE.MeshBasicMaterial({ color: '#ffb400', transparent: true, toneMapped: false, fog: false });
+  private stars = STARS.map(() => add(this.units[0].g, starShape(), this.glow, 0, 0, 0, false));
   private low = new THREE.Group();
   private high = new THREE.Group();
 
@@ -97,6 +113,7 @@ export class Act3 extends World {
       u.stand.position.y = -14 * leave;
       u.stand.visible = leave < 0.99;
     });
+    this.sparkle(o, thin);
     const come = ease(go, T.pair + 0.2, T.pair + 1.2);
     this.high.visible = this.low.visible = come > 0.01;
     this.high.position.y = this.spec.at.y + 12 * (1 - come);
@@ -104,5 +121,23 @@ export class Act3 extends World {
     const tag = ease(go, T.pair + 0.5, T.pair + 0.9) * (1 - ease(go, T.fly - 0.2, T.fly + 0.1));
     this.marks = [-CX, CX].map((x) => ({ v: V(x * K, 0.9, 0.6), o: tag * turn }));
     this.press(o, CX * K + this.units[1].col.top[0], this.units[1].col.top[1] + 0.2, true);
+  }
+
+  /** 理想の柱だけを、キラキラさせる。2本に分かれたら順に現れ、映像につながる前に消える */
+  private sparkle({ go, time }: Frame, thin: number) {
+    this.glow.opacity = 1 - ease(go, T.fly - 0.2, T.fly + 0.1);
+    this.stars.forEach((m, i) => {
+      const [x, y, size, ph] = STARS[i];
+      const from = T.arrow + 1.3 + i * 0.08;
+      // 動きを減らす設定では time が 0 のまま。またたかずに、出たままにする
+      const twinkle = time ? 0.2 + 0.8 * Math.sin(Math.PI * (time / 1.5 + ph)) ** 2 : 1;
+      const k = size * back(go, from, from + 0.35) * twinkle;
+      m.visible = k > 0.01 && this.glow.opacity > 0.01;
+      m.scale.setScalar(Math.max(k, 0.001));
+      // カメラから見て、柱の左右に置く(柱と同じ黄色なので、重ねない)
+      m.quaternion.copy(this.cam.quaternion);
+      m.position.set(x * lerp(1.12, 0.62, thin), 0, 0.9).applyQuaternion(m.quaternion);
+      m.position.y += y;
+    });
   }
 }
