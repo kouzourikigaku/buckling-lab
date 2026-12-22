@@ -559,7 +559,7 @@ export class Stage7Show extends ShowBase {
     if (s === 0) {
       // 現象: 押しながら横から押す
       this.show(true);
-      const t = this.cyc(20, c);
+      const t = this.cyc(20, c, 12);
       const fade = this.renew(t, 20);
       const p = ramp(t, 1, 4) * fade;
       const q = ramp(t, 5, 8) * fade;
@@ -576,7 +576,7 @@ export class Stage7Show extends ShowBase {
     } else if (s === 1) {
       // 付加曲げ: 先に横から押して δ₀、次に上から押すと P × δ が足されて δ が増える
       this.show(true);
-      const t = this.cyc(22, c);
+      const t = this.cyc(22, c, 13);
       const fade = this.renew(t, 22);
       const q = ramp(t, 1, 4) * fade;
       const p = ramp(t, 6, 13) * fade;
@@ -617,7 +617,7 @@ export class Stage7Show extends ShowBase {
       this.show(true, 'amp');
       this.gOne.position.set(-1.6, 0.2, 0);
       this.gOne.scale.setScalar(0.7);
-      const t = this.cyc(24, c);
+      const t = this.cyc(24, c, 18);
       const fade = this.renew(t, 24);
       const r = 0.92 * ramp(t, 2, 18) * fade;
       const k = 1 / (1 - r);
@@ -649,7 +649,7 @@ export class Stage7Show extends ShowBase {
       this.look(0.9, 2.4, 3.6, 3.0, 8, 6);
     } else if (s === 3 && c % 34 < 8) {
       // 先に柱だけで、曲げる向きを1つずつ見せる(強軸 → 弱軸)。同じ大きさの曲げでも、弱軸の方が大きく曲がる
-      const t = this.cyc(34, c);
+      const t = this.cyc(34, c, 26);
       this.show(true);
       const qy = ramp(t, 1, 2.5) * (1 - ramp(t, 3.8, 4.4));
       const qz = ramp(t, 4.6, 6) * (1 - ramp(t, 7.4, 8));
@@ -676,7 +676,7 @@ export class Stage7Show extends ShowBase {
       let showRay = false;
       let showSurf = true;
       if (s === 3) {
-        const t = this.cyc(34, c) - 8;
+        const t = this.cyc(34, c, 26) - 8;
         amp = 0;
         showSurf = false;
         n = EXB.n * ramp(t, 2, 5);
@@ -694,7 +694,7 @@ export class Stage7Show extends ShowBase {
                   ? '狭い向きへ曲げる力 = 弱軸まわりの曲げ。グラフの奥行き'
                   : '3つの使用割合の和 = 1 の面(照査①だけ)。内側なら①は限界内(増幅を考えない場合)';
       } else if (s === 4) {
-        const t = this.cyc(26, c);
+        const t = this.cyc(26, c, 19);
         amp = ramp(t, 12, 16);
         n = EXB.n * ramp(t, 2, 9);
         const ay = alpha(n, pey);
@@ -708,7 +708,7 @@ export class Stage7Show extends ShowBase {
                 ? '耐えられる範囲は、三角の面から内側へへこむ(紫の面)'
                 : '弱軸の側ほど、大きくへこむ(弱軸は σe が小さい)';
       } else {
-        const t = this.cyc(22, c);
+        const t = this.cyc(22, c, 12);
         showRay = t > 5;
         this.caption =
           t < 5
@@ -725,7 +725,7 @@ export class Stage7Show extends ShowBase {
     } else if (s === 5) {
       // 横倒れ座屈: H形のはりを強軸まわりに曲げると、圧縮側のフランジが横へはらみ、ねじれて倒れる
       this.show(false, 'beam');
-      const t = this.cyc(26, c);
+      const t = this.cyc(26, c, 20);
       const fade = this.renew(t, 26);
       const p = ramp(t, 1, 6) * fade;
       // 倒れたあと、物差し(l と b)を見せる前に、まっすぐに戻す
@@ -750,7 +750,7 @@ export class Stage7Show extends ShowBase {
       this.show(true);
       this.gOne.position.set(-0.6, 0, 0);
       const e = ex2Values();
-      const t = this.cyc(24, c);
+      const t = s === 9 ? 24 : this.cyc(24, c, 18.1);
       const g = s === 9 ? 1 : ramp(t, 1, 6);
       const n = EX2.n * g;
       const ay = alpha(n, e.pey);
@@ -788,7 +788,7 @@ export class Stage7Show extends ShowBase {
     } else if (s === 8) {
       // 引張のとき: 引っ張ると、曲げの圧縮を打ち消す。曲がりは増えないので α は使わない
       this.show(true);
-      const t = this.cyc(20, c);
+      const t = this.cyc(20, c, 12);
       const fade = this.renew(t, 20);
       const q = ramp(t, 1, 4) * fade;
       const p = ramp(t, 5, 9) * fade;

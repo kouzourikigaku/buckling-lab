@@ -21,7 +21,7 @@ export class Act2 extends World {
     pops: [T.arrow + 0.75, T.pair + 1.15],
     snap: true,
     settle: [0.524, T.pair], // 映像2 の曲がり(ずれ 0.5、長さ 3)と同じ形
-    seek: 9.2 / 15, // 曲がった所
+    seek: 1, // 曲がった所(場面の終わり)
     K,
     at: V(0, 0, 0),
     lab: { cx: 0, cy: 1.45, hw: 2.4, hh: 2.75, az: 12, el: 6, fov: 30, floor: null },

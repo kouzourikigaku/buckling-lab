@@ -471,7 +471,7 @@ export class Stage1Show extends ShowBase {
   }
 
   private tickRuler(c: number) {
-    const t = this.cyc(17, c);
+    const t = this.cyc(17, c, 13);
     const push = ramp(t, 1, 3.5) - ramp(t, 5, 6.3);
     const roll = ramp(t, 6.5, 8.5) - ramp(t, 16, 17);
     const push2 = ramp(t, 9, 11) - ramp(t, 15, 16);
@@ -509,7 +509,7 @@ export class Stage1Show extends ShowBase {
   }
 
   private tickBlock(c: number, kMax = 0.36, cap = true) {
-    const t = this.cyc(16, c);
+    const t = this.cyc(16, c, 10.5);
     const k = kMax * (ramp(t, 1, 4) - ramp(t, 15, 16));
     const hh = this.block.h / 2;
     this.block.update(k, (y) => (-k * y) / (kMax * hh) * 0.8, Math.min(1, (k / kMax) * 3));
@@ -643,7 +643,7 @@ export class Stage1Show extends ShowBase {
   }
 
   private tickBank(c: number, lever: boolean) {
-    const t = this.cyc((lever ? 20 : 15), c);
+    const t = this.cyc((lever ? 20 : 15), c, 12.5);
     const tilt = 0.15 * (lever ? 1 : ramp(t, 1, 3.5));
     this.bank7.update(tilt, lever ? 1 : ramp(t, 7, 8.5));
     this.tickGhost(tilt, GHOST);
@@ -685,7 +685,7 @@ export class Stage1Show extends ShowBase {
   }
 
   private tickPair(c: number) {
-    const t = this.cyc(22, c);
+    const t = this.cyc(22, c, 17.6);
     const tilt = 0.13 * ramp(t, 1, 3);
     this.bank4.update(tilt, 1);
     this.bank8.update(tilt, 1);
@@ -962,7 +962,7 @@ export class Stage1Show extends ShowBase {
       this.look(0, 1.35, 3.2, 2.4, 10, 8);
     } else if (s === 2) {
       // 導入(太い棒から一切れを取り出してバネに見立てる 8 秒)→ バネの束の説明(15 秒)
-      const t = this.cyc(23, c);
+      const t = this.cyc(23, c, 16.5);
       if (t < 8) this.tickSliceIntro(t);
       else {
         this.showOnly(this.gBank);
@@ -976,12 +976,12 @@ export class Stage1Show extends ShowBase {
       this.tickPair(c);
     } else if (s === 5) {
       // 長い棒のまま断面を H形へ(0〜13 秒)→ 同じ力で曲げ比べ(13〜30 秒)
-      const t = this.cyc(30, c);
+      const t = this.cyc(30, c, 24);
       this.showOnly(this.gBend);
       this.tickBend(t);
     } else if (s === 6) {
-      // 式の記号を1つずつ絵で見せ(1つ 8 秒)、最後の 8 秒で式に組み上げる。記号を押したときは、その記号だけをくり返す
-      const t = this.cyc(32, c);
+      // 式の記号を1つずつ絵で見せ(1つ 8 秒)、最後の 8 秒で式に組み上げる。記号を押したときは、その記号だけを1回
+      const t = this.cyc(32, c, this.focus < 0 ? 30.4 : 6.9);
       const auto = this.focus < 0;
       const f = auto ? Math.min(3, Math.floor(t / 8)) : this.focus;
       const tl = auto ? t - f * 8 : c % 8;

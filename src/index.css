@@ -88,6 +88,18 @@ input[type='range']::-moz-range-thumb {
   animation: telop-in 0.5s ease-out;
 }
 
+/* 最初の場面を見終えたら出すボタン(枠の data-ended は updateClip が書く) */
+.end-card {
+  visibility: hidden;
+  opacity: 0;
+}
+/* 迎え入れの場面が重なっている間は出さない */
+body:not(:has(.wl)) [data-ended='1'] .end-card {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.4s 0.3s;
+}
+
 /* 場面の動きを見終えたら「次へ」を軽く光らせる */
 @keyframes next-ready {
   0%, 100% { box-shadow: 0 0 0 0 rgba(11, 111, 194, 0.55); }

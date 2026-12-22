@@ -68,7 +68,7 @@ export class Act5 extends World {
     snap: true,
     swap: [],
     settle: [FULL, T.arrow],
-    seek: 6.5 / 30, // 波打った所
+    seek: 6.5 / 23.6, // 波打った所
     K: K5,
     at: V(0, 0, 0),
     lab: { cx: 0, cy: 1.75, hw: 2.6, hh: 3, az: 32, el: 14, fov: 30, floor: -0.2 },
@@ -139,7 +139,7 @@ export class Act6 extends World {
     snap: true,
     swap: SWAP6,
     settle: [0, T.arrow],
-    seek: S6 / 24,
+    seek: S6 / 16,
     K: K6,
     at: V(0, 0, 0),
     lab: { cx: 0, cy: 2.3, hw: 2.6, hh: 3.4, az: 28, el: 12, fov: 30, floor: -0.2 },

@@ -33,7 +33,8 @@ const H_TW = 0.1; // ウェブの厚み
 const WELD_INTRO = 8; // 導入の秒数
 /** 場面の1回分の長さ(秒) */
 type ExplainCam = { az: number; el: number; tz: number; scale: number; cy: number };
-const cycleOf = (mode: ExplainMode) => (mode === 'spring' ? 17 : mode === 'weld' ? 23 + WELD_INTRO : 23);
+/** 場面の長さ = 最後の動きが終わる秒。ここで止まる */
+const endOf = (mode: ExplainMode) => ({ spring: 13.5, weld: WELD_INTRO + 16, lever: 16, domino: 18.1 })[mode];
 
 export function springGeometry(): THREE.BufferGeometry {
   const pts: THREE.Vector3[] = [];
@@ -236,18 +237,15 @@ export class ExplainScene {
     this.clock = 0;
   }
 
-  /** 再生位置を p(0〜1)へ移す。見終えていれば見終わりのまま */
+  /** 再生位置を p(0〜1)へ移す */
   seek(mode: ExplainMode, p: number) {
-    const T = cycleOf(mode);
-    const q = Math.max(0, Math.min(0.999, p));
-    this.clock = (this.clock >= T ? T : 0) + q * T;
+    this.clock = Math.max(0, Math.min(1, p)) * endOf(mode);
   }
 
-  /** 場面の動きの進み具合(1回分は spring が 17 秒、weld が 31 秒(導入 8 秒 + 23 秒)、ほかは 23 秒でくり返す) */
+  /** 場面の動きの進み具合 */
   clip(mode: ExplainMode) {
-    const T = cycleOf(mode);
-    const k = this.clock / T;
-    return { p: k % 1, done: k >= 1, loop: true };
+    const p = this.clock / endOf(mode);
+    return { p, done: p >= 1, loop: false };
   }
 
   /**
@@ -308,7 +306,7 @@ export class ExplainScene {
   }
 
   update(mode: ExplainMode, dt: number, aspect: number) {
-    this.clock += dt;
+    this.clock = Math.min(this.clock + dt, endOf(mode));
     const t0 = this.clock;
     let topY = L0;
     let tilt = 0;
@@ -325,7 +323,7 @@ export class ExplainScene {
     this.armLabels.visible = false;
 
     if (mode === 'spring') {
-      const t = t0 % 17;
+      const t = t0;
       // 縮み(正)・伸び(負)の量
       let d = 0;
       if (t < 2.5) {
@@ -347,7 +345,7 @@ export class ExplainScene {
       if (d > 0) setArrow(this.big[0], 0, topY + 0.1 + 0.5 + d * 1.6, -(0.5 + d * 1.6));
       else if (d < 0) setArrow(this.big[0], 0, topY + 0.1, 0.5 - d * 1.6);
     } else if (mode === 'weld') {
-      const tw = t0 % cycleOf('weld');
+      const tw = t0;
       // 導入(H形鋼のどこを溶接するか)のあいだは、バネは最初の状態のまま
       const t = Math.max(0, tw - WELD_INTRO);
       const heat = ramp(t, 2.5, 5) - ramp(t, 6.5, 9.5);
@@ -383,7 +381,7 @@ export class ExplainScene {
       }
       if (tw < WELD_INTRO) this.weldIntro(tw);
     } else if (mode === 'lever') {
-      const t = t0 % 23;
+      const t = t0;
       const lost = ramp(t, 14, 16); // 左端のバネが降伏して働かなくなる
       const th0 = 0.15 * (ramp(t, 2.5, 4.5) - ramp(t, 21.8, 23));
       // 同じ「曲げようとする力」でも、踏ん張りが減った分だけ大きく傾く
@@ -415,7 +413,7 @@ export class ExplainScene {
       }
       this.armLabels.visible = t >= 10.5 && t < 14;
     } else {
-      const t = t0 % 23;
+      const t = t0;
       let D = 0;
       let yielded = 0;
       if (t < 2.5) {

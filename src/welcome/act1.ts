@@ -30,7 +30,7 @@ export class Act1 extends World {
     pops: [T.arrow + 0.75, T.pair + 1.15],
     snap: false,
     settle: [0.88, T.pair],
-    seek: 3.55 / 17, // 定規がしなっている所
+    seek: 3.55 / 13, // 定規がしなっている所
     K,
     at: V(0, -1.375 * K, 0),
     lab: { cx: 0, cy: 1.5, hw: 3, hh: 2.3, az: 16, el: 14, fov: 30, floor: -0.05 },

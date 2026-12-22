@@ -28,7 +28,7 @@ export class Act4 extends World {
     snap: true,
     swap: [T.arrow + 0.1],
     settle: [0, T.arrow],
-    seek: 0.06,
+    seek: 0.12,
     K,
     at: V(0, 0, -ZC * K),
     lab: { cx: 0, cy: 1.45, hw: 4, hh: 2.1, az: 14, el: 10, fov: 30, floor: -0.12 },

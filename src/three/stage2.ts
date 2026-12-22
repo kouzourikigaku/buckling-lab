@@ -513,7 +513,7 @@ export class Stage2Show extends ShowBase {
     const pct = (v: number) => `${Math.round(v * 100)}%`;
     if (s === 0) {
       this.only(this.g0);
-      const t = this.cyc(15, c);
+      const t = this.cyc(15, c, 8.6);
       const p = Math.min(1, ramp(t, 1, 8) * 1.0) * (1 - ramp(t, 13.5, 15));
       const D = 0.5 * (ramp(t, 7.9, 8.6) - ramp(t, 13.5, 15));
       // 現象の場面は、押す力と反力だけ(曲げる力・戻す力は次の綱引きで)
@@ -531,7 +531,7 @@ export class Stage2Show extends ShowBase {
       // 綱引き(46 秒、行ったり来たりしない1本の流れ)。式のカードと天秤は画面に重ねる(Stage2.tsx が tugInfo を読む)
       //  0 もし少し曲がったら(ずれ y)→ 1 曲げる力 P × y → 2 戻す力 EI × 1/ρ → 3 1/ρ は y に比例(円が小さくなる)
       //  → 4 戻す力 = π²EI/l² × y → 5 × y は両方に同じ = 大小に効かない → 6 天秤: P を上げて π²EI/l² と比べる
-      const t = this.cyc(46, c);
+      const t = this.cyc(46, c, 44.7);
       const phase = t < 4 ? 0 : t < 10 ? 1 : t < 16 ? 2 : t < 23 ? 3 : t < 29 ? 4 : t < 33 ? 5 : 6;
       let p = 0.5;
       let D = 0;
@@ -572,7 +572,7 @@ export class Stage2Show extends ShowBase {
     } else if (s === 2) {
       // 長さ(28 秒): 式の l = 柱の長さ を寸法線で示す → 同じだけずらして比べる → 同じ力で押す
       this.only(this.g2);
-      const t = this.cyc(28, c);
+      const t = this.cyc(28, c, 22.8);
       let dS = 0;
       let dL = 0;
       let p = 0;
@@ -618,7 +618,7 @@ export class Stage2Show extends ShowBase {
     } else if (s === 5) {
       // 支え方(43 秒): 4本とも長さは l(紫の寸法線)→ 同じ力で押す → 赤い線 = 有効座屈長 le = K × l
       this.only(this.g5);
-      const T = this.cyc(43, c);
+      const T = this.cyc(43, c, 31.1);
       // 4〜10 秒: 4本を同じだけ試しに曲げて、戻す力(青)を比べる。10 秒から押していく
       const trial = T < 10 ? 0.36 * ramp(T, 4.5, 6) * (1 - ramp(T, 9, 10)) : -1;
       const t = Math.max(0, T - 10);

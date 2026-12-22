@@ -14,6 +14,7 @@ import StageA5 from './stages/StageA5.tsx';
 import StageA6 from './stages/StageA6.tsx';
 import StageA4 from './stages/StageA4.tsx';
 import { MAP_NO, TAGS } from './ui/lessons.tsx';
+import { linkedVideo, share } from './ui/links.ts';
 import { SymScope } from './ui/Tex.tsx';
 import { OVER_CURV, OVER_WEB } from './ui/symbols.ts';
 
@@ -60,6 +61,8 @@ const seenFrac = (v?: { total: number; scenes: number[] }) => (v && v.total > 0 
 function loadLast(): number {
   // 迎え入れの場面は、アドレスの番号の映像につながる
   if (document.documentElement.classList.contains('welcome')) return Number(/^#welcome-([1-6])/.exec(location.hash)?.[1] ?? 1);
+  const linked = linkedVideo();
+  if (linked) return linked;
   const n = Number(load<number>(LAST, 1));
   return Number.isInteger(n) && STAGES.some((s) => s.no === n) ? n : 1;
 }
@@ -98,6 +101,26 @@ export default function App() {
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 120);
   };
   const back = () => openStage(stageRef.current);
+
+  // 共有されたリンク(#video-3 など)。開いたら印を消す(読み直したときは、最後に見ていた映像から)
+  useEffect(() => {
+    const on = () => {
+      const n = linkedVideo();
+      if (!n) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      if (n !== stageRef.current || viewRef.current === 'doc') openStage(n);
+    };
+    on();
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(''), 2200);
+    return () => clearTimeout(id);
+  }, [notice]);
 
   // 映像のページから「式と Q&A」の指定のタブを開く
   useEffect(() => {
@@ -141,7 +164,7 @@ export default function App() {
   return (
     <div className="mx-auto max-w-7xl px-3 pb-12 sm:px-4">
       <header className="pt-3 pb-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3">
           <h1 className="whitespace-nowrap text-lg font-bold tracking-wide sm:text-xl">座屈ラボ</h1>
           <button
             onClick={() => openStage(stage)}
@@ -159,6 +182,19 @@ export default function App() {
             <span className="block text-[13px] font-bold leading-tight">式と Q&amp;A</span>
             <span className="block text-[10px] leading-tight opacity-70">補足</span>
           </button>
+          <button
+            onClick={async () => setNotice(await share(movie ? stage : undefined))}
+            aria-label={movie ? 'この映像を共有する' : '座屈ラボを共有する'}
+            className="ml-auto flex h-11 items-center gap-1.5 rounded-lg border border-studio-600 bg-studio-900 px-2 sm:px-3 text-[13px] font-bold text-ink"
+          >
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8" />
+            </svg>
+            <span className="max-sm:hidden">共有</span>
+          </button>
+          <span role="status" className={`pointer-events-none fixed inset-x-0 top-16 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-bold text-white transition-opacity ${notice ? 'opacity-100' : 'opacity-0'}`}>
+            {notice}
+          </span>
         </div>
         {movie && (
           <nav className="mt-2 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="映像">

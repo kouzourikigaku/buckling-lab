@@ -422,7 +422,7 @@ export class Stage6Show extends ShowBase {
     const still: BoxState = { Dx: 0, Al: 0, m: 4, mode: 'plate', load: 0 };
     if (s === 0) {
       this.show(this.gOne);
-      const t = this.cyc(24, c);
+      const t = this.cyc(24, c, 16);
       this.box.update(still);
       this.caption =
         t < 8
@@ -433,7 +433,7 @@ export class Stage6Show extends ShowBase {
       this.look(0, 2.3, 2.6, 3.4, 28 + Math.sin(c * 0.3) * 10, 12);
     } else if (s === 1) {
       this.show(this.gOne);
-      const t = this.cyc(19, c);
+      const t = this.cyc(19, c, 14);
       const fade = this.renew(t, 19);
       const p = ramp(t, 1, 4.6) * fade;
       const D = 0.95 * ramp(t, 4.6, 6) * fade;
@@ -450,7 +450,7 @@ export class Stage6Show extends ShowBase {
       this.look(0.4, 2.3, 2.9, 3.4, 20, 8);
     } else if (s === 2) {
       this.show(this.gOne);
-      const t = this.cyc(16, c);
+      const t = this.cyc(16, c, 10.5);
       const fade = this.renew(t, 16);
       const A = 0.15 * ramp(t, 4.6, 6) * fade;
       // 平均の応力: σel(降伏の 40%)まで一様 → 波打った後に増えた分は角が受ける
@@ -473,7 +473,7 @@ export class Stage6Show extends ShowBase {
       this.pairTags[0].visible = false;
       this.thin.group.position.x = WHY_COL;
       this.pairTags[1].position.x = WHY_COL;
-      const t = this.once(34, c);
+      const t = this.once(29, c);
       const avg = WHY.avg * ramp(t, 1, 5);
       // 初期の曲がり → 押すと育つ → 板が波打った後は加速
       const D = 0.04 * ramp(t, 1, 5) + 0.15 * ramp(t, 5, 11) + 0.04 * ramp(t, 11, 16) + 0.55 * Math.pow(ramp(t, 16, 23), 1.6);
@@ -512,7 +512,7 @@ export class Stage6Show extends ShowBase {
       this.show(null, 'lam');
       this.gCmp.visible = true;
       if (this.cGL) this.cGL.visible = false;
-      const t = this.once(36, c);
+      const t = this.once(31, c);
       drawTube(this.cSub, ramp(t, 4, 8));
       drawTube(this.cProd, ramp(t, 9, 13));
       this.ceilQ.visible = t > 1;
@@ -550,7 +550,7 @@ export class Stage6Show extends ShowBase {
     } else if (s === 4) {
       // 影響し合う(38 秒): はじめに2本を輪切りにして板の厚みを見せ(0〜9 秒)、元に戻してから押す
       this.show(this.gPair);
-      const t = this.cyc(38, c);
+      const t = this.cyc(38, c, 32);
       const fade = this.renew(t, 38);
       const p = ramp(t, 10, 32) * fade;
       const Al = 0.075 * ramp(p, 0.3, 0.37) * fade;
@@ -596,7 +596,7 @@ export class Stage6Show extends ShowBase {
       this.show(this.gOne, 'lam');
       let R: number;
       {
-        const t = Math.min(this.once(28, c), 40);
+        const t = this.once(31, c);
         R = t < 12 ? 0.6 : t < 22 ? 0.6 + 0.4 * ramp(t, 12, 14) : 1.0 + 0.4 * ramp(t, 22, 24);
         this.caption =
           t < 5

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { H_GAIN, Stage1Show } from '../three/stage1.ts';
 import type { LabState } from '../three/stage1.ts';
-import { Card, DeriveLink, LabMore, LabSlider, Readout, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, DeriveLink, LabMore, LabSlider, Readout, StoryShell, openDerivation, setPaused, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex, Tex } from '../ui/Tex.tsx';
 
@@ -197,7 +197,13 @@ export default function Stage1() {
   const pick = (i: number) => {
     const v = focus === i ? -1 : i;
     setFocus(v);
-    if (show.current) show.current.focus = v;
+    // 選んだ記号の説明を、最初から1回
+    if (show.current) {
+      show.current.focus = v;
+      show.current.clock = 0;
+      show.current.dur = 0;
+    }
+    setPaused(false);
   };
   const change = (p: Partial<LabState>) => {
     const next = { ...lab, ...p };

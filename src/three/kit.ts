@@ -186,6 +186,7 @@ export abstract class ShowBase {
     if (i === this.sceneIndex && !this.first) return;
     this.sceneIndex = i;
     this.clock = 0;
+    this.dur = 0;
     this.rot.az = 0;
     this.rot.el = 0;
     this.onScene(i);
@@ -193,11 +194,14 @@ export abstract class ShowBase {
   protected onScene(_i: number) {}
   protected abstract tick(dt: number): void;
 
-  /** T 秒でくり返す動き。c を T で割った余りを返し、場面の長さを記録する(最初に呼んだものが有効) */
-  protected cyc(T: number, c = this.clock) {
+  /**
+   * 場面の動き。最後の動き(形・色・札・説明文)が終わる end 秒を場面の長さとして記録し、そこで止まる(最初に呼んだものが有効)。
+   * T は、くり返すときの1周の秒(end から T までは、次の回へ戻るための動き)。end を省くと T 秒でくり返す(補足の図・地図)
+   */
+  protected cyc(T: number, c = this.clock, end?: number) {
     if (!this.durSet) {
-      this.dur = T;
-      this.loop = true;
+      this.dur = end ?? T;
+      this.loop = end === undefined;
       this.durSet = true;
     }
     return c % T;
@@ -212,7 +216,7 @@ export abstract class ShowBase {
     this.curtain = Math.max(0, Math.min(1, (T - t) / 0.35, later ? (t - t0) / 0.35 : 1));
     return 1;
   }
-  /** 一度だけ流れる動き(T 秒で終わる)。c をそのまま返し、場面の長さを記録する */
+  /** 一度だけ流れる動き(T 秒 = 最後の動きが終わる時刻で止まる)。c をそのまま返し、場面の長さを記録する */
   protected once(T: number, c = this.clock) {
     if (!this.durSet) {
       this.dur = T;
@@ -246,13 +250,16 @@ export abstract class ShowBase {
       this.camera.aspect = this.aspect;
       this.camera.updateProjectionMatrix();
     }
-    const adv = this.paused ? 0 : dt;
+    // くり返さない場面は、最後の動きの瞬間で止める(dur は1つ前のコマで決まったもの)
+    const left = this.dur > 0 && !this.loop ? Math.max(0, this.dur - this.clock) : Infinity;
+    const adv = this.paused ? 0 : Math.min(dt, left);
     this.clock += adv;
     this.time += adv;
     this.durSet = false;
     this.dur = 0;
     this.curtain = 1;
-    this.tick(adv);
+    // なめらかに追いつく動き(dt で進む)は、止まっていても落ち着くまで進める
+    this.tick(dt);
     const op = this.paused || this.curtain >= 1 ? '' : this.curtain.toFixed(2);
     if (this.canvas.style.opacity !== op) this.canvas.style.opacity = op;
     const k = this.first ? 1 : 1 - Math.exp(-dt * 2.4);

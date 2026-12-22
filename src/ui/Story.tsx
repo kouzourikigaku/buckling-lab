@@ -5,6 +5,7 @@ import type { ReactNode, RefObject } from 'react';
 import type { ShowBase } from '../three/kit.ts';
 import { Rich, Term } from './glossary.tsx';
 import { FitTex } from './Tex.tsx';
+import { hasTouch, playWelcome } from './links.ts';
 import { LESSONS, LessonGoals, LessonWrap, openNextChapter } from './lessons.tsx';
 
 /**
@@ -78,6 +79,8 @@ export function DeriveLink({ id, label = '導き方' }: { id: string; label?: st
 }
 
 export type Clip = { p: number; done: boolean; loop: boolean } | null;
+/** 画面に出す % 。最後の動きの瞬間に、ちょうど 100 になる(それまでは 99 まで) */
+const clipPct = (c: NonNullable<Clip>) => (c.done && !c.loop ? 100 : Math.min(99, Math.floor(c.p * 100)));
 
 /**
  * 場面の動きの進み具合を画面に書く(毎フレーム呼ぶ)。root は data-shell を付けた枠。
@@ -97,6 +100,7 @@ export function updateClip(root: Element | null, clip: Clip) {
   const label = root.querySelector<HTMLElement>('[data-clip-label]');
   const next = root.querySelector<HTMLElement>('[data-next]');
   const knob = root.querySelector<HTMLElement>('[data-clip-knob]');
+  root.setAttribute('data-ended', clip?.done && !clip.loop ? '1' : '0');
   if (!clip) {
     if (track) track.style.opacity = '0';
     if (track) track.style.pointerEvents = 'none';
@@ -107,7 +111,7 @@ export function updateClip(root: Element | null, clip: Clip) {
   if (track) {
     track.style.opacity = '1';
     track.style.pointerEvents = 'auto';
-    const now = String(Math.round((clip.done && !clip.loop ? 1 : clip.p) * 100));
+    const now = String(clipPct(clip));
     if (track.getAttribute('aria-valuenow') !== now) {
       track.setAttribute('aria-valuenow', now);
       track.setAttribute('aria-valuetext', `この場面の再生位置 ${now}%${PAUSED ? '(一時停止中)' : ''}`);
@@ -121,19 +125,13 @@ export function updateClip(root: Element | null, clip: Clip) {
   if (knob) {
     knob.style.left = w;
     knob.style.borderColor = clip.done ? '#16a34a' : '';
-    // 押すとどうなるかを記号で: 再生中は ❚❚(止める)、一時停止中は ▶(再生)
-    const icon = PAUSED ? '▶' : '❚❚';
+    // 押すとどうなるかを記号で: 再生中は ❚❚(止める)、一時停止中は ▶(再生)、見終わりは ↻(もう一度)
+    const icon = clip.done && !clip.loop ? '↻' : PAUSED ? '▶' : '❚❚';
     if (knob.textContent !== icon) knob.textContent = icon;
   }
   if (label) {
     label.style.visibility = 'visible';
-    const text = PAUSED
-      ? `❚❚ 一時停止中 ${Math.round((clip.done && !clip.loop ? 1 : clip.p) * 100)}%`
-      : clip.done
-        ? clip.loop
-          ? '✓ 見終わり ↻ くり返し中'
-          : '✓ 見終わり ↻ もう一度'
-        : `▶ 再生中 ${Math.round(clip.p * 100)}%`;
+    const text = clip.done && !clip.loop ? '✓ 100% ↻ もう一度' : `${PAUSED ? '❚❚ 一時停止中' : '▶ 再生中'} ${clipPct(clip)}%`;
     if (label.textContent !== text) label.textContent = text;
     label.dataset.done = clip.done ? '1' : '0';
   }
@@ -147,11 +145,27 @@ export function setPaused(v: boolean) {
   PAUSED = v;
 }
 
-// 映像(data-shell の中のキャンバス)を押すと 一時停止 ⇄ 再生。真ん中に記号を一瞬出す
+const ended = (root: Element | null | undefined) => root?.getAttribute('data-ended') === '1';
+/** いまの場面を最初から再生する */
+function replayScene() {
+  setPaused(false);
+  window.dispatchEvent(new CustomEvent('replay-scene'));
+}
+/** 「もう一度」のボタン。各映像の最初の場面(data-welcome)を見終えていたら、迎え入れの場面から見直す */
+function replayFromButton(root: Element | null | undefined) {
+  const no = Number(root?.getAttribute('data-welcome') ?? 0);
+  if (no && ended(root)) playWelcome(no);
+  else replayScene();
+}
+/** 最初の場面だけ、見終えたあとの「もう一度」が迎え入れの場面から始まる。枠の data-welcome に付ける */
+export const welcomeOf = (lesson: number | undefined, scene: number) => (lesson && scene === 0 && hasTouch(lesson) ? lesson : undefined);
+
+// 映像(data-shell の中のキャンバス)を押すと 一時停止 ⇄ 再生(見終えていれば、その場面を最初から)。真ん中に記号を一瞬出す
 window.addEventListener('canvas-tap', (e) => {
   const c = (e as CustomEvent<HTMLCanvasElement>).detail;
   if (!c?.closest('[data-shell]')) return;
-  setPaused(!PAUSED);
+  if (ended(c.closest('[data-shell]'))) replayScene();
+  else setPaused(!PAUSED);
   const box = c.parentElement;
   if (!box) return;
   const f = document.createElement('div');
@@ -248,7 +262,9 @@ export function ClipBar() {
         const now = Number(e.currentTarget.getAttribute('aria-valuenow') ?? 0) / 100;
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
-          setPaused(!isPaused());
+          const root = e.currentTarget.closest('[data-shell]');
+          if (ended(root)) replayFromButton(root);
+          else setPaused(!isPaused());
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault();
           setPaused(true);
@@ -279,7 +295,9 @@ export function ClipBar() {
         const st = g.current;
         g.current = null;
         if (!st || st.moved) return; // ドラッグは離した所で一時停止のまま
-        if (st.onKnob) setPaused(!isPaused());
+        const root = e.currentTarget.closest('[data-shell]');
+        if (st.onKnob && ended(root)) replayFromButton(root);
+        else if (st.onKnob) setPaused(!isPaused());
         else seekScene(at(e));
       }}
       onPointerCancel={() => (g.current = null)}
@@ -296,16 +314,25 @@ export function ClipBar() {
   );
 }
 
+/** 最初の場面を見終えたら映像の上に出すボタン: もう一度(迎え入れの場面から) */
+export function EndCard({ no }: { no?: number }) {
+  if (!no) return null;
+  return (
+    <div className="end-card absolute bottom-[70px] left-2 z-[8] flex gap-1.5 sm:bottom-10 sm:left-4">
+      <button type="button" onClick={() => playWelcome(no)} className="flex min-h-11 items-center rounded-xl border border-studio-600 bg-white/95 px-3 text-[13px] whitespace-nowrap sm:px-4 sm:text-sm font-bold text-ink shadow">
+        ↻ もう一度
+      </button>
+    </div>
+  );
+}
+
 /** テロップの右に出す札。押すとその場面を最初から再生する */
-export function ClipLabel({ onReplay }: { onReplay?: () => void }) {
+export function ClipLabel() {
   return (
     <button
       type="button"
       data-clip-label
-      onClick={() => {
-        setPaused(false);
-        onReplay?.();
-      }}
+      onClick={(e) => replayFromButton(e.currentTarget.closest('[data-shell]'))}
       className="pointer-events-auto shrink-0 rounded-full border border-studio-600 bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-normal text-ink-dim data-[done=1]:border-green-600 data-[done=1]:text-green-700"
       style={{ visibility: 'hidden' }}
     />
@@ -316,7 +343,7 @@ export function ClipLabel({ onReplay }: { onReplay?: () => void }) {
  * 映像の上端の見出しの箱: 「04 / 10 — 場面名」と再生の札 → 見出し → 説明文(時間で変わる。capRef)。
  * 映像に重ねるカードはこの下(--hdr)から置き、3D の絵はこの高さの分だけ下へずらす(kit.ts の HeaderFit)。
  */
-export function VideoHeader(props: { scene: number; total: number; kicker: string; head: string; capRef: RefObject<HTMLParagraphElement | null>; onReplay: () => void }) {
+export function VideoHeader(props: { scene: number; total: number; kicker: string; head: string; capRef: RefObject<HTMLParagraphElement | null> }) {
   const { scene, total } = props;
   return (
     <div
@@ -330,7 +357,7 @@ export function VideoHeader(props: { scene: number; total: number; kicker: strin
           {String(scene + 1).padStart(2, '0')}
           <span className="opacity-60"> / {String(total).padStart(2, '0')}</span> — {props.kicker}
         </span>
-        <ClipLabel onReplay={props.onReplay} />
+        <ClipLabel />
       </p>
       <p className="jp mt-0.5 border-l-4 border-comp pl-2.5 text-[19px] font-bold leading-snug sm:text-[28px]">{props.head}</p>
       <p
@@ -430,8 +457,7 @@ export function StoryShell(props: {
   const isLab = scene === total - 1;
   const labHere = isLab && !!props.lab;
   const frac = (scene + 1) / total;
-  // 場面の札を押したら、その場面を最初から再生する(ShowBase の時計を 0 に戻す)
-  const replay = () => window.dispatchEvent(new CustomEvent('replay-scene'));
+  const welcome = welcomeOf(props.lesson, scene);
   // 場面が変わったら再生に戻す
   useEffect(() => setPaused(false), [scene]);
   // 進み具合を App に知らせる(ナビのメーターと「映像に戻る」の表示に使う)
@@ -439,14 +465,15 @@ export function StoryShell(props: {
     window.dispatchEvent(new CustomEvent('scene-change', { detail: { scene, total } }));
   }, [scene, total]);
   return (
-    <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell>
+    <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell data-welcome={welcome}>
       {/* 実験室では操作を映像のすぐ横に置く: PC は右の欄(広め)、スマホは映像を上に留めて、その下で操作を送る */}
       <div className={`grid gap-2 lg:gap-3 ${labHere ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}`}>
         <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${labHere ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
           <canvas ref={props.canvasRef} className={`block w-full lg:h-[72dvh] ${labHere ? 'h-[34dvh] min-h-[220px]' : 'h-[48dvh] min-h-[320px]'}`} />
           <ClipBar />
           {/* 上: 場面の番号と題、その下に説明文。カードはこの下(--hdr)から置く */}
-          <VideoHeader scene={scene} total={total} kicker={text.kicker} head={text.head} capRef={props.capRef} onReplay={replay} />
+          <VideoHeader scene={scene} total={total} kicker={text.kicker} head={text.head} capRef={props.capRef} />
+          <EndCard no={welcome} />
           <ViewControls />
           {props.overlay}
         </div>

@@ -282,6 +282,8 @@ export async function startWelcome(hash: string) {
       clean();
       setTimeout(coach, 900);
     } else {
+      // 後ろで進んでいた映像を、最初から
+      window.dispatchEvent(new CustomEvent('replay-scene'));
       root.style.pointerEvents = 'none';
       root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).onfinish = clean;
     }

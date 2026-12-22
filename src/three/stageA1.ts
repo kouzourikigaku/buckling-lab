@@ -131,14 +131,14 @@ export class StageA1Show extends ShowBase {
     this.setBraces(1, false);
     this.look(0, 1.2, 4.6, 2.6, 40 + Math.sin(c * 0.25) * 8, 30);
     if (s === 0) {
-      const t = this.cyc(16);
+      const t = this.cyc(16, c, 9);
       this.renew(t, 16);
       const p = ramp(t, 1.5, 7);
       this.beam.update(0.12 * p, 0.5 * ramp(t, 4, 9), 0.7 * ramp(t, 4, 9), 0.25 + 0.5 * p, 0.3 + 0.6 * p);
       this.caption =
         t < 4 ? 'H形のはりを、強軸まわり(背の高い向き)に曲げる。上のフランジは圧縮(青)、下は引張(橙)' : '曲げを大きくすると、はりが横へはらみ、ねじれながら倒れる = 横倒れ座屈';
     } else if (s === 1) {
-      const t = this.cyc(26);
+      const t = this.cyc(26, c, 18);
       if (t < 11) this.renew(t, 11);
       else this.renew(t, 26, 11);
       if (t < 11) {
@@ -155,7 +155,7 @@ export class StageA1Show extends ShowBase {
         this.caption = t < 18 ? '引っ張られる下のフランジは、まっすぐのまま。上だけが横へ出るので、はりはねじれる' : '横へのはらみと、ねじれが一緒に起きる。これが横倒れ座屈。腹板とねじれの踏ん張りが抵抗する';
       }
     } else if (s === 2) {
-      const t = this.cyc(30);
+      const t = this.cyc(30, c, 21);
       const half = t >= 14;
       if (half) this.renew(t, 30, 14);
       else this.renew(t, 14);
@@ -173,21 +173,21 @@ export class StageA1Show extends ShowBase {
           ? '真ん中にも止める点を足して、間隔 l を半分に'
           : '同じ曲げでも、ほとんど倒れない。倒れ始める曲げは、理論では l の2乗に反比例(半分で約4倍)';
     } else if (s === 3) {
-      const t = this.cyc(18);
+      const t = this.cyc(18, c, 11);
       this.setBraces(1, true);
       this.dimsL1.visible = t > 1;
       this.dimB.visible = t > 5;
       this.beam.update(0, 0, 0, 0.4, 0.3);
       this.caption = t < 5 ? '倒れやすさは、止めた点の間隔 l が長いほど大きい' : t < 11 ? 'そしてフランジの幅 b が狭いほど大きい。物差しは l/b' : 'l/b から倒れやすさの物差し λb を出し、柱と同じ形の線で曲げの限界値を下げる(右の式)';
     } else if (s === 4) {
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, 7);
       this.slab.visible = this.slabTag.visible = t > 1;
       const p = ramp(t, 3, 7) * (1 - ramp(t, 12, 13.5));
       this.beam.update(0.1 * p, 0, 0, 0.25 + 0.5 * p, 0.3 + 0.6 * p);
       this.caption = t < 3 ? '上のフランジが床版で固定されていると…' : t < 12 ? '同じように曲げても、横へ出られないので倒れない。この場合は限界値を下げない' : '';
     } else if (s === 5) {
       // 横倒れは止めておき(止める点を細かく)、上のフランジの張り出しだけが波打つ
-      const t = this.cyc(22);
+      const t = this.cyc(22, c, 10.6);
       this.renew(t, 22);
       const p = ramp(t, 1.5, 6);
       const w = ramp(t, 6, 10);

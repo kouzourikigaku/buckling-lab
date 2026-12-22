@@ -216,7 +216,7 @@ export class StageA6Show extends ShowBase {
     const fr = (x: number) => x.toFixed(2);
     if (s === 0) {
       this.one();
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, 8);
       this.renew(t, 14);
       const p = ramp(t, 1, 7);
       this.a.update(0.6 * ramp(t, 5, 8), 0.6 + 0.8 * p);
@@ -224,7 +224,7 @@ export class StageA6Show extends ShowBase {
       this.look(0, S * 0.62, SPAN * S * 0.7, S * 0.85, 8 + sway, 10);
     } else if (s === 1 || s === 5) {
       this.one(true);
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, s === 1 ? 7 : 4.9);
       this.renew(t, 14);
       const p = ramp(t, 1, 5);
       this.a.update(0.55 * p, 1.2, true);
@@ -238,7 +238,7 @@ export class StageA6Show extends ShowBase {
     } else if (s === 2) {
       this.one();
       const rs = [0.1, 0.3, 1, 3, 10];
-      const t = this.cyc(rs.length * 3);
+      const t = this.cyc(rs.length * 3, c, rs.length * 3 - 1.8);
       const i = Math.min(rs.length - 1, Math.floor(t / 3));
       this.a.set({ base: 'fix', braced: false, r: rs[i] });
       const lt = t - i * 3;
@@ -248,7 +248,7 @@ export class StageA6Show extends ShowBase {
       this.look(0, S * 0.62, SPAN * S * 0.7, S * 0.85, 8 + sway, 10);
     } else if (s === 3 || s === 4) {
       this.two();
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, 6);
       this.renew(t, 14);
       const p = ramp(t, 1, 6);
       this.a.update(0.55 * p, 0.6 + 0.8 * p);

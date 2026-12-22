@@ -701,7 +701,7 @@ export class Stage5Show extends ShowBase {
     // 現実の板①(26 秒): 残留応力と初期たわみ → 押すと、残留圧縮のある中央側が先に σel 付近に達して反りがふくらむ
     // → ふくらんだ中央は力を受けにくくなり、増えた力は縁側へ → 縁側が σy に届いて限界(理想の σy より早い)
     this.show(this.gOne);
-    const t = this.cyc(26, c);
+    const t = this.cyc(26, c, 21);
     const fade = this.renew(t, 26);
     const res = ramp(t, 1, 3) * fade;
     const A0 = 0.035 * ramp(t, 6, 8) * fade;
@@ -735,7 +735,7 @@ export class Stage5Show extends ShowBase {
   /** 波打った板は、中央が力を受けず、縁に力が寄る(板の低減率が要る、板だけの理由) */
   private tickEdge(c: number) {
     this.show(this.gOne, this.gBars);
-    const t = this.cyc(24, c);
+    const t = this.cyc(24, c, 15);
     const fade = this.renew(t, 24);
     const el = EDGE_EL;
     const ult = plateUlt(el);
@@ -781,7 +781,7 @@ export class Stage5Show extends ShowBase {
     const k6 = 1 - Math.exp(-dt * 6);
     if (s === 0) {
       // 現象(30 秒): 箱形の柱の板が波打ち、角から降伏する(0〜14 秒)→ 壁を1枚取り出して押す → 突然波打つ = σel(14〜30 秒)
-      const T = this.cyc(30, c);
+      const T = this.cyc(30, c, 23.6);
       this.renew(T, 30);
       if (T < 14) {
         this.show(this.gBox);
@@ -816,7 +816,7 @@ export class Stage5Show extends ShowBase {
       this.show(this.gOne);
       // 映像2 の綱引きと同じ筋(44 秒): もし波打ったら → 真ん中で切って w を見せる → 押し出す力 σt × w → 戻す力(板全体から求まる)kπ²D/b² × w
       // → w は両方に同じ → σt と kπ²D/b²(t で割ると σ と σel)を比べる → 超えた瞬間に波打つ
-      const t = this.cyc(44, c);
+      const t = this.cyc(44, c, 41.6);
       let p = 0.5;
       let A = 0.13;
       if (t < 3) A = 0.13 * ramp(t, 1.2, 2.8);
@@ -887,7 +887,7 @@ export class Stage5Show extends ShowBase {
     } else if (s === 3) {
       // 幅(36 秒): σel の式の b = 板の幅(紫の寸法線)→ 同じだけ波打たせて戻す力(青)を比べる → 同じ応力で押す
       this.show(this.gPair);
-      const T = this.cyc(36, c);
+      const T = this.cyc(36, c, 28);
       const grow = ramp(T, 0.4, 2.2);
       this.bDims.forEach((d) => {
         const w = Math.max(0.001, d.W * grow);
@@ -948,7 +948,7 @@ export class Stage5Show extends ShowBase {
     } else if (s === 5) {
       // 支え方(32 秒): σel の式の k = 支え方の係数 → 同じだけ波打たせて戻す力(青)を比べる → 同じ応力で押す
       this.show(this.gSup);
-      const T = this.cyc(32, c);
+      const T = this.cyc(32, c, 25.1);
       const kr = 0.43 / 4;
       const FB = 4.0;
       const trial = T >= 3 && T < 9.5 ? 0.12 * ramp(T, 3.5, 5) * (1 - ramp(T, 8.5, 9.5)) : -1;
@@ -992,7 +992,7 @@ export class Stage5Show extends ShowBase {
       this.show(this.gLine, this.gWall);
       // 板の厚み(濃い色の縁)が見えるよう、少し斜め上から
       this.look(0, 2.05, 4.4, 3.3, 16, 15);
-      const DUR: Record<number, number> = { 6: 15, 61: 12, 62: 14, 63: 12, 7: 9, 8: 17, 9: 15 };
+      const DUR: Record<number, number> = { 6: 10, 61: 8.5, 62: 8.6, 63: 6.1, 7: 5.1, 8: 13, 9: 11 };
       const t = this.once(DUR[s], c);
       // 板ごとの押す力と、波の大きさ
       const loads = new Array(N).fill(0);

@@ -196,7 +196,7 @@ export class StageA5Show extends ShowBase {
     const sway = 38 + Math.sin(c * 0.25) * 6;
     if (s === 0) {
       this.one();
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, 6.7);
       this.renew(t, 14);
       const p = ramp(t, 1, 6);
       this.a.update(0, 0.16 * ramp(t, 4, 7), true, 0.5 + 0.9 * p);
@@ -204,7 +204,7 @@ export class StageA5Show extends ShowBase {
       this.look(0, 2.7, 2.4, 3.4, 0 + sway, 16);
     } else if (s === 1) {
       this.two();
-      const t = this.cyc(20);
+      const t = this.cyc(20, c, 15);
       const L = t < 9 ? ramp(t, 1, 5) : 1 + ramp(t, 10, 15);
       const end = this.renew(t, 20);
       this.a.update(0.6 * ramp(L, 0.6, 1) * end, 0, false, 0.6 + 0.6 * L);
@@ -214,7 +214,7 @@ export class StageA5Show extends ShowBase {
       this.look(0, 2.5, 4.6, 3.6, 4 + sway, 24);
     } else if (s === 2) {
       this.two();
-      const t = this.cyc(16);
+      const t = this.cyc(16, c, 7);
       this.renew(t, 16);
       const p = ramp(t, 2, 7);
       this.a.update(0.3 * p, 0, true, 0.6 + 0.8 * p);
@@ -223,7 +223,7 @@ export class StageA5Show extends ShowBase {
       this.look(0, 2.7, 4.6, 3.4, 3 + sway, 16);
     } else if (s === 3) {
       this.one();
-      const t = this.cyc(18);
+      const t = this.cyc(18, c, 11.8);
       this.renew(t, 18);
       // リブの硬さを上げていく(必要剛比 = 1)
       const g = 0.2 + 1.6 * ramp(t, 1, 13);
@@ -234,7 +234,7 @@ export class StageA5Show extends ShowBase {
       this.look(0, 2.7, 2.4, 3.4, 5 + sway, 16);
     } else if (s === 4) {
       this.one();
-      const t = this.cyc(12);
+      const t = this.cyc(12, c, 5);
       this.renew(t, 12);
       const p = ramp(t, 1, 5);
       this.a.update(0, 0.12 * p, true, 0.6 + 0.7 * p);

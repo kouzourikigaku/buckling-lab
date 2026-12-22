@@ -333,11 +333,11 @@ export class Stage4Show extends ShowBase {
     const SIDE: [number, number, number, number, number, number] = [0.95, Y(0.64), 5.0, 2.6, 6, 4];
 
     if (s === 0) {
-      this.once(8);
+      this.once(4);
       this.caption = c < 4 ? '同じ H形鋼で、長さだけが違う柱を10本' : '短い柱と長い柱。耐えられなくなるしくみは同じでしょうか';
       this.look(0, 1.45, 4.0, 2.1, 14, 10);
     } else if (s === 1) {
-      this.once(10);
+      this.once(9);
       load[0] = hold(0) * ramp(c, 1, 5);
       squash[0] = ramp(c, 4, 6);
       pI[0] = c > 7 ? 1 : 0;
@@ -346,7 +346,7 @@ export class Stage4Show extends ShowBase {
       if (c < 7) this.look(X(0.2), 0.2, 1.1, 1.15, 22, 12);
       else this.look(...WHOLE);
     } else if (s === 2) {
-      const cc = this.cyc(13, c);
+      const cc = this.cyc(13, c, 11);
       defl[9] = (1 / 150) * (ramp(cc, 1, 4) - ramp(cc, 8.5, 11));
       squash[0] = 1;
       load[0] = hold(0);
@@ -370,7 +370,7 @@ export class Stage4Show extends ShowBase {
       done(0);
       done(9);
       if (s === 3) {
-        this.once(15);
+        this.once(12);
         // 長い柱から順に押す → 座屈して横へ曲がる(その強さを点で打つ)→ 力を抜くと元に戻る
         for (let j = 8; j >= 4; j--) {
           const t0 = 1 + (8 - j) * 1.0;
@@ -390,7 +390,7 @@ export class Stage4Show extends ShowBase {
         for (let j = 4; j <= 8; j++) done(j);
         fe = 1;
         if (s === 4) {
-          this.once(13);
+          this.once(9.6);
           fy = ramp(c, 0.6, 2.6);
           for (let j = 3; j >= 1; j--) {
             const t0 = 3 + (3 - j) * 0.8;
@@ -415,7 +415,7 @@ export class Stage4Show extends ShowBase {
           fy = 1;
           fi = 1;
           if (s === 5) {
-            this.once(13);
+            this.once(10.6);
             // どの柱も、最大の力(点)に達したところで耐えきれなくなり、座屈して力が落ちる
             for (let j = N - 1; j >= 0; j--) {
               const t0 = 1.2 + (N - 1 - j) * 0.7;
@@ -439,7 +439,7 @@ export class Stage4Show extends ShowBase {
               } else load[j] = hold(j);
             }
             if (s === 6) {
-              this.once(23);
+              this.once(RUN0 + VARIANTS.length * RUN + 4);
               // 代表の柱(λ̄ = 1.0)を、不整を変えて何度もつぶす。点は紫で、同じ横の位置に縦に並ぶ
               // つぶした柱は戻らない。右へ出ていき、次の柱が右から入る
               const q0 = c < RUN0 ? c - RUN0 + RUN : c - RUN0 - Math.floor((c - RUN0) / RUN) * RUN;

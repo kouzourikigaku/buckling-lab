@@ -154,7 +154,7 @@ export class StageA4Show extends ShowBase {
     this.topMat.opacity = s === 2 ? 0.25 : 1;
     this.topMat.depthWrite = s !== 2;
     if (s === 0) {
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, 8);
       this.renew(t, 14);
       const P = ramp(t, 1, 7);
       this.shape(0.45 * ramp(t, 5, 8), 0, false);
@@ -162,7 +162,7 @@ export class StageA4Show extends ShowBase {
       this.caption = t < 5 ? '桁の端は支承の上に載る。桁が受けた荷重は、支点の反力としてこの一点に集まる' : '補剛材がないと、支点の真上の腹板が局所的につぶれるように波打つ';
       this.look(2.2, 1.0, 5.2, 3.0, 28 + sway, 14);
     } else if (s === 1) {
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, 8.1);
       const P = ramp(t, 3, 8) * (1 - ramp(t, 12, 13.5));
       this.shape(0, 0, true);
       this.strip.visible = t > 8;
@@ -179,7 +179,7 @@ export class StageA4Show extends ShowBase {
       this.caption = '柱として数える腹板は、補剛材の取付部から両側に腹板厚の 12 倍まで';
       this.look(0, 1.6, 2.2, 2.0, 30 + sway * 0.5, 62);
     } else if (s === 3) {
-      const t = this.cyc(14);
+      const t = this.cyc(14, c, 6.7);
       this.renew(t, 14);
       const p = ramp(t, 2, 7);
       this.shape(0, 0.22 * p, true);

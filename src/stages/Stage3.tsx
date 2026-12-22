@@ -5,7 +5,7 @@ import { Stage3D, DEFL_AMP } from '../three/stage.ts';
 import type { CameraPose } from '../three/stage.ts';
 import { Section3D } from '../three/section.ts';
 import { FitTex, Tex } from '../ui/Tex.tsx';
-import { ClipBar, LabMore, Readout, ResetButton, SceneDots, VideoHeader, ViewControls, isPaused, setPaused, updateClip } from '../ui/Story.tsx';
+import { ClipBar, EndCard, LabMore, Readout, ResetButton, SceneDots, VideoHeader, ViewControls, isPaused, setPaused, updateClip, welcomeOf } from '../ui/Story.tsx';
 import { Rich, Term } from '../ui/glossary.tsx';
 import { LessonGoals, LessonWrap, openNextChapter } from '../ui/lessons.tsx';
 import { LAM_ZONES, ScaleBar, Times } from '../ui/LabScale.tsx';
@@ -176,6 +176,8 @@ const SCENES: SceneDef[] = [
   },
 ];
 const LAB = SCENES.length; // 最後は実験室
+/** 試験機の場面の秒: 動きの少ない場面の長さ(カメラと色が落ち着くまで)・かけらが落ちきるまで・押し終えてから寄るまで・寄り終えるまで */
+const CALM = 2, CHIPS = 1.4, NOTE = 3.2, ZOOM = 3;
 
 export default function Stage3() {
   const [scene, setScene] = useState(0);
@@ -210,7 +212,10 @@ export default function Stage3() {
     load: 0,
     from: 0,
     target: 0,
-    speed: 0.1,
+    // 場面に入ってからの秒・押し終わる秒・最後の動きが終わる秒
+    at: 0,
+    run: 0,
+    dur: 0,
     mix: 0,
     mixTarget: 0,
     ctx,
@@ -218,10 +223,10 @@ export default function Stage3() {
     playing,
     slow,
     secMode,
-    // 押し終えてから寄る場面の進み具合(t: 押し終えてからの秒、after: 寄ってからの秒)
     // 実験室で座屈させた柱(理想・現実)。座屈した鋼の柱は、力を抜いても曲がったまま
     worst: [null, null] as (null | { path: ColumnPath; s: number; view: ColumnView })[],
-    zoom: null as null | { to: CameraPose; t: number; done: boolean; after: number },
+    // 押し終えてから寄る場面の、寄った先と、もう寄ったか
+    zoom: null as null | { to: CameraPose; done: boolean },
     pose: null as null | CameraPose,
   });
   live.current.ctx = ctx;
@@ -244,9 +249,13 @@ export default function Stage3() {
       L.target = sc.target(ctx);
       // 座屈した柱は戻らない。前の場面へ戻るときは、新しい柱に替わったことにする
       if (L.target < L.load && viewAtLoad(ctx.real, L.load).collapsed) L.load = L.from = L.target;
-      L.speed = sc.speed;
+      // 押す力は、一定の速さで行き先へ
+      const span = L.target - L.from;
+      L.run = Math.abs(span) < 0.003 ? 0 : Math.abs(span) / (span < 0 ? 0.6 : sc.speed);
+      L.dur = Math.max(CALM, L.run + (sc.zoomTo ? NOTE + ZOOM : L.run && L.target > ctx.real.Pfy ? CHIPS : 0));
+      L.at = 0;
       L.mixTarget = sc.stress ? 1 : 0;
-      L.zoom = sc.zoomTo ? { to: sc.zoomTo, t: 0, done: false, after: 0 } : null;
+      L.zoom = sc.zoomTo ? { to: sc.zoomTo, done: false } : null;
       L.pose = sc.pose;
       stageRef.current?.setPose(sc.pose);
       stageRef.current?.setExplain(sc.explain ?? null);
@@ -277,16 +286,14 @@ export default function Stage3() {
         raf = requestAnimationFrame(tick);
         return;
       }
-      t += dt;
       const L = live.current;
       const c = L.ctx;
-      const paused = isPaused();
-      if (L.auto && paused) {
-        // 一時停止中は押す力を動かさない
-      } else if (L.auto) {
-        const d = L.target - L.load;
-        const stepMax = dt * (d < 0 ? 0.6 : L.speed);
-        L.load += Math.max(-stepMax, Math.min(stepMax, d));
+      // 見終えた場面は、最後の動きの瞬間で止める
+      const paused = isPaused() || (L.auto && !stage.explainClip() && L.at >= L.dur);
+      if (!paused) t += dt;
+      if (L.auto) {
+        if (!paused) L.at = Math.min(L.dur, L.at + dt);
+        L.load = L.run ? L.from + Math.min(1, L.at / L.run) * (L.target - L.from) : L.target;
       } else if (L.playing && !paused) {
         L.load = Math.min(c.loadMax, L.load + dt * (L.slow ? 0.012 : 0.08));
       }
@@ -305,18 +312,17 @@ export default function Stage3() {
       const Z = L.zoom;
       let note = '';
       if (L.auto && Z) {
-        const arrived = Math.abs(L.target - L.load) < 0.002;
-        if (!Z.done) {
-          if (arrived && !paused) Z.t += dt;
-          note = arrived ? '現実の柱の先端が降伏した(赤)。ここから塑性化が始まる' : 'さらに押していく。現実の柱の縁に注目';
-          if (Z.t > 3.2) {
-            Z.done = true;
-            stage.setPose(Z.to, false);
-          }
-        } else {
-          if (!paused) Z.after += dt;
-          if (Z.after < 3.5) note = '輪切りにして、中をのぞく';
+        const zoomed = L.at > L.run + NOTE;
+        if (zoomed !== Z.done) {
+          Z.done = zoomed;
+          if (zoomed) stage.setPose(Z.to, false);
+          else if (L.pose) stage.setPose(L.pose, false);
         }
+        note = zoomed
+          ? '輪切りにして、中をのぞく'
+          : L.at >= L.run
+            ? '現実の柱の先端が降伏した(赤)。ここから塑性化が始まる'
+            : 'さらに押していく。現実の柱の縁に注目';
       }
       stage.note = note;
       stage.update([c.ideal, c.real], [vI, vR], L.mix, t, dt, paused);
@@ -357,22 +363,18 @@ export default function Stage3() {
         setHud(h);
       }
       if (!L.auto && L.playing && L.load >= c.loadMax) setPlaying(false);
-      // 場面の動きの進み具合: 説明用の場面はくり返しの周期、試験機は荷重が行き先に着くまで
+      // 場面の動きの進み具合: 説明用の場面はその時計、試験機は最後の動きが終わるまで
       const ex = stage.explainClip();
       let clip: { p: number; done: boolean; loop: boolean } | null = null;
       if (ex) clip = ex;
       else if (L.auto) {
-        const span = Math.abs(L.target - L.from);
-        const left = Math.abs(L.target - L.load);
-        clip = span < 0.003 ? { p: 1, done: true, loop: false } : { p: Math.min(1, 1 - left / span), done: left < 0.003, loop: false };
-        // 寄る場面は、寄り終えるまで見終わりにしない
-        if (Z && !Z.done) clip = { p: Math.min(0.95, clip.p * 0.8 + (Z.t / 3.2) * 0.15), done: false, loop: false };
+        clip = { p: L.at / L.dur, done: L.at >= L.dur, loop: false };
       }
       updateClip(mainRef.current?.closest('[data-shell]') ?? null, clip);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    // 上端のバーのつまみで再生位置を移す: 説明用の場面は時計、試験機の場面は押す力の位置
+    // 上端のバーのつまみで再生位置を移す: どちらの場面も時計を動かす
     const onSeek = (e: Event) => {
       const p = (e as CustomEvent<number>).detail;
       const L = live.current;
@@ -380,17 +382,18 @@ export default function Stage3() {
         stage.seekExplain(p);
         return;
       }
-      if (!L.auto) return;
-      L.load = L.from + p * (L.target - L.from);
-      // 寄る場面を手前に戻したら、寄る前のアングルからやり直す
-      if (L.zoom && p < 0.995) {
-        if (L.zoom.done && L.pose) stage.setPose(L.pose, false);
-        L.zoom = { ...L.zoom, t: 0, done: false, after: 0 };
-      }
+      if (L.auto) L.at = Math.max(0, Math.min(1, p)) * L.dur;
     };
+    // 「もう一度」: その場面を最初から
+    const onReplay = () => {
+      if (stage.explainClip()) stage.replayExplain();
+      else live.current.at = 0;
+    };
+    window.addEventListener('replay-scene', onReplay);
     window.addEventListener('seek-scene', onSeek);
     return () => {
       window.removeEventListener('seek-scene', onSeek);
+      window.removeEventListener('replay-scene', onReplay);
       cancelAnimationFrame(raf);
       stage.dispose();
       section.dispose();
@@ -400,18 +403,6 @@ export default function Stage3() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 場面の札を押したら、その場面を最初から
-  const replay = () => {
-    const L = live.current;
-    if (stageRef.current?.explainClip()) stageRef.current.replayExplain();
-    else if (L.auto) {
-      L.load = Math.max(0, L.from);
-      if (L.zoom) {
-        L.zoom = { ...L.zoom, t: 0, done: false, after: 0 };
-        if (!isLab) stageRef.current?.setPose(SCENES[scene].pose);
-      }
-    }
-  };
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('scene-change', { detail: { scene, total: LAB + 1 } }));
   }, [scene]);
@@ -456,7 +447,7 @@ export default function Stage3() {
   const kicker = sc ? sc.kicker : '実験室';
 
   return (
-    <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell>
+    <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell data-welcome={welcomeOf(3, scene)}>
       <div className={`grid gap-2 lg:gap-3 ${isLab ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}`}>
         {/* 3D の舞台。見出しのテロップは映像に重ねる。実験室ではスマホで上に留める */}
         <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${isLab ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
@@ -466,7 +457,8 @@ export default function Stage3() {
           <ColumnLabel refEl={labelRefs[0]} name="理想の柱" term="ideal" load={hud.pI} buckled={hud.cI} color="#16a34a" />
           <ColumnLabel refEl={labelRefs[1]} name="現実の柱" term="real" load={hud.pR} buckled={hud.cR} color="#1f2a44" />
           {/* 上: 場面の番号と題、その下に説明文 */}
-          <VideoHeader scene={scene} total={LAB + 1} kicker={kicker} head={head} capRef={capRef} onReplay={replay} />
+          <VideoHeader scene={scene} total={LAB + 1} kicker={kicker} head={head} capRef={capRef} />
+          <EndCard no={welcomeOf(3, scene)} />
         </div>
 
         {/* PC では映像と同じ高さの欄にし、進行のボタンをその下端に固定する */}
