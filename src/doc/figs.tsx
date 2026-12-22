@@ -448,7 +448,7 @@ export function FigCollapse({ n }: { n: string }) {
     const goal = norm ? 1 : 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = (now - last) / 1000;
+      const dt = Math.max(0, (now - last) / 1000);
       last = now;
       setT((v) => {
         const nv = v + Math.sign(goal - v) * dt * 1.1;

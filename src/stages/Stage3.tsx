@@ -279,7 +279,7 @@ export default function Stage3() {
     let t = 0;
     let lastHud = '';
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // 最初のコマは now が last より前になりうる
       last = now;
       // 隠れているあいだ(「式と Q&A」を開いている間)は描かない
       if (!mainRef.current?.clientWidth) {
