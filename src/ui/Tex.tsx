@@ -171,13 +171,18 @@ export function FitTex({ children, block = false, className = '' }: { children: 
       if (!o.clientWidth) return;
       i.style.fontSize = '1em';
       const w = i.scrollWidth;
-      const s = w > o.clientWidth ? Math.max(0.6, (o.clientWidth - 2) / w) : 1;
+      const s = w > o.clientWidth ? Math.max(0.52, (o.clientWidth - 2) / w) : 1;
       i.style.fontSize = `${s}em`;
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(o);
-    return () => ro.disconnect();
+    // 式の書体が後から届くと幅が変わるので、もう一度合わせる
+    document.fonts?.addEventListener('loadingdone', fit);
+    return () => {
+      ro.disconnect();
+      document.fonts?.removeEventListener('loadingdone', fit);
+    };
   }, [html]);
   return (
     <div ref={outer} className={`min-w-0 ${block ? 'py-1 text-center' : ''} ${className}`}>

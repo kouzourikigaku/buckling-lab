@@ -583,6 +583,8 @@ const W = (c: string) => `(?<!\\\\[a-zA-Z]*)(?<![_^])${c}(?!_)`;
 
 // 先に書いたものが優先(長い書き方を先に)
 const SYMS: Sym[] = [
+  // 行間の指定(\\\\[4pt])の pt を、板厚 t と取り違えない
+  { key: '', re: `\\\\\\\\\\[[0-9.]+[a-z]+\\]`, id: '' },
   { key: 'sedge', re: `\\\\sigma_\\{\\\\text\\{縁\\}\\}`, id: 's_sedge' },
   { key: 'savg', re: `\\\\sigma_\\{\\\\text\\{平均\\}\\}`, id: 's_savg' },
   { key: 'Itext', re: `I_\\{\\\\text\\{[^{}]*\\}\\}`, id: 'I' },

@@ -159,7 +159,7 @@ const SIDE: Record<number, React.ReactNode> = {
       ]}
     />
   ),
-  8: <Steps title="理想の板\" steps={[['', String.raw`\dfrac{\sigma_{cr}}{\sigma_y}=\min\left(1,\ \dfrac{\sigma_{el}}{\sigma_y}\right)=\min\left(1,\ \dfrac{1}{R^2}\right)`, 'ds-p1']]} />,
+  8: <Steps title="理想の板" steps={[['', String.raw`\dfrac{\sigma_{cr}}{\sigma_y}=\min\left(1,\ \dfrac{\sigma_{el}}{\sigma_y}\right)=\min\left(1,\ \dfrac{1}{R^2}\right)`, 'ds-p1']]} />,
   9: <Steps title="現実の板の強さの目安(両縁支持)" steps={[['Winter', String.raw`\dfrac{\sigma_u}{\sigma_y}=\dfrac{R-0.22}{R^2}\quad(R>0.673)`, 'ds-p2']]} note="有効幅の考え方による目安(Eurocode 3 の両縁支持板と同じ形)。" />,
   10: (
     <Steps

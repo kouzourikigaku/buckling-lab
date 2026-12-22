@@ -69,7 +69,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
           <Eq n="0" strong tex={String.raw`M=EI\times\dfrac{1}{\rho},\qquad I=\int z^2\,dA`} note="I は断面二次モーメント(断面の形で決まる踏ん張りやすさ)。長方形なら I = 幅 × 高さ³ ÷ 12。" />
           z² が「距離の2乗で効く」(映像1 のテコ)の正体です。長方形の高さを2倍にすると I は8倍になります。
         </Step>
-        <MovieLink n={1} label="曲げとテコ(バネの束で見る M = EI/R)" onStage={onStage} />
+        <MovieLink n={1} label="曲げとテコ(バネの束で見る M = EI/ρ)" onStage={onStage} />
       </Section>
       </SymScope>
 
@@ -80,7 +80,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         title="オイラー座屈: 曲がった柱の釣合いから、座屈荷重へ"
         goal={String.raw`P_e=\dfrac{\pi^2EI}{l^2}`}
         goalNote="途中で、曲がり具合が ずれ に比例すること(1/ρ = (π/l)² × y)も出てくる(手順6)。映像2 の綱引きを式にしたもの。"
-        needs={[['d0', '導出0 M = EI/R']]}
+        needs={[['d0', '導出0 M = EI/ρ']]}
       >
       <p className="mt-4 text-[17px] font-bold">まず: 座屈は「釣合いの分かれ道」</p>
       <Lead>座屈は、「まっすぐ」と「曲がったまま」の両方で釣り合える荷重に達した瞬間に起こる</Lead>
@@ -103,7 +103,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
         導出0 の基本式「抵抗モーメント = EI × 曲がり具合 1/ρ」を使います(E は材料の硬さ、I は断面の曲げにくさ、ρ は曲がりの半径)。ここでは、この 1/ρ を、ずれ y の式で書き直します。
         <Eq tex={String.raw`M_{\text{抵抗}}=EI\times\dfrac{1}{\rho}`} />
         <P>
-          <b>1/ρ と y″ のつながり</b>: 曲がり具合とは「傾きが、進むにつれてどれだけ変わるか」です。傾きは y を1回微分した y′、その変わり方は2回微分した y″。半径 ρ の円の頂上付近は y ≒ −x²/(2R) と書けるので、y′ = −x/ρ、y″ = −1/ρ になります。つまり、たわみが小さい(傾きがわずかな)柱では、曲がり具合 1/ρ は y″ の大きさそのもので、山なり(上に凸)のカーブでは y″ が負なので 1/ρ = −y″ です。
+          <b>1/ρ と y″ のつながり</b>: 曲がり具合とは「傾きが、進むにつれてどれだけ変わるか」です。傾きは y を1回微分した y′、その変わり方は2回微分した y″。半径 ρ の円の頂上付近は y ≒ −x²/(2ρ) と書けるので、y′ = −x/ρ、y″ = −1/ρ になります。つまり、たわみが小さい(傾きがわずかな)柱では、曲がり具合 1/ρ は y″ の大きさそのもので、山なり(上に凸)のカーブでは y″ が負なので 1/ρ = −y″ です。
         </P>
         <Eq tex={String.raw`\dfrac{1}{\rho}=-y''\quad\Longrightarrow\quad M_{\text{抵抗}}=-EI\,y''`} note="正確には 1/ρ = −y″ ÷ (1 + y′²) の 3/2 乗。柱のたわみは長さの数百分の1ほどで y′² はごく小さいので、分母を 1 とみなす。" />
       </Step>
@@ -279,7 +279,7 @@ export default function Derive({ onStage, go }: { onStage: (n: number) => void; 
       <div className="mt-8 rounded-xl border-2 border-comp bg-studio-900 p-4">
         <p className="text-lg font-bold">この先: 理論値から設計式へ</p>
         <p className="mt-1 text-[15px] leading-relaxed">
-          ここまでで、理想の部材が座屈する応力(σe、σel)と、物差し(λ、R)がそろいました。現実の部材の弱さを入れて設計式に落とし込む流れ(初期たわみの理論、0.5/R² の意味、α と照査式の成り立ち)は、次の章にまとめています。
+          ここまでで、理想の部材が座屈する応力(σe、σel)と、物差し(λ、R)がそろいました。現実の部材の弱さを入れて設計式に落とし込む流れ(初期たわみの理論、0.5/R² の意味、α と照査式の成り立ち)は、「理論から設計式へ」の章にまとめています。
         </p>
         <TabLink to="理論から設計式へ" label="理論から設計式へ を読む" go={go} primary />
       </div>

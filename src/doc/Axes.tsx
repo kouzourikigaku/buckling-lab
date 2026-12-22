@@ -17,7 +17,7 @@ function AxesFigure() {
   return (
     <figure className="mt-5 overflow-hidden rounded-2xl border border-studio-600 bg-studio-900">
       <figcaption className="px-3 pt-3 text-sm font-bold">
-        <span className="mr-2 rounded bg-ink px-1.5 py-0.5 text-xs text-white">図A-1</span>
+        <span className="mr-2 rounded bg-ink px-1.5 py-0.5 text-xs text-white">図3-1</span>
         同じ H形鋼を、2つの向きに曲げる
       </figcaption>
       <div className="relative mt-2 h-[52dvh] min-h-[300px] w-full">
@@ -60,7 +60,7 @@ export default function Axes({ onStage }: { onStage: (n: number) => void }) {
         <MovieLink n={1} label="曲げとテコ(バネの束と、だから H形)" onStage={onStage} />
       </Section>
 
-      <Section id="ax-1" no="A-1" title="踏ん張りは「中心線からの距離の2乗」で数える" goal={String.raw`I=\int z^2\,dA`} needs={[['d0', '導出0 M = EI/R']]}>
+      <Section id="ax-1" no="A-1" title="踏ん張りは「中心線からの距離の2乗」で数える" goal={String.raw`I=\int z^2\,dA`} needs={[['d0', '導出0 M = EI/ρ']]}>
         <Step n={1} title="バネ1本の効き目は、距離 × 距離">
           曲げると、中心線から z の所のバネは z に比例して伸び縮みし、z に比例した力を出します。その力が面を回す腕も z。だから効き目は z²。断面のすべての鉄について z² × 面積を足したものが、断面二次モーメント I(踏ん張りやすさ)です。
           <Eq tex={String.raw`I=\int z^2\,dA\qquad(z:\ \text{曲げの中心線からの距離})`} />
