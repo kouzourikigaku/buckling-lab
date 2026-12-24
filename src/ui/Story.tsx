@@ -442,6 +442,8 @@ export function StoryShell(props: {
   capRef: RefObject<HTMLParagraphElement | null>;
   /** 映像の上に重ねる物 */
   overlay?: ReactNode;
+  /** 操作中もスマホで映像を残す */
+  pinVideo?: boolean;
   /** 語りの下に置く欄 */
   side?: ReactNode;
   /** 最後の場面(実験室)で下に出す操作 */
@@ -456,6 +458,7 @@ export function StoryShell(props: {
   const { scene, total, text } = props;
   const isLab = scene === total - 1;
   const labHere = isLab && !!props.lab;
+  const pinned = labHere || props.pinVideo;
   const frac = (scene + 1) / total;
   const welcome = welcomeOf(props.lesson, scene);
   // 場面が変わったら再生に戻す
@@ -468,8 +471,8 @@ export function StoryShell(props: {
     <div className="mt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" data-shell data-welcome={welcome}>
       {/* 実験室では操作を映像のすぐ横に置く: PC は右の欄(広め)、スマホは映像を上に留めて、その下で操作を送る */}
       <div className={`grid gap-2 lg:gap-3 ${labHere ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}`}>
-        <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${labHere ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
-          <canvas ref={props.canvasRef} className={`block w-full lg:h-[72dvh] ${labHere ? 'h-[34dvh] min-h-[220px]' : 'h-[48dvh] min-h-[320px]'}`} />
+        <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${pinned ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
+          <canvas ref={props.canvasRef} className={`block w-full lg:h-[72dvh] ${labHere ? 'h-[34dvh] min-h-[220px]' : pinned ? 'h-[40dvh] min-h-[270px]' : 'h-[48dvh] min-h-[320px]'}`} />
           <ClipBar />
           {/* 上: 場面の番号と題、その下に説明文。カードはこの下(--hdr)から置く */}
           <VideoHeader scene={scene} total={total} kicker={text.kicker} head={text.head} capRef={props.capRef} />

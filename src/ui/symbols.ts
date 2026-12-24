@@ -13,6 +13,23 @@ export interface SymEntry {
 
 /** 記号の説明。既存の用語(E・I・R・lambda・pe など)で足りるものは、ここには置かずにそちらを開く */
 export const SYM_ENTRIES: Record<string, SymEntry> = {
+  ltP: { title: 'P（鉛直集中荷重）', short: '鉛直集中荷重', body: '支間中央で下向きに作用する外力。フランジ内の軸力とは別の量です。', see: ['ltb'] },
+  ltL: { title: 'L（区間の長さ）', short: '区間の長さ', body: '中央集中荷重の例では支間、等曲げの例では両端で横移動とねじれを止めた区間の長さです。', see: ['ltb'] },
+  lth: { title: 'h（フランジ中心間距離）', short: 'フランジ中心間距離', body: '上下フランジに生じる力の間隔。全高から上下の板厚の半分ずつを引きます。', see: ['ltb'] },
+  ltNf: { title: 'Nf（フランジの軸力）', short: 'フランジの軸力', body: '曲げを上下のフランジだけで負担するとみなしたときの、片側の軸力の大きさです。', see: ['ltb'] },
+  ltMy: { title: 'My（弱軸曲げモーメント）', short: '弱軸曲げモーメント', body: '断面がねじれると、元の曲げの一部が腹板に沿った軸まわりの曲げになります。', see: ['ltb'] },
+  ltMcr: { title: 'Mcr（弾性横座屈モーメント）', short: '弾性横座屈モーメント', body: '理想の弾性桁で横曲がりとねじれに対する安定性を失う曲げの大きさ。設計上の限界応力とは単位も異なります。', see: ['ltb'] },
+  lttheta: { title: 'θ（ねじれ角）', short: 'ねじれ角 θ', body: '断面が桁の軸まわりに回った角度。式ではラジアンを使います。', see: ['ltb'] },
+  ltu: { title: 'u（横変位）', short: '横変位', body: '桁の中心が横に移った量。u′ は長さ方向の傾き、u″ は微小変形での横の曲率です。', see: ['ltb'] },
+  ltT: { title: 'T（ねじりモーメント）', short: 'ねじりモーメント', body: '曲げモーメントのうち、変形後の桁の長手軸まわりに作用する成分です。', see: ['ltb'] },
+  ltG: { title: 'G（せん断弾性係数）', short: 'せん断弾性係数', body: 'せん断応力をせん断ひずみで割った値。鋼材の例は77,000 N/mm²。', see: ['ltb'] },
+  ltJ: { title: 'J（ねじり定数）', short: 'ねじり定数', body: '断面の形状で決まるサンブナンねじりに対する抵抗の指標。単位は mm⁴。一般に極断面二次モーメントとは異なります。', see: ['ltb'] },
+  ltIy: { title: 'Iy（弱軸の断面二次モーメント）', short: '弱軸の断面二次モーメント', body: 'ここでは桁が横に曲がるときに使う量。単位は mm⁴。', see: ['ltb'] },
+  ltIw: { title: 'Iw（反り定数）', short: '反り定数', body: 'ねじれに伴う軸方向のずれの分布から決まる断面量。単位は mm⁶。反りの変化に対する抵抗に関わります。', see: ['ltb'] },
+  lta: { title: 'a（横変位の振幅）', short: '横変位の振幅', body: '一次モードでの区間中央の横変位。', see: ['ltb'] },
+  ltc: { title: 'c（ねじれ角の振幅）', short: 'ねじれ角の振幅', body: '一次モードでの区間中央のねじれ角。', see: ['ltb'] },
+  ltk: { title: 'k（波数）', short: '波数', body: '一つの半波を区間長 L に収めるので π/L。', see: ['ltb'] },
+  ltx: { title: 'x（桁に沿う座標）', short: '桁に沿う座標', body: '左端をゼロとした長さ方向の位置です。', see: ['ltb'] },
   s_sig: {
     title: 'σ(応力)',
     short: '断面の中で、単位面積あたりに働いている力。',
@@ -646,6 +663,15 @@ const SYMS: Sym[] = [
   { key: 'eta', re: g('eta'), id: 's_eta' },
   { key: 'nu', re: g('nu'), id: 's_nu' },
   { key: 'delta', re: `${g('delta', '0')}|${g('delta')}`, id: 's_delta' },
+  { key: 'Mcr', re: 'M_\\{cr\\}', id: '' },
+  { key: 'My', re: 'M_\\{y\\}', id: 's_M' },
+  { key: 'Nf', re: 'N_f', id: '' },
+  { key: 'Iw', re: 'I_w', id: 'I' },
+  { key: 'Iy', re: 'I_y', id: 'I' },
+  { key: 'G', re: L('G'), id: '' },
+  { key: 'J', re: L('J'), id: '' },
+  { key: 'T', re: L('T'), id: '' },
+  { key: 'u', re: W('u'), id: '' },
   { key: 'M0', re: `M_(?:\\{0\\}|0)`, id: 's_M0' },
   { key: 'w0', re: `w_(?:\\{0\\}|0)`, id: 's_w' },
   { key: 'v0', re: `v_(?:\\{0\\}|0)`, id: 's_v' },
@@ -726,3 +752,23 @@ export const OVER_WEB: SymOverride = { scr: 's_scrw' };
 /** A4: h は桁高、P は支点反力 */
 export const OVER_BEAR: SymOverride = { h: 's_hg', P: 's_Pr' };
 export const OVER_STIFF: SymOverride = { n: 's_np', alpha: 's_alphaP', scr: 's_scrSt' };
+
+export const OVER_ELASTIC: SymOverride = {
+  P: 'ltP',
+  L: 'ltL',
+  h: 'lth',
+  Nf: 'ltNf',
+  My: 'ltMy',
+  Mcr: 'ltMcr',
+  theta: 'lttheta',
+  u: 'ltu',
+  T: 'ltT',
+  G: 'ltG',
+  J: 'ltJ',
+  Iy: 'ltIy',
+  Iw: 'ltIw',
+  a: 'lta',
+  c: 'ltc',
+  k: 'ltk',
+  x: 'ltx',
+};

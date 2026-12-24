@@ -2,7 +2,7 @@ import { FigBand, FigBars, FigCollapse, FigInteraction, FigLTB, FigPerry, FigPla
 import { plateR } from '../physics/plate.ts';
 import { Callout, Eq, M, MovieLink, P, Section, Step, TabLink, Table, Toc } from './ui.tsx';
 import { SymScope } from '../ui/Tex.tsx';
-import { OVER_IMP, OVER_LTB, OVER_WEB } from '../ui/symbols.ts';
+import { OVER_ELASTIC, OVER_IMP, OVER_LTB, OVER_WEB } from '../ui/symbols.ts';
 
 /**
  * 理論から設計式へ。柱・板・組合せのどれも、同じ4段で進める:
@@ -46,6 +46,7 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
             ['ds-g1', '柱と板を掛け合わせる'],
             ['ds-b1', '軸力と曲げ: 理論の形'],
             ['ds-b2', '軸力と曲げ: 設計式へ'],
+            ['ds-ltb', '横曲がりとねじれのつり合い'],
             ['ds-lt', '強軸の曲げ: 横倒れ座屈で下げる'],
             ['ds-b3', '軸力と曲げ: 角の局部座屈(照査②)'],
             ['ds-b4', '軸力と曲げ: 引張のとき'],
@@ -321,6 +322,28 @@ export default function Design({ go, onStage }: { go: (t: string) => void; onSta
         </Callout>
         <MovieLink n={7} label="はり柱(軸力は曲げを増幅する)" onStage={onStage} />
       </Section>
+
+      <SymScope over={OVER_ELASTIC}>
+        <Section id="ds-ltb" no="A1" title="横曲がりとねじれのつり合いから、弾性横座屈モーメントを求める"
+          lead="二軸対称・一様な弾性桁の等曲げ。両端の横移動とねじれを拘束し、反りを自由にする。初期不整はなく、変形は微小とする。">
+          <P>左端からの距離を x、横変位を u、上フランジが横変位の正方向へ動くねじれ角を θ とします。プライムは x での微分です。まず、変形した桁の軸に沿って、一定の曲げモーメント M を分解します。</P>
+          <Eq tex="M_{y}=M\sin\theta\approx M\theta" note="弱軸が回転するので横曲げが生じます。横変位が正の山を作るとき、中央の曲率は負です。" />
+          <Eq tex="T\approx M u'" note="桁の接線が傾くのでねじりが生じます。左右で傾きが逆なら、ねじりの符号も逆です。" />
+          <P>内部の抵抗とつり合わせます。ねじりには、断面のせん断と、反りが変化して生じる軸方向の応力の両方が効きます。</P>
+          <Eq tex="-E I_y u''=M\theta" />
+          <Eq tex="G J\theta'-E I_w\theta'''=M u'" />
+          <P>端で横変位・ねじれ角・反りを拘束するバイモーメントがゼロになる最初の半波を選びます。a は横変位、c はねじれ角の振幅です。</P>
+          <Eq tex="k=\pi/L,\quad u=a\sin(kx),\quad\theta=c\sin(kx)" />
+          <Eq tex="E I_y k^2 a=M c,\qquad (G J+E I_w k^2)c=M a" note="第1式は正弦の係数、第2式は余弦の係数を比較し、共通の k を除きます。" />
+          <P>ねじれ c が生む横曲がり a を第1式から求め、第2式でねじれに戻します。戻った振幅と元の振幅の比が 1 なら、外から横に支えなくても微小な変形がつり合います。</P>
+          <Eq tex="\frac{M^2}{E I_y k^2(G J+E I_w k^2)}=1" />
+          <Eq strong tex="M_{cr}=\frac{\pi}{L}\sqrt{E I_y\left(G J+\frac{\pi^2 E I_w}{L^2}\right)}" />
+          <P>このため一巡の比は (M/Mcr)²。時間ごとの増幅率ではありません。同じ境界条件で長さを半分にすると、ねじりの項が支配的なら約2倍、反りの項が支配的なら約4倍です。</P>
+          <P>場面8の薄肉近似は Iy = 9.005 × 10⁷ mm⁴、J ≈ 1.787 × 10⁶ mm⁴（各板の幅 × 厚さ³ の合計の 1/3）、Iw ≈ 7.569 × 10¹² mm⁶（片側フランジの弱軸断面二次モーメント × フランジ中心間距離の二乗の半分）です。</P>
+          <P>中央集中荷重では曲げ分布と作用高さを別に扱います。次節の鋼橋の限界応力は別の設計モデルです。参考資料は <a className="underline" href="https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/SN003a-EN-EU.pdf" target="_blank" rel="noreferrer">NCCI SN003a（弾性横座屈モーメント）</a>。</P>
+          <MovieLink n={10} label="横座屈のしくみ" onStage={onStage} />
+        </Section>
+      </SymScope>
 
       <SymScope over={OVER_LTB}>
       <Section id="ds-lt" goal={String.raw`\dfrac{\sigma_{bag}}{\sigma_y}=1-0.412\,(\lambda_b-0.2)`} needs={[['ds-c2', '柱② λ'], ['ds-b2', '軸力×曲げ② σbgy']]} no="横倒れ" title="強軸まわりの曲げの限界値を、横倒れ座屈で下げる" lead="(21) の σbgy の出し方。柱の λ と同じ作りの物差し λb を l/b から作り、1本の直線で下げる。">

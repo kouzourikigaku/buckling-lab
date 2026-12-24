@@ -232,7 +232,9 @@ export class HBeam {
   private tmp = new Float32Array(3);
   private load: THREE.Group;
 
-  constructor() {
+  private readonly a1: boolean;
+  constructor(a1 = false) {
+    this.a1 = a1;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide });
     const { L, h, bf } = HB;
     // 断面の中の位置 [長さ方向 x, 断面の上下 ys, 断面の横 zs]
@@ -252,7 +254,7 @@ export class HBeam {
     // 支点(両端)。ねじれは止めてある
     for (const x of [-L / 2, L / 2]) {
       const s = new THREE.Mesh(new THREE.BoxGeometry(0.3, HB.y0 - h / 2, bf + 0.3), DARK());
-      s.position.set(x, (HB.y0 - h / 2) / 2 - 0.2, 0);
+      s.position.set(x, (HB.y0 - h / 2) / 2 - (a1 ? 0 : 0.2), 0);
       this.group.add(s);
     }
     this.load = arrow('#1f2a44');
@@ -262,7 +264,7 @@ export class HBeam {
 
   /** v: 下へのたわみ、u: 横へのずれ、phi: ねじれ(中央の値、rad)。m: 曲げの応力の大きさ(σ/σy、上の縁が圧縮)。
    *  loc: 上のフランジの張り出しの局部座屈(中央付近で、フランジが腹板の線のまわりに交互にねじれる量) */
-  update(v: number, u: number, phi: number, m: number, loadLen: number, waves = 1, loc = 0) {
+  update(v: number, u: number, phi: number, m: number, loadLen: number, waves = 1, loc = 0, uniform = false, warp = 0) {
     const { L, h, y0 } = HB;
     for (const pl of this.plates) {
       const p = pl.mesh.geometry.attributes.position as THREE.BufferAttribute;
@@ -277,8 +279,11 @@ export class HBeam {
         const lb = loc && ys > 0 ? loc * Math.exp(-((x / 1.3) ** 2)) * Math.sin((Math.PI * x) / 0.45) * (zs / (HB.bf / 2)) : 0;
         const y = ys * Math.cos(f) - zs * Math.sin(f) - v * sn + lb;
         const z = ys * Math.sin(f) + zs * Math.cos(f) + u * sw;
-        p.setXYZ(k, x, y0 + y, z);
-        writeStressColor(this.tmp, 0, Math.max(-1, Math.min(1, m * sn * (ys / (h / 2)))), 1, STEEL);
+        // A1 の等曲げでは断面を横たわみの接線に合わせる。反りは薄肉H形の断面座標に比例。
+        const slope = uniform ? u * Math.PI / L * Math.cos(Math.PI * (x / L + 0.5)) : 0;
+        const dx = -slope * (z - u * sw) - warp * ys * zs * Math.cos(Math.PI * (x / L + 0.5));
+        p.setXYZ(k, x + dx, y0 + y, z);
+        writeStressColor(this.tmp, 0, Math.max(-1, Math.min(1, m * (uniform ? 1 : this.a1 && loadLen > 0 ? 1 - 2 * Math.abs(x) / L : sn) * (ys / (h / 2)))), 1, STEEL);
         ca[k * 3] = this.tmp[0];
         ca[k * 3 + 1] = this.tmp[1];
         ca[k * 3 + 2] = this.tmp[2];
@@ -288,9 +293,10 @@ export class HBeam {
       pl.mesh.geometry.computeVertexNormals();
     }
     // 中央の上のフランジの中心に、上から載せる
-    const top = y0 + (h / 2) * Math.cos(phi) - v + 0.05;
+    const middle = Math.sin(Math.PI * waves / 2);
+    const top = y0 + (h / 2) * Math.cos(phi * middle) - v + 0.05;
     this.load.position.set(0, 0, 0);
-    placeArrow(this.load, 0, top + 0.2 + loadLen, u + (h / 2) * Math.sin(phi), 0, loadLen > 0.01 ? -loadLen : 0);
+    placeArrow(this.load, 0, top + (this.a1 ? 0 : 0.2) + loadLen, u * middle + (h / 2) * Math.sin(phi * middle), 0, loadLen > 0.01 ? -loadLen : 0);
   }
 }
 
